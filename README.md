@@ -21,20 +21,13 @@
 
 ---
 
-## Cara Unduh & Install APK dari GitHub
+## Cara Unduh & Install APK
 
-APK **`TradePulse-latest.apk`** dibuat otomatis oleh GitHub Actions setiap kali kode diperbarui ke branch `main` (atau `master`), lalu diterbitkan ke halaman **GitHub Releases** agar repositori tetap ringan dan bebas error 404:
-
-1. **Pastikan Build Selesai (Tab `Actions`):**
-   - Buka tab **Actions** di atas halaman repositori `Trade-Pulse` dan pastikan workflow **[Build & Auto-Release Trade Pulse APK](.github/workflows/build-and-release-apk.yml)** berstatus hijau ✅.
-   - *(Jika belum pernah berjalan, buka workflow tersebut lalu tekan **Run workflow** pada branch `main`.)*
-2. **Unduh APK dari Menu `Releases`:**
-   - **Di Aplikasi GitHub Android:** Pada halaman utama repositori ini, gulir sedikit ke bawah lalu ketuk bagian **Releases** → pilih rilisan **Latest** → buka **Assets** → ketuk **`TradePulse-latest.apk`**.
+1. **Buka Menu `Releases` di GitHub:**
+   - **Di Aplikasi GitHub Android:** Gulir ke bawah di halaman utama repositori lalu ketuk **Releases** → pilih rilisan **Latest** → buka **Assets** → ketuk **`TradePulse-latest.apk`**.
    - **Di Browser (Chrome / Desktop):** Klik panel **Releases** di sisi kanan halaman repositori → di bawah **Assets**, klik **`TradePulse-latest.apk`**.
-   - *(Alternatif: APK juga tersimpan di bagian **Artifacts** pada tiap run workflow di tab **Actions**.)*
-3. **Install / Update di HP Android:**
+2. **Install / Update di HP Android:**
    - Buka file `TradePulse-latest.apk` yang selesai diunduh lalu tekan **Install** (atau **Update**).
-   - Karena signing key tetap konsisten (`debug.keystore.base64`) dan `versionCode` naik otomatis di setiap build, Anda bisa langsung **Update** tanpa menghapus aplikasi maupun kehilangan data lokal.
 
 ---
 
@@ -77,20 +70,6 @@ APK **`TradePulse-latest.apk`** dibuat otomatis oleh GitHub Actions setiap kali 
 | **Mesin Algoritma & Walk-Forward** | 19 modul analisis teknikal lokal, Filter Kalman, HMM Regime, Local Vector RAG, pengujian Walk-Forward out-of-sample, optimasi portofolio (Sharpe, VaR, drawdown), dan notifikasi sinyal beli/jual terverifikasi (ditambah dukungan opsional Gemini Search Grounding hanya untuk tanya-jawab riset aset online). |
 | **Kalkulator & Jurnal Trading** | Kalkulator *Position Sizer & Risk* (`R:R`, lot/unit), simulasi *DCA & Compounding*, serta Jurnal Trading lengkap dengan pelacakan emosi/psikologi. |
 | **Cloud Sync** | Autentikasi **Google Sign-In (Credential Manager)** + backup/sync real-time **Firebase Firestore** untuk saham, watchlist, jurnal, dan portofolio emas. |
-
----
-
-## Arsitektur & Pipeline Auto-Update APK
-
-```text
-Push Update (main / master) ──▶ GitHub Actions (.github/workflows/build-and-release-apk.yml)
-                                       │
-                                       ├── 1. Setup JDK 21 + Android SDK (API 36.1) + Gradle 9.3.1
-                                       ├── 2. Restore debug.keystore (SHA-1/256 konsisten)
-                                       ├── 3. Hitung versionCode monotonik & versionName
-                                       ├── 4. Build :app:assembleDebug APK
-                                       └── 5. Publish ke GitHub Releases (TradePulse-latest.apk)
-```
 
 ---
 

@@ -1,0 +1,718 @@
+package com.example.data
+
+import android.content.Context
+import androidx.annotation.Keep
+import com.example.R
+import com.example.data.local.LocalPortfolioDao
+import com.example.data.local.LocalPortfolioHoldingEntity
+import com.example.data.local.LocalWatchlistEntity
+import com.example.data.local.TradePulseDatabase
+import com.example.data.local.UserHoldingDao
+import com.example.data.local.UserHoldingEntity
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.ServerTimestamp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+@Keep
+@IgnoreExtraProperties
+data class PortfolioHolding(
+    @DocumentId val id: String = "",
+    val userId: String = "local",
+    val symbol: String = "",
+    val tvSymbol: String = "",
+    val dataSymbol: String = "",
+    val displayName: String = "",
+    val exchange: String = "",
+    val category: String = AssetCategory.US_STOCK.name,
+    val quantity: Double = 0.0,
+    val averagePrice: Double = 0.0,
+    val notes: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    fun toResolvedAsset(): ResolvedAsset {
+        val cat = AssetCategory.entries.firstOrNull { it.name == category } ?: AssetCategory.US_STOCK
+        val existing = SymbolResolver.POPULAR_ASSETS_INDEX.find { it.tvSymbol == tvSymbol || it.symbol == symbol }
+        if (existing != null) return existing
+        val benchmark = when (cat) {
+            AssetCategory.IDX_STOCK -> "IDX:COMPOSITE"
+            AssetCategory.CRYPTO -> "BINANCE:BTCUSDT"
+            else -> "FOREXCOM:SPX500"
+        }
+        return ResolvedAsset(
+            symbol = symbol,
+            tvSymbol = tvSymbol,
+            dataSymbol = dataSymbol,
+            binanceSymbol = if (cat == AssetCategory.CRYPTO) "${symbol}USDT" else null,
+            displayName = displayName,
+            exchange = exchange,
+            category = cat,
+            benchmarkSymbol = benchmark
+        )
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class WatchlistItem(
+    @DocumentId val id: String = "",
+    val userId: String = "local",
+    val symbol: String = "",
+    val tvSymbol: String = "",
+    val dataSymbol: String = "",
+    val displayName: String = "",
+    val exchange: String = "",
+    val category: String = AssetCategory.US_STOCK.name,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+) {
+    fun toResolvedAsset(): ResolvedAsset {
+        val existing = SymbolResolver.POPULAR_ASSETS_INDEX.find { it.tvSymbol == tvSymbol || it.symbol == symbol }
+        if (existing != null) return existing
+        return SymbolResolver.resolveAssetSymbol(tvSymbol.ifBlank { symbol })
+    }
+}
+
+/**
+ * Cloud-synced Portfolio & Watchlist repository powered by Firebase Firestore when the user
+ * is authenticated via Google Sign-In (`FirebaseAuth`), with automatic offline Room SQLite mirroring.
+ *
+ * Unauthenticated sessions strictly remain device-local on Room and never attach Firestore
+ * snapshot listeners or make anonymous network calls.
+ */
+class PortfolioRepository(
+    private val localPortfolioDao: LocalPortfolioDao,
+    private val firestore: FirebaseFirestore? = null,
+    private val firebaseAuth: FirebaseAuth? = null,
+    private val roomMirrorScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val userHoldingDao: UserHoldingDao? = null
+) {
+    companion object {
+        const val LOCAL_USER_ID = "local_device_user"
+        private val VALID_RULE_CATEGORIES = setOf(
+            "US_STOCK", "IDX_STOCK", "INDEX", "CRYPTO", "FUTURES", "FOREX"
+        )
+        private val DOC_ID_SANITIZER = Regex("[^a-zA-Z0-9_\\-]")
+
+        fun sanitizeDocId(raw: String): String {
+            return raw.trim()
+                .replace(DOC_ID_SANITIZER, "_")
+                .take(128)
+        }
+
+        fun normalizeValidCategory(raw: String): String {
+            val upper = raw.trim().uppercase()
+            return if (upper in VALID_RULE_CATEGORIES) upper else AssetCategory.US_STOCK.name
+        }
+
+        fun buildCreateHoldingPayload(
+            uid: String,
+            asset: ResolvedAsset,
+            quantity: Double,
+            averagePrice: Double,
+            notes: String?
+        ): Map<String, Any> {
+            val cleanNotes = notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            return buildMap {
+                put("userId", uid)
+                put("symbol", asset.symbol.trim().take(20).ifBlank { "ASSET" })
+                put("tvSymbol", asset.tvSymbol.trim().take(40).ifBlank { asset.symbol.take(40) })
+                put("dataSymbol", asset.dataSymbol.trim().take(30).ifBlank { asset.symbol.take(30) })
+                put("displayName", asset.displayName.trim().take(100).ifBlank { asset.symbol.take(100) })
+                put("exchange", asset.exchange.trim().take(24).ifBlank { "GLOBAL" })
+                put("category", normalizeValidCategory(asset.category.name))
+                put("quantity", quantity)
+                put("averagePrice", averagePrice)
+                if (cleanNotes != null) {
+                    put("notes", cleanNotes)
+                }
+                put("createdAt", FieldValue.serverTimestamp())
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
+        }
+
+        fun buildUpdateHoldingPayload(
+            quantity: Double,
+            averagePrice: Double,
+            notes: String?,
+            includeDeleteNotesIfBlank: Boolean = true
+        ): Map<String, Any> {
+            val cleanNotes = notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            return buildMap {
+                put("quantity", quantity)
+                put("averagePrice", averagePrice)
+                if (cleanNotes != null) {
+                    put("notes", cleanNotes)
+                } else if (includeDeleteNotesIfBlank) {
+                    put("notes", FieldValue.delete())
+                }
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
+        }
+
+        fun buildCreateWatchlistPayload(
+            uid: String,
+            asset: ResolvedAsset
+        ): Map<String, Any> = mapOf(
+            "userId" to uid,
+            "symbol" to asset.symbol.trim().take(20).ifBlank { "ASSET" },
+            "tvSymbol" to asset.tvSymbol.trim().take(40).ifBlank { asset.symbol.take(40) },
+            "dataSymbol" to asset.dataSymbol.trim().take(30).ifBlank { asset.symbol.take(30) },
+            "displayName" to asset.displayName.trim().take(100).ifBlank { asset.symbol.take(100) },
+            "exchange" to asset.exchange.trim().take(24).ifBlank { "GLOBAL" },
+            "category" to normalizeValidCategory(asset.category.name),
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+        fun documentToHolding(doc: DocumentSnapshot, fallbackUid: String): PortfolioHolding? {
+            if (!doc.exists()) return null
+            val symbol = doc.getString("symbol").orEmpty().trim()
+            val tvSymbol = doc.getString("tvSymbol").orEmpty().trim().ifBlank { symbol }
+            if (symbol.isBlank() && tvSymbol.isBlank()) return null
+            val qty = (doc.get("quantity") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
+            val avg = (doc.get("averagePrice") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
+            return PortfolioHolding(
+                id = doc.id,
+                userId = doc.getString("userId")?.takeIf { it.isNotBlank() } ?: fallbackUid,
+                symbol = symbol.ifBlank { tvSymbol },
+                tvSymbol = tvSymbol,
+                dataSymbol = doc.getString("dataSymbol")?.takeIf { it.isNotBlank() } ?: symbol,
+                displayName = doc.getString("displayName")?.takeIf { it.isNotBlank() } ?: symbol,
+                exchange = doc.getString("exchange")?.takeIf { it.isNotBlank() } ?: "GLOBAL",
+                category = normalizeValidCategory(doc.getString("category").orEmpty()),
+                quantity = qty,
+                averagePrice = avg,
+                notes = doc.getString("notes")?.trim()?.takeIf { it.isNotEmpty() },
+                createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+                updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            )
+        }
+
+        fun documentToWatchlistItem(doc: DocumentSnapshot, fallbackUid: String): WatchlistItem? {
+            if (!doc.exists()) return null
+            val symbol = doc.getString("symbol").orEmpty().trim()
+            val tvSymbol = doc.getString("tvSymbol").orEmpty().trim().ifBlank { symbol }
+            if (symbol.isBlank() && tvSymbol.isBlank()) return null
+            return WatchlistItem(
+                id = doc.id,
+                userId = doc.getString("userId")?.takeIf { it.isNotBlank() } ?: fallbackUid,
+                symbol = symbol.ifBlank { tvSymbol },
+                tvSymbol = tvSymbol,
+                dataSymbol = doc.getString("dataSymbol")?.takeIf { it.isNotBlank() } ?: symbol,
+                displayName = doc.getString("displayName")?.takeIf { it.isNotBlank() } ?: symbol,
+                exchange = doc.getString("exchange")?.takeIf { it.isNotBlank() } ?: "GLOBAL",
+                category = normalizeValidCategory(doc.getString("category").orEmpty()),
+                createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
+                updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            )
+        }
+    }
+
+    constructor(context: Context) : this(
+        localPortfolioDao = TradePulseDatabase.getInstance(context.applicationContext).localPortfolioDao(),
+        firestore = runCatching {
+            FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
+        }.getOrNull(),
+        firebaseAuth = runCatching { FirebaseAuth.getInstance() }.getOrNull(),
+        userHoldingDao = TradePulseDatabase.getInstance(context.applicationContext).userHoldingDao()
+    )
+
+    fun observeAuthUserId(): Flow<String?> = callbackFlow {
+        val auth = firebaseAuth
+        if (auth == null) {
+            trySend(null)
+            awaitClose { }
+            return@callbackFlow
+        }
+        val listener = FirebaseAuth.AuthStateListener { instance ->
+            trySend(instance.currentUser?.uid)
+        }
+        auth.addAuthStateListener(listener)
+        trySend(auth.currentUser?.uid)
+        awaitClose {
+            auth.removeAuthStateListener(listener)
+        }
+    }
+
+    fun getCurrentAccountInfo(): CloudAccountInfo? {
+        val user = firebaseAuth?.currentUser ?: return null
+        return CloudAccountInfo(
+            uid = user.uid,
+            email = user.email.orEmpty(),
+            displayName = user.displayName?.takeIf { it.isNotBlank() }
+                ?: user.email?.substringBefore("@")
+                ?: "Google User"
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeHoldings(): Flow<List<PortfolioHolding>> {
+        val db = firestore
+        if (db == null || firebaseAuth == null) {
+            return localPortfolioDao.observeHoldingsForUser(LOCAL_USER_ID).map { list ->
+                list.map { it.toDomain() }
+            }
+        }
+        return observeAuthUserId().flatMapLatest { uid ->
+            if (uid.isNullOrBlank()) {
+                localPortfolioDao.observeHoldingsForUser(LOCAL_USER_ID).map { list ->
+                    list.map { it.toDomain() }
+                }
+            } else {
+                observeCloudHoldings(db, uid)
+            }
+        }
+    }
+
+    private fun observeCloudHoldings(db: FirebaseFirestore, uid: String): Flow<List<PortfolioHolding>> = callbackFlow {
+        val path = "users/$uid/holdings"
+        val registration = db.collection("users").document(uid).collection("holdings")
+            .orderBy("updatedAt", Query.Direction.DESCENDING)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null) {
+                    handleFirestoreError(error, OperationType.LIST, path)
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val parsed = snapshot?.documents?.mapNotNull { doc ->
+                    documentToHolding(doc, uid)
+                }.orEmpty()
+
+                if (snapshot != null && !(snapshot.metadata.isFromCache && parsed.isEmpty())) {
+                    roomMirrorScope.launch {
+                        runCatching {
+                            val mirrored = parsed.map { holding ->
+                                LocalPortfolioHoldingEntity.fromDomain(
+                                    holding.copy(userId = LOCAL_USER_ID)
+                                )
+                            }
+                            localPortfolioDao.replaceHoldingsForUser(LOCAL_USER_ID, mirrored)
+                            userHoldingDao?.let { dao ->
+                                val existingByExt = dao.getAllHoldings().associateBy { it.externalId }
+                                val userEntities = parsed.map { holding ->
+                                    val prev = existingByExt[holding.id]
+                                    UserHoldingEntity.fromPortfolioHolding(
+                                        holding = holding,
+                                        lastKnownPrice = prev?.lastKnownPrice ?: 0.0,
+                                        lastPriceUpdatedMillis = prev?.lastPriceUpdatedMillis ?: 0L
+                                    )
+                                }
+                                dao.replaceAllHoldings(userEntities)
+                            }
+                        }
+                    }
+                }
+                trySend(parsed)
+            }
+        awaitClose {
+            registration.remove()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeWatchlist(): Flow<List<WatchlistItem>> {
+        val db = firestore
+        if (db == null || firebaseAuth == null) {
+            return localPortfolioDao.observeWatchlist().map { list ->
+                list.map { it.toDomain() }
+            }
+        }
+        return observeAuthUserId().flatMapLatest { uid ->
+            if (uid.isNullOrBlank()) {
+                localPortfolioDao.observeWatchlist().map { list ->
+                    list.map { it.toDomain() }
+                }
+            } else {
+                observeCloudWatchlist(db, uid)
+            }
+        }
+    }
+
+    private fun observeCloudWatchlist(db: FirebaseFirestore, uid: String): Flow<List<WatchlistItem>> = callbackFlow {
+        val path = "users/$uid/watchlist"
+        val registration = db.collection("users").document(uid).collection("watchlist")
+            .orderBy("updatedAt", Query.Direction.DESCENDING)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null) {
+                    handleFirestoreError(error, OperationType.LIST, path)
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val parsed = snapshot?.documents?.mapNotNull { doc ->
+                    documentToWatchlistItem(doc, uid)
+                }.orEmpty()
+
+                if (snapshot != null && !(snapshot.metadata.isFromCache && parsed.isEmpty())) {
+                    roomMirrorScope.launch {
+                        runCatching {
+                            val mirrored = parsed.mapIndexed { idx, item ->
+                                val ts = item.updatedAt?.toDate()?.time
+                                    ?: (System.currentTimeMillis() - idx * 1_000L)
+                                LocalWatchlistEntity(
+                                    tvSymbol = item.tvSymbol.take(40),
+                                    symbol = item.symbol.take(20),
+                                    dataSymbol = item.dataSymbol.take(30),
+                                    displayName = item.displayName.take(100),
+                                    exchange = item.exchange.take(24),
+                                    category = item.category,
+                                    updatedAtMillis = ts
+                                )
+                            }
+                            localPortfolioDao.replaceWatchlist(mirrored)
+                        }
+                    }
+                }
+                trySend(parsed)
+            }
+        awaitClose {
+            registration.remove()
+        }
+    }
+
+    suspend fun addHolding(
+        asset: ResolvedAsset,
+        quantity: Double,
+        averagePrice: Double,
+        notes: String?
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val docId = sanitizeDocId(UUID.randomUUID().toString())
+        var path = "local/holdings/$docId"
+        try {
+            require(quantity.isFinite() && quantity > 0.0 && quantity <= 1_000_000_000.0) {
+                "Jumlah unit harus lebih besar dari 0."
+            }
+            require(averagePrice.isFinite() && averagePrice > 0.0 && averagePrice <= 100_000_000_000.0) {
+                "Harga beli harus lebih besar dari 0."
+            }
+
+            val cleanNotes = notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val nowMs = System.currentTimeMillis()
+            localPortfolioDao.upsertHolding(
+                LocalPortfolioHoldingEntity(
+                    id = docId,
+                    userId = LOCAL_USER_ID,
+                    symbol = asset.symbol.take(20),
+                    tvSymbol = asset.tvSymbol.take(40),
+                    dataSymbol = asset.dataSymbol.take(30),
+                    displayName = asset.displayName.take(100),
+                    exchange = asset.exchange.take(24),
+                    category = normalizeValidCategory(asset.category.name),
+                    quantity = quantity,
+                    averagePrice = averagePrice,
+                    notes = cleanNotes,
+                    updatedAtMillis = nowMs
+                )
+            )
+            userHoldingDao?.upsertHolding(
+                UserHoldingEntity(
+                    externalId = docId,
+                    symbol = asset.symbol.take(20),
+                    tvSymbol = asset.tvSymbol.take(40),
+                    dataSymbol = asset.dataSymbol.take(30),
+                    displayName = asset.displayName.take(100),
+                    exchange = asset.exchange.take(24),
+                    category = normalizeValidCategory(asset.category.name),
+                    quantity = quantity,
+                    averageCostPrice = averagePrice,
+                    notes = cleanNotes,
+                    updatedAtMillis = nowMs
+                )
+            )
+
+            val uid = firebaseAuth?.currentUser?.uid
+            val db = firestore
+            if (!uid.isNullOrBlank() && db != null) {
+                path = "users/$uid/holdings/$docId"
+                val payload = buildCreateHoldingPayload(
+                    uid = uid,
+                    asset = asset,
+                    quantity = quantity,
+                    averagePrice = averagePrice,
+                    notes = cleanNotes
+                )
+                db.collection("users").document(uid)
+                    .collection("holdings").document(docId)
+                    .set(payload)
+                    .await()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestoreException(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) {
+                handleFirestoreError(fsEx, OperationType.CREATE, path)
+            }
+            Result.failure(fsEx ?: e)
+        }
+    }
+
+    suspend fun updateHolding(
+        holdingId: String,
+        quantity: Double,
+        averagePrice: Double,
+        notes: String?
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val docId = sanitizeDocId(holdingId)
+        var path = "local/holdings/$docId"
+        try {
+            require(docId.isNotBlank()) { "ID posisi tidak valid." }
+            require(quantity.isFinite() && quantity > 0.0 && quantity <= 1_000_000_000.0) {
+                "Jumlah unit harus lebih besar dari 0."
+            }
+            require(averagePrice.isFinite() && averagePrice > 0.0 && averagePrice <= 100_000_000_000.0) {
+                "Harga beli harus lebih besar dari 0."
+            }
+
+            val cleanNotes = notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val nowMs = System.currentTimeMillis()
+            localPortfolioDao.updateHoldingFields(
+                holdingId = holdingId,
+                quantity = quantity,
+                averagePrice = averagePrice,
+                notes = cleanNotes,
+                updatedAtMillis = nowMs
+            )
+            userHoldingDao?.let { dao ->
+                val existingUserRow = dao.getByExternalId(holdingId) ?: dao.getByExternalId(docId)
+                if (existingUserRow != null) {
+                    dao.updateByExternalId(
+                        externalId = existingUserRow.externalId,
+                        quantity = quantity,
+                        averageCostPrice = averagePrice,
+                        notes = cleanNotes,
+                        updatedAtMillis = nowMs
+                    )
+                } else {
+                    localPortfolioDao.getHoldingById(holdingId)?.let { localEntity ->
+                        dao.upsertHolding(
+                            UserHoldingEntity.fromPortfolioHolding(
+                                localEntity.toDomain().copy(
+                                    quantity = quantity,
+                                    averagePrice = averagePrice,
+                                    notes = cleanNotes
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+
+            val uid = firebaseAuth?.currentUser?.uid
+            val db = firestore
+            if (!uid.isNullOrBlank() && db != null) {
+                path = "users/$uid/holdings/$docId"
+                val ref = db.collection("users").document(uid)
+                    .collection("holdings").document(docId)
+                val payload = buildUpdateHoldingPayload(
+                    quantity = quantity,
+                    averagePrice = averagePrice,
+                    notes = cleanNotes,
+                    includeDeleteNotesIfBlank = true
+                )
+                try {
+                    ref.update(payload).await()
+                } catch (updateErr: Exception) {
+                    val fsErr = unwrapFirestoreException(updateErr)
+                    if (fsErr?.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                        val localEntity = localPortfolioDao.getHoldingById(holdingId)
+                            ?: localPortfolioDao.getHoldingById(docId)
+                        if (localEntity != null) {
+                            val asset = localEntity.toDomain().toResolvedAsset()
+                            ref.set(
+                                buildCreateHoldingPayload(
+                                    uid = uid,
+                                    asset = asset,
+                                    quantity = quantity,
+                                    averagePrice = averagePrice,
+                                    notes = cleanNotes
+                                )
+                            ).await()
+                        } else {
+                            throw updateErr
+                        }
+                    } else {
+                        throw updateErr
+                    }
+                }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestoreException(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) {
+                handleFirestoreError(fsEx, OperationType.UPDATE, path)
+            }
+            Result.failure(fsEx ?: e)
+        }
+    }
+
+    suspend fun deleteHolding(holdingId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val docId = sanitizeDocId(holdingId)
+        var path = "local/holdings/$docId"
+        try {
+            require(docId.isNotBlank()) { "ID posisi tidak valid." }
+            localPortfolioDao.deleteHoldingById(holdingId)
+            userHoldingDao?.deleteByExternalId(holdingId)
+            if (docId != holdingId) {
+                localPortfolioDao.deleteHoldingById(docId)
+                userHoldingDao?.deleteByExternalId(docId)
+            }
+
+            val uid = firebaseAuth?.currentUser?.uid
+            val db = firestore
+            if (!uid.isNullOrBlank() && db != null) {
+                path = "users/$uid/holdings/$docId"
+                db.collection("users").document(uid)
+                    .collection("holdings").document(docId)
+                    .delete()
+                    .await()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestoreException(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) {
+                handleFirestoreError(fsEx, OperationType.DELETE, path)
+            }
+            Result.failure(fsEx ?: e)
+        }
+    }
+
+    suspend fun toggleWatchlist(asset: ResolvedAsset, currentlySaved: Boolean): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val docId = sanitizeDocId(asset.tvSymbol.ifBlank { asset.symbol })
+            var path = "local/watchlist/$docId"
+            try {
+                require(docId.isNotBlank()) { "Simbol watchlist tidak valid." }
+                if (currentlySaved) {
+                    localPortfolioDao.deleteWatchlistByTvSymbol(asset.tvSymbol)
+                } else {
+                    localPortfolioDao.upsertWatchlistItem(
+                        LocalWatchlistEntity(
+                            tvSymbol = asset.tvSymbol.take(40),
+                            symbol = asset.symbol.take(20),
+                            dataSymbol = asset.dataSymbol.take(30),
+                            displayName = asset.displayName.take(100),
+                            exchange = asset.exchange.take(24),
+                            category = normalizeValidCategory(asset.category.name),
+                            updatedAtMillis = System.currentTimeMillis()
+                        )
+                    )
+                }
+
+                val uid = firebaseAuth?.currentUser?.uid
+                val db = firestore
+                if (!uid.isNullOrBlank() && db != null) {
+                    path = "users/$uid/watchlist/$docId"
+                    val ref = db.collection("users").document(uid)
+                        .collection("watchlist").document(docId)
+                    if (currentlySaved) {
+                        ref.delete().await()
+                    } else {
+                        ref.set(buildCreateWatchlistPayload(uid, asset)).await()
+                    }
+                }
+                Result.success(Unit)
+            } catch (e: Exception) {
+                val fsEx = unwrapFirestoreException(e)
+                if (e is CancellationException && fsEx == null) throw e
+                if (fsEx != null) {
+                    handleFirestoreError(
+                        fsEx,
+                        if (currentlySaved) OperationType.DELETE else OperationType.CREATE,
+                        path
+                    )
+                }
+                Result.failure(fsEx ?: e)
+            }
+        }
+
+    suspend fun reorderWatchlist(orderedItems: List<WatchlistItem>): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            var path = "local/watchlist"
+            try {
+                if (orderedItems.isEmpty()) return@withContext Result.success(Unit)
+                val baseMillis = System.currentTimeMillis()
+                val entities = orderedItems.mapIndexed { index, item ->
+                    val resolved = item.toResolvedAsset()
+                    LocalWatchlistEntity(
+                        tvSymbol = (item.tvSymbol.ifBlank { resolved.tvSymbol }).take(40),
+                        symbol = (item.symbol.ifBlank { resolved.symbol }).take(20),
+                        dataSymbol = (item.dataSymbol.ifBlank { resolved.dataSymbol }).take(30),
+                        displayName = (item.displayName.ifBlank { resolved.displayName }).take(100),
+                        exchange = (item.exchange.ifBlank { resolved.exchange }).take(24),
+                        category = normalizeValidCategory(item.category.ifBlank { resolved.category.name }),
+                        updatedAtMillis = baseMillis - index * 1_000L
+                    )
+                }
+                localPortfolioDao.updateWatchlistOrder(entities)
+
+                val uid = firebaseAuth?.currentUser?.uid
+                val db = firestore
+                if (!uid.isNullOrBlank() && db != null) {
+                    path = "users/$uid/watchlist"
+                    val col = db.collection("users").document(uid).collection("watchlist")
+                    // Update reversed so index 0 receives the newest server timestamp for DESC order
+                    for (item in orderedItems.asReversed()) {
+                        val docId = sanitizeDocId(item.tvSymbol.ifBlank { item.symbol })
+                        if (docId.isBlank()) continue
+                        val displayName = item.displayName.trim().take(100).ifBlank { item.symbol.take(100) }
+                        try {
+                            col.document(docId).update(
+                                mapOf(
+                                    "displayName" to displayName,
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                )
+                            ).await()
+                        } catch (updateErr: Exception) {
+                            val fsErr = unwrapFirestoreException(updateErr)
+                            if (fsErr?.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                                col.document(docId).set(
+                                    buildCreateWatchlistPayload(uid, item.toResolvedAsset())
+                                ).await()
+                            } else {
+                                throw updateErr
+                            }
+                        }
+                    }
+                }
+                Result.success(Unit)
+            } catch (e: Exception) {
+                val fsEx = unwrapFirestoreException(e)
+                if (e is CancellationException && fsEx == null) throw e
+                if (fsEx != null) {
+                    handleFirestoreError(fsEx, OperationType.UPDATE, path)
+                }
+                Result.failure(fsEx ?: e)
+            }
+        }
+
+    private fun unwrapFirestoreException(throwable: Throwable): FirebaseFirestoreException? {
+        return generateSequence(throwable) { it.cause }
+            .filterIsInstance<FirebaseFirestoreException>()
+            .firstOrNull()
+    }
+}

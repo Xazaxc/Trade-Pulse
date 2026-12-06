@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!--
+        Original Trade Pulse foreground artwork sitting strictly within the central 44x44dp safe box (33..75)
+        inside the 66dp Adaptive Icon safe zone (21..87), matching the in-app header 1:1.
+    -->
+
+    <!-- Classic Trade Pulse Ascending Market Pillar 1 (Left) -->
+    <path
+        android:fillColor="#47BAE6FD"
+        android:pathData="M39.6,56 L41.2,56 A2.6,2.6 0 0,1 43.8,58.6 L43.8,68.7 A2.6,2.6 0 0,1 41.2,71.3 L39.6,71.3 A2.6,2.6 0 0,1 37,68.7 L37,58.6 A2.6,2.6 0 0,1 39.6,56 Z" />
+
+    <!-- Classic Trade Pulse Ascending Market Pillar 2 (Middle) -->
+    <path
+        android:fillColor="#66BAE6FD"
+        android:pathData="M53.35,47 L54.95,47 A2.6,2.6 0 0,1 57.55,49.6 L57.55,68.7 A2.6,2.6 0 0,1 54.95,71.3 L53.35,71.3 A2.6,2.6 0 0,1 50.75,68.7 L50.75,49.6 A2.6,2.6 0 0,1 53.35,47 Z" />
+
+    <!-- Classic Trade Pulse Ascending Market Pillar 3 (Right) -->
+    <path
+        android:fillColor="#8AE0F2FE"
+        android:pathData="M67.1,38 L68.7,38 A2.6,2.6 0 0,1 71.3,40.6 L71.3,68.7 A2.6,2.6 0 0,1 68.7,71.3 L67.1,71.3 A2.6,2.6 0 0,1 64.5,68.7 L64.5,40.6 A2.6,2.6 0 0,1 67.1,38 Z" />
+
+    <!-- Soft Sky-Cyan Halo along the Classic Heartbeat Pulse Trend Wave -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#5C7DD3FC"
+        android:strokeWidth="7.0"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M34.5,62.5 L47.5,48.0 L56.5,56.5 L72.5,38.0" />
+
+    <!-- Crisp Luminous White Core Pulse Trend Wave -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M34.5,62.5 L47.5,48.0 L56.5,56.5 L72.5,38.0" />
+
+    <!-- Luminous Apex Halo & Dot at Top-Right Peak (72.5, 38.0) -->
+    <path
+        android:fillColor="#707DD3FC"
+        android:pathData="M72.5,38.0 m-4.6,0 a4.6,4.6 0 1,0 9.2,0 a4.6,4.6 0 1,0 -9.2,0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M72.5,38.0 m-3.0,0 a3.0,3.0 0 1,0 6.0,0 a3.0,3.0 0 1,0 -6.0,0" />
+</vector>

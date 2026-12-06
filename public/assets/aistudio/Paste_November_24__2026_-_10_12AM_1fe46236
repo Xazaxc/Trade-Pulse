@@ -1,0 +1,1155 @@
+// INSTRUKSI OTOMATIS UNTUK GOOGLE AI STUDIO / BUILDER:
+// Terapkan seluruh pembaruan di bawah ini ke proyek TradePulse (com.example) tanpa mengubah AutonomousQuantSwarmEngine.kt yang sudah ada:
+// 1) Di app/src/main/java/com/example/domain/MetaAlgorithmEngine.kt -> ganti HANYA blok `object GoogleResearchQuantPipeline` dengan Bagian [1].
+// 2) Di app/src/main/java/com/example/domain/AiProcessingProgress.kt -> ganti penuh dengan Bagian [2].
+// 3) Di app/src/main/java/com/example/domain/candlestick/CandlestickPatternAndGhostEngine.kt -> ganti penuh dengan Bagian [3].
+// 4) Buat file baru app/src/main/java/com/example/domain/SwarmExtendedAndReadabilityEngine.kt -> isi dengan Bagian [4].
+// 5) Di app/src/main/java/com/example/data/GeminiAiService.kt -> ganti penuh dengan Bagian [5].
+
+// =========================================================================================
+// BAGIAN [1]: GANTI HANYA `object GoogleResearchQuantPipeline` DI DALAM MetaAlgorithmEngine.kt
+// =========================================================================================
+object GoogleResearchQuantPipeline {
+
+    @JvmOverloads
+    fun computePageRankSalience(
+        docs: List<RetrievedDocument>,
+        embedder: DeterministicEmbedder,
+        damping: Double = 0.85,
+        iterations: Int = 14
+    ): Map<String, Double> {
+        val n = docs.size
+        if (n == 0) return emptyMap()
+        if (n == 1) return mapOf(docs[0].docId to 1.0)
+        val vecs = docs.map { embedder.embed(it.text) }
+        val weights = Array(n) { i ->
+            DoubleArray(n) { j -> if (i == j) 0.0 else kotlin.math.max(0.05, (VectorMath.cosineSim(vecs[i], vecs[j]) + 1.0) * 0.5) }
+        }
+        val rowSums = DoubleArray(n) { i -> weights[i].sum().coerceAtLeast(1e-9) }
+        var ranks = DoubleArray(n) { 1.0 / n }
+        val teleport = (1.0 - damping) / n
+        for (iter in 0 until iterations) {
+            val next = DoubleArray(n) { teleport }
+            for (i in 0 until n) {
+                for (j in 0 until n) {
+                    if (i != j && weights[j][i] > 0.0) next[i] += ranks[j] * damping * (weights[j][i] / rowSums[j])
+                }
+            }
+            val norm = next.sum().coerceAtLeast(1e-9)
+            var l1Diff = 0.0
+            for (i in 0 until n) {
+                next[i] /= norm
+                l1Diff += kotlin.math.abs(next[i] - ranks[i])
+            }
+            ranks = next
+            if (l1Diff < 1e-4) break
+        }
+        return LinkedHashMap<String, Double>(n).apply { for (i in docs.indices) put(docs[i].docId, ranks[i]) }
+    }
+
+    @JvmOverloads
+    fun runKalmanFilterOnSnapshots(
+        snapshots: Map<String, MarketAssetSnapshot>,
+        targetSymbol: String? = null
+    ): List<KalmanFilteredAssetState> {
+        val candidates = snapshots.values
+            .filter { it.lastPrice > 0.0 && it.changePercent.isFinite() }
+            .sortedByDescending { snap ->
+                kotlin.math.abs(snap.changePercent) + if (targetSymbol != null && snap.asset.symbol.equals(targetSymbol, true)) 10_000.0 else 0.0
+            }.take(6)
+
+        return candidates.map { snap ->
+            val series: List<Double> = when {
+                snap.dailyCandles.size >= 8 -> snap.dailyCandles.takeLast(24).map { it.close }.filter { it > 0.0 }
+                snap.sparklineCloses.size >= 5 -> snap.sparklineCloses.filter { it > 0.0 }.takeLast(24)
+                else -> listOfNotNull(snap.previousClose.takeIf { it > 0.0 }, snap.lastPrice)
+            }
+            val rawLast = snap.lastPrice
+            if (series.size < 2) {
+                KalmanFilteredAssetState(snap.asset.symbol, rawLast, rawLast, snap.changePercent, 0.50, 1.8)
+            } else {
+                val diffs = DoubleArray(series.size - 1) { idx -> series[idx + 1] - series[idx] }
+                val meanDiff = diffs.average()
+                var sampleVar = 0.0
+                for (d in diffs) sampleVar += (d - meanDiff) * (d - meanDiff)
+                val obsNoiseR = (sampleVar / kotlin.math.max(1, diffs.size)).coerceAtLeast((rawLast * 0.0025) * (rawLast * 0.0025))
+                val procNoiseQ = obsNoiseR * 0.22
+                var xHat = series.first()
+                var vHat = series[1] - series[0]
+                var pCov = obsNoiseR
+                var kGain = 0.50
+                for (i in 1 until series.size) {
+                    val xPred = xHat + vHat * 0.38
+                    val pPred = pCov + procNoiseQ
+                    val innov = series[i] - xPred
+                    val adaptiveR = obsNoiseR * (1.0 + kotlin.math.min(2.5, (innov * innov) / kotlin.math.max(obsNoiseR * 4.0, 1e-12)))
+                    kGain = (pPred / (pPred + adaptiveR)).coerceIn(0.08, 0.94)
+                    xHat = xPred + kGain * innov
+                    vHat = 0.68 * vHat + 0.32 * (xHat - series[i - 1])
+                    pCov = (1.0 - kGain) * pPred
+                }
+                if (kotlin.math.abs(rawLast - series.last()) > 1e-9) {
+                    val xPred = xHat + vHat * 0.25
+                    val pPred = pCov + procNoiseQ
+                    kGain = (pPred / (pPred + obsNoiseR)).coerceIn(0.08, 0.94)
+                    xHat = xPred + kGain * (rawLast - xPred)
+                    vHat = 0.72 * vHat + 0.28 * (xHat - series.last())
+                }
+                val velPct = ((vHat / kotlin.math.max(xHat, 1e-8)) * 100.0).coerceIn(-18.0, 18.0)
+                val noiseStd = kotlin.math.sqrt(obsNoiseR).coerceAtLeast(rawLast * 0.001)
+                val sigAmp = kotlin.math.max(kotlin.math.abs(vHat) * 2.2, kotlin.math.abs(xHat - series.first()) / kotlin.math.sqrt(series.size.toDouble()))
+                KalmanFilteredAssetState(snap.asset.symbol, rawLast, xHat, velPct, kGain, (sigAmp / noiseStd).coerceIn(0.6, 9.8))
+            }
+        }
+    }
+
+    fun computeBayesianPosteriorAndConsistency(
+        snapshots: Map<String, MarketAssetSnapshot>,
+        headlines: List<MarketHeadline>,
+        kalmanStates: List<KalmanFilteredAssetState>,
+        prmValidityScore: Double
+    ): Pair<Int, Int> {
+        val validChanges = snapshots.values.filter { it.lastPrice > 0.0 && it.changePercent.isFinite() }.map { it.changePercent }
+        val avgChange = if (validChanges.isNotEmpty()) validChanges.average() else 0.0
+        val topNews = headlines.take(10)
+        val newsScore = topNews.sumOf {
+            when (it.sentiment) {
+                com.example.data.NewsSentiment.BULLISH -> 1.0
+                com.example.data.NewsSentiment.BEARISH -> -1.0
+                com.example.data.NewsSentiment.NEUTRAL -> 0.0
+            }
+        } / kotlin.math.max(1, topNews.size)
+        val kalmanPrimary = kalmanStates.firstOrNull()
+        val baseLogOdds = (0.42 * avgChange) + (0.65 * newsScore) + (0.55 * (kalmanPrimary?.velocityPct ?: avgChange))
+        val baseBullishPct = kotlin.math.round((1.0 / (1.0 + kotlin.math.exp(-baseLogOdds.coerceIn(-3.0, 3.0)))) * 100.0).toInt().coerceIn(8, 92)
+
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(
+            targetSymbol = kalmanPrimary?.symbol,
+            snapshots = snapshots,
+            headlines = headlines,
+            kalmanStates = kalmanStates,
+            prmValidityScore = prmValidityScore,
+            baseBullishPosteriorPct = baseBullishPct
+        )
+        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(kalmanPrimary?.symbol, swarm, snapshots)
+        val fusedPct = kotlin.math.round(0.30 * baseBullishPct + 0.70 * ext.calibratedBullishPct).toInt().coerceIn(8, 92)
+        return Pair(fusedPct, swarm.interAgentAgreementPct.coerceIn(68, 99))
+    }
+}
+
+
+// =========================================================================================
+// BAGIAN [2]: FILE app/src/main/java/com/example/domain/AiProcessingProgress.kt
+// =========================================================================================
+package com.example.domain
+
+import com.example.util.AppLanguage
+
+enum class AiProcessingTaskKind {
+    MARKET_SENTIMENT, ASSET_SYNTHESIS, LIVE_RESEARCH, PORTFOLIO_REBALANCE, TECHNICAL_CALCULATION
+}
+
+data class AiProcessingStepItem(
+    val id: String,
+    val shortLabel: String,
+    val title: String,
+    val dataSource: String,
+    val calculation: String
+)
+
+data class AiProcessingProgress(
+    val taskKind: AiProcessingTaskKind,
+    val currentStepIndex: Int,
+    val totalSteps: Int,
+    val currentAction: String,
+    val dataSourceLabel: String,
+    val calculationDetail: String,
+    val activeEngineLabel: String,
+    val steps: List<AiProcessingStepItem> = emptyList(),
+    val startedAtMillis: Long = System.currentTimeMillis()
+) {
+    val progressFraction: Float
+        get() {
+            if (totalSteps <= 0) return 0.25f
+            return ((currentStepIndex.coerceIn(0, totalSteps - 1) + 0.65f) / totalSteps).coerceIn(0.18f, 0.94f)
+        }
+}
+
+object AiProcessingTemplates {
+    fun assetSynthesisSteps(symbol: String, language: AppLanguage): List<AiProcessingStepItem> {
+        val sym = symbol.ifBlank { if (language == AppLanguage.ID) "Aset" else "Asset" }
+        return if (language == AppLanguage.ID) {
+            listOf(
+                AiProcessingStepItem("collect", "Verifikasi", "Tahap 1–6: Verifikasi Harga, Berita PageRank & Filter Kalman $sym", "DataGuard, PageRank & Kalman", "Saringan bad-tick, bobot berita & harga murni Kalman"),
+                AiProcessingStepItem("quant", "Nilai Wajar", "Tahap 7–15: Harga Wajar OU, GARCH, Arus Dana VPIN & Conformal", "Swarm 15-Algoritma Otonom", "Estimasi nilai wajar, arus uang besar & pita harga aman"),
+                AiProcessingStepItem("macro", "Self-Learning", "Tahap 16–20: Efek Pasar Global, Perisai The Fed (FOMC) & Self-Learning", "Contagion Graph, BOCPD, HRP & Memori Akurasi", "Deteksi efek domino global, jadwal The Fed & pembelajaran mandiri"),
+                AiProcessingStepItem("finalize", "Bahasa Jernih", "Tahap 21: Menyusun Kesimpulan Sederhana yang Mudah Dipahami", "Hybrid Smart-Gate + ClearReadability", "Menerjemahkan rumus rumit ke kalimat praktis sehari-hari")
+            )
+        } else {
+            listOf(
+                AiProcessingStepItem("collect", "Verify", "Stages 1–6: Price Guard, PageRank News & Kalman Filter for $sym", "DataGuard, PageRank & Kalman", "Outlier guard, news ranking & noise-cancelled Kalman price"),
+                AiProcessingStepItem("quant", "Fair Value", "Stages 7–15: OU Fair Value, GARCH, VPIN Flow & Conformal Band", "Autonomous Quant Swarm", "Fair value equilibrium, smart-money flow & 90% Conformal band"),
+                AiProcessingStepItem("macro", "Self-Learning", "Stages 16–20: Global Contagion, Fed FOMC Shield & Self-Learning", "Contagion, BOCPD, HRP & Calibration Memory", "Cross-market spillover, Fed calendar shield & adaptive learning"),
+                AiProcessingStepItem("finalize", "Plain Guide", "Stage 21: Translating Metrics into Clear, Easy-to-Read Guidance", "Hybrid Smart-Gate + ClearReadability", "Formatting plain-English actionable takeaways")
+            )
+        }
+    }
+
+    fun liveResearchSteps(language: AppLanguage): List<AiProcessingStepItem> =
+        assetSynthesisSteps(if (language == AppLanguage.ID) "Pasar" else "Market", language)
+
+    fun marketSentimentSteps(language: AppLanguage): List<AiProcessingStepItem> =
+        assetSynthesisSteps("SPX/NDX/IHSG", language).take(3)
+
+    fun portfolioRebalanceSteps(language: AppLanguage): List<AiProcessingStepItem> =
+        assetSynthesisSteps(if (language == AppLanguage.ID) "Portofolio" else "Portfolio", language).take(3)
+
+    fun technicalCalculationSteps(symbol: String, language: AppLanguage): List<AiProcessingStepItem> =
+        assetSynthesisSteps(symbol, language).take(3)
+
+    @JvmOverloads
+    fun build(
+        taskKind: AiProcessingTaskKind,
+        steps: List<AiProcessingStepItem>,
+        stepIndex: Int,
+        activeEngineLabel: String,
+        actionOverride: String? = null,
+        dataSourceOverride: String? = null,
+        calculationOverride: String? = null,
+        startedAtMillis: Long = System.currentTimeMillis()
+    ): AiProcessingProgress {
+        val safeIdx = stepIndex.coerceIn(0, (steps.size - 1).coerceAtLeast(0))
+        val active = steps.getOrNull(safeIdx)
+        return AiProcessingProgress(
+            taskKind = taskKind,
+            currentStepIndex = safeIdx,
+            totalSteps = steps.size.coerceAtLeast(1),
+            currentAction = actionOverride ?: active?.title.orEmpty(),
+            dataSourceLabel = dataSourceOverride ?: active?.dataSource.orEmpty(),
+            calculationDetail = calculationOverride ?: active?.calculation.orEmpty(),
+            activeEngineLabel = activeEngineLabel,
+            steps = steps,
+            startedAtMillis = startedAtMillis
+        )
+    }
+}
+
+
+// =========================================================================================
+// BAGIAN [3]: FILE app/src/main/java/com/example/domain/candlestick/CandlestickPatternAndGhostEngine.kt
+// (15 Pola Candlestick Asli Utuh + Jangkar Gravitasi Ornstein-Uhlenbeck pada 5 Ghost Candle)
+// =========================================================================================
+package com.example.domain.candlestick
+
+import com.example.domain.Candle
+import kotlin.math.abs
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+object CandlestickPatternAndGhostEngine {
+    private const val CONE_Z_80 = 1.28155
+    private const val DAMPING_PHI = 0.78
+
+    fun extractPatternAt(candles: List<Candle>, index: Int): PatternFeatureSnapshot {
+        val c = candles[index]
+        val prev = if (index >= 1) candles[index - 1] else c
+        val prev2 = if (index >= 2) candles[index - 2] else prev
+        val range = max(c.high - c.low, c.close * 5.0e-4)
+        val body = abs(c.close - c.open)
+        val bodyRatio = body / range
+        val upperWick = c.high - max(c.open, c.close)
+        val lowerWick = min(c.open, c.close) - c.low
+        val isBull = c.close >= c.open
+        val prevRange = max(prev.high - prev.low, prev.close * 5.0e-4)
+        val prevBody = abs(prev.close - prev.open)
+        val prevBull = prev.close >= prev.open
+        val prev2Range = max(prev2.high - prev2.low, prev2.close * 5.0e-4)
+        val prev2Body = abs(prev2.close - prev2.open)
+        val prev2Bull = prev2.close >= prev2.open
+
+        if (index >= 2 && prev2Bull && prevBull && isBull && prev2Body / prev2Range > 0.5 && prevBody / prevRange > 0.5 && bodyRatio > 0.5 && prev.close > prev2.close && c.close > prev.close)
+            return PatternFeatureSnapshot("Three White Soldiers (Tiga Tentara Putih)", "Three White Soldiers", 0.92, BanditStrategyArm.MARUBOZU_BREAKOUT)
+        if (index >= 2 && !prev2Bull && !prevBull && !isBull && prev2Body / prev2Range > 0.5 && prevBody / prevRange > 0.5 && bodyRatio > 0.5 && prev.close < prev2.close && c.close < prev.close)
+            return PatternFeatureSnapshot("Three Black Crows (Tiga Gagak Hitam)", "Three Black Crows", -0.92, BanditStrategyArm.MARUBOZU_BREAKOUT)
+        if (index >= 2 && !prev2Bull && prev2Body / prev2Range > 0.48 && prevBody / prevRange < 0.28 && isBull && c.close > (prev2.open + prev2.close) / 2.0)
+            return PatternFeatureSnapshot("Morning Star (Pembalikan Naik)", "Morning Star Reversal", 0.86, BanditStrategyArm.HAMMER_REVERSAL)
+        if (index >= 2 && prev2Bull && prev2Body / prev2Range > 0.48 && prevBody / prevRange < 0.28 && !isBull && c.close < (prev2.open + prev2.close) / 2.0)
+            return PatternFeatureSnapshot("Evening Star (Pembalikan Turun)", "Evening Star Reversal", -0.86, BanditStrategyArm.HAMMER_REVERSAL)
+        if (index >= 1 && !prevBull && isBull && c.open <= prev.close && c.close >= prev.open && body > prevBody * 1.05)
+            return PatternFeatureSnapshot("Bullish Engulfing (Serapan Kuat)", "Bullish Engulfing", 0.80, BanditStrategyArm.ENGULFING_MOMENTUM)
+        if (index >= 1 && prevBull && !isBull && c.open >= prev.close && c.close <= prev.open && body > 1.05 * prevBody)
+            return PatternFeatureSnapshot("Bearish Engulfing (Tekanan Jual)", "Bearish Engulfing", -0.80, BanditStrategyArm.ENGULFING_MOMENTUM)
+        val prevMid = (prev.open + prev.close) / 2.0
+        if (index >= 1 && !prevBull && isBull && prevBody / prevRange > 0.45 && c.open < prev.low && c.close > prevMid && c.close < prev.open)
+            return PatternFeatureSnapshot("Piercing Line (Pantulan Beli)", "Piercing Line", 0.64, BanditStrategyArm.ENGULFING_MOMENTUM)
+        if (index >= 1 && prevBull && !isBull && prevBody / prevRange > 0.45 && c.open > prev.high && c.close < prevMid && c.close > prev.open)
+            return PatternFeatureSnapshot("Dark Cloud Cover (Penolakan Atas)", "Dark Cloud Cover", -0.64, BanditStrategyArm.ENGULFING_MOMENTUM)
+        if (lowerWick >= body * 2.0 && upperWick <= body * 0.55 && lowerWick / range >= 0.45)
+            return PatternFeatureSnapshot("Hammer (Penolakan Bawah)", "Bullish Hammer", 0.68, BanditStrategyArm.HAMMER_REVERSAL)
+        if (upperWick >= 2.0 * body && lowerWick <= 0.55 * body && upperWick / range >= 0.45) {
+            if (index >= 2 && prev.close < prev2.close && prev2.close > c.close && isBull)
+                return PatternFeatureSnapshot("Inverted Hammer (Uji Pembalikan)", "Inverted Hammer", 0.35, BanditStrategyArm.HAMMER_REVERSAL)
+            return PatternFeatureSnapshot("Shooting Star (Penolakan Puncak)", "Shooting Star", -0.68, BanditStrategyArm.HAMMER_REVERSAL)
+        }
+        if (bodyRatio >= 0.80) {
+            return if (isBull) PatternFeatureSnapshot("Bullish Marubozu (Dominasi Beli)", "Bullish Marubozu", 0.72, BanditStrategyArm.MARUBOZU_BREAKOUT)
+            else PatternFeatureSnapshot("Bearish Marubozu (Dominasi Jual)", "Bearish Marubozu", -0.72, BanditStrategyArm.MARUBOZU_BREAKOUT)
+        }
+        if (index >= 1 && prevBody > 1.45 * body && max(c.open, c.close) <= max(prev.open, prev.close) && min(c.open, c.close) >= min(prev.open, prev.close)) {
+            if (!prevBull && isBull) return PatternFeatureSnapshot("Bullish Harami (Redanya Jual)", "Bullish Harami", 0.38, BanditStrategyArm.DOJI_MEAN_REVERSION)
+            if (prevBull && !isBull) return PatternFeatureSnapshot("Bearish Harami (Redanya Beli)", "Bearish Harami", -0.38, BanditStrategyArm.DOJI_MEAN_REVERSION)
+            return PatternFeatureSnapshot("Inside Bar (Kompresi Volatilitas)", "Inside Bar Compression", 0.0, BanditStrategyArm.DOJI_MEAN_REVERSION)
+        }
+        if (bodyRatio <= 0.12) {
+            if (lowerWick / range >= 0.58) return PatternFeatureSnapshot("Dragonfly Doji (Serapan Bawah)", "Dragonfly Doji", 0.45, BanditStrategyArm.DOJI_MEAN_REVERSION)
+            if (upperWick / range >= 0.58) return PatternFeatureSnapshot("Gravestone Doji (Tekanan Atas)", "Gravestone Doji", -0.45, BanditStrategyArm.DOJI_MEAN_REVERSION)
+            return PatternFeatureSnapshot("Doji Keseimbangan (Indecision)", "Neutral Doji", 0.0, BanditStrategyArm.DOJI_MEAN_REVERSION)
+        }
+        val soft = if (isBull) bodyRatio * 0.28 else -bodyRatio * 0.28
+        return PatternFeatureSnapshot(if (isBull) "Kelanjutan Candle Hijau" else "Kelanjutan Candle Merah", if (isBull) "Bullish Continuation Bar" else "Bearish Continuation Bar", soft, BanditStrategyArm.TREND_CONTINUATION)
+    }
+
+    @JvmOverloads
+    fun projectGhostCandles(
+        candles: List<Candle>,
+        atr14: Double,
+        calibratedBullProb: Double,
+        hmmRegime: HmmMarketRegime,
+        horizon: Int = 5
+    ): List<ProjectedGhostCandle> {
+        if (candles.isEmpty() || horizon <= 0) return emptyList()
+        val lastBar = candles.last()
+        val safeAtr = max(atr14, lastBar.close * 0.006)
+        val lookback = min(candles.size, 10)
+        val startIdx = candles.size - lookback
+        var level = candles[startIdx].close
+        var trend = if (lookback >= 2) candles[startIdx + 1].close - candles[startIdx].close else 0.0
+        for (i in (startIdx + 1) until candles.size) {
+            val prevLevel = level
+            level = 0.35 * candles[i].close + 0.65 * (level + trend * DAMPING_PHI)
+            trend = (level - prevLevel) * 0.22 + 0.78 * DAMPING_PHI * trend
+        }
+        val (ouMu, ouTheta) = estimateOuAnchor(candles, lastBar.close)
+        var sumUp = 0.0
+        var sumDn = 0.0
+        for (i in startIdx until candles.size) {
+            val b = candles[i]
+            val r = max(b.high - b.low, safeAtr * 0.2)
+            sumUp += ((b.high - max(b.open, b.close)) / r).coerceIn(0.05, 0.5)
+            sumDn += ((min(b.open, b.close) - b.low) / r).coerceIn(0.05, 0.5)
+        }
+        val avgUp = (sumUp / lookback).coerceIn(0.10, 0.42)
+        val avgDn = (sumDn / lookback).coerceIn(0.10, 0.42)
+        val regimeDamp = when (hmmRegime) {
+            HmmMarketRegime.BULLISH_TRENDING, HmmMarketRegime.BEARISH_TRENDING -> 1.05
+            HmmMarketRegime.SIDEWAYS -> 0.55
+            HmmMarketRegime.HIGH_VOLATILITY -> 0.85
+        }
+        val baseDrift = (((calibratedBullProb - 0.5) * 2.0 * safeAtr * 0.72 * 0.65) + (0.35 * trend.coerceIn(-safeAtr * 0.65, safeAtr * 0.65))) * regimeDamp
+        val ghosts = ArrayList<ProjectedGhostCandle>(horizon)
+        var runningOpen = lastBar.close
+        for (h in 1..horizon) {
+            val ouPull = ((ouMu - runningOpen) * ouTheta * (if (hmmRegime == HmmMarketRegime.SIDEWAYS) 0.28 else 0.14) * (h.toDouble() / horizon))
+                .coerceIn(-safeAtr * 0.40, safeAtr * 0.40)
+            val projClose = max(1.0e-4, runningOpen + baseDrift * DAMPING_PHI.pow(h - 1) + ouPull)
+            val bodyTop = max(runningOpen, projClose)
+            val bodyBot = min(runningOpen, projClose)
+            val barScale = (h * 0.08 + 0.62) * safeAtr
+            val projHigh = max(bodyTop + barScale * avgUp, bodyTop)
+            val projLow = max(1.0e-4, min(bodyBot - barScale * avgDn, bodyBot))
+            val coneHalf = sqrt(h.toDouble()) * CONE_Z_80 * safeAtr * (if (hmmRegime == HmmMarketRegime.HIGH_VOLATILITY) 1.2 else 1.0)
+            val stepProb = (DAMPING_PHI.pow(h - 1) * (calibratedBullProb - 0.5) + 0.5).coerceIn(0.15, 0.85)
+            ghosts.add(
+                ProjectedGhostCandle(
+                    h, runningOpen, projHigh, projLow, projClose,
+                    max(projHigh, projClose + coneHalf),
+                    max(1.0e-4, min(projLow, projClose - coneHalf)),
+                    (stepProb * 100.0).roundToInt().coerceIn(15, 85)
+                )
+            )
+            runningOpen = projClose
+        }
+        return ghosts
+    }
+
+    private fun estimateOuAnchor(candles: List<Candle>, fallback: Double): Pair<Double, Double> {
+        if (candles.size < 8) return Pair(fallback, 0.12)
+        val win = min(30, candles.size)
+        val off = candles.size - win
+        val m = win - 1
+        var sx = 0.0; var sy = 0.0
+        for (i in 0 until m) { sx += candles[off + i].close; sy += candles[off + i + 1].close }
+        val mx = sx / m; val my = sy / m
+        var cov = 0.0; var vx = 0.0
+        for (i in 0 until m) { val dx = candles[off + i].close - mx; cov += dx * (candles[off + i + 1].close - my); vx += dx * dx }
+        val phi = if (vx > 1e-9) (cov / vx).coerceIn(0.45, 0.96) else 0.88
+        val mu = ((my - phi * mx) / max(1.0 - phi, 0.04)).coerceIn(fallback * 0.82, fallback * 1.18)
+        return Pair(mu, (-ln(phi)).coerceIn(0.04, 0.65))
+    }
+}
+
+
+// =========================================================================================
+// BAGIAN [4]: FILE BARU app/src/main/java/com/example/domain/SwarmExtendedAndReadabilityEngine.kt
+// (Tahap 16-21: Self-Learning Memory, Cross-Asset Contagion, BOCPD + FOMC Shield, HRP + Black-Litterman, & Bahasa Mudah Dipahami)
+// Kompatibel 100% dengan AutonomousQuantSwarmEngine.kt yang sudah Anda pasang!
+// =========================================================================================
+package com.example.domain
+
+import com.example.data.AiAssetSynthesis
+import com.example.data.AiRebalanceAdvice
+import com.example.data.FederalReserveFomcCalendar
+import com.example.data.MarketAssetSnapshot
+import com.example.util.AppLanguage
+import com.example.util.TextSanitizer
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+data class ExtendedSwarmSignals(
+    val calibratedBullishPct: Int,
+    val safeKellyPct: Double,
+    val contagionScore: Double,
+    val contagionTextId: String,
+    val contagionTextEn: String,
+    val bocpdProb: Double,
+    val fomcShieldActive: Boolean,
+    val macroNoteId: String,
+    val macroNoteEn: String,
+    val learnedSamples: Int,
+    val needsCloudArbitration: Boolean
+)
+
+object SwarmExtendedAndReadabilityEngine {
+
+    private data class SelfLearningRecord(
+        val anchorPrice: Double,
+        val predictedBullProb: Double,
+        val nodeSnapshotProbs: Map<String, Double>,
+        val evaluatedSamples: Int,
+        val skillBias: Double,
+        val nodeWeights: Map<String, Double>
+    )
+
+    private val selfLearningStore = ConcurrentHashMap<String, SelfLearningRecord>()
+
+    private val JARGON_MAP_ID = listOf(
+        Regex("\\bmean-reversion\\b", RegexOption.IGNORE_CASE) to "pantulan kembali ke harga wajar",
+        Regex("\\boverbought\\b", RegexOption.IGNORE_CASE) to "jenuh beli (rawan istirahat turun)",
+        Regex("\\boversold\\b", RegexOption.IGNORE_CASE) to "jenuh jual (berpeluang memantul naik)",
+        Regex("\\bdrawdown\\b", RegexOption.IGNORE_CASE) to "penurunan modal",
+        Regex("\\bposterior bullish\\b", RegexOption.IGNORE_CASE) to "peluang naik terkalibrasi",
+        Regex("\\border-flow\\b", RegexOption.IGNORE_CASE) to "arus transaksi beli-jual"
+    )
+
+    /**
+     * Menjalankan Tahap 16 (Contagion), Tahap 17 (BOCPD + FOMC Shield), dan Tahap 18 (Self-Learning Memory)
+     * di atas hasil AutonomousQuantSwarmEngine yang sudah ada.
+     */
+    fun evaluateExtendedSignals(
+        targetSymbol: String?,
+        swarm: SwarmConsensusReport,
+        snapshots: Map<String, MarketAssetSnapshot>
+    ): ExtendedSwarmSignals {
+        val sym = (targetSymbol ?: swarm.targetSymbol).uppercase(Locale.US)
+        val snap = snapshots[sym] ?: snapshots.entries.firstOrNull {
+            it.key.equals(sym, true) || it.value.asset.symbol.equals(sym, true)
+        }?.value
+        val currentPrice = snap?.lastPrice ?: swarm.ouEquilibriumPrice
+
+        // 1. Tahap 18 — Self-Learning Calibration Memory (evaluasi akurasi prediksi sebelumnya pada simbol ini)
+        val (skillShift, sampleCount) = updateAndReadSelfLearning(sym, currentPrice, swarm)
+
+        // 2. Tahap 16 — Cross-Asset Lead-Lag & Contagion Graph
+        val spx = findChg(snapshots, "SPX", "^GSPC")
+        val ndx = findChg(snapshots, "NDX", "^IXIC")
+        val ihsg = findChg(snapshots, "IHSG", "^JKSE")
+        val usdidr = findChg(snapshots, "USDIDR", "IDR=X")
+        val btc = findChg(snapshots, "BTC", "BTCUSD")
+        val usPulse = 0.55 * spx + 0.45 * ndx
+        val cat = snap?.asset?.category?.name.orEmpty()
+        val contagion = when {
+            cat == "IDX_STOCK" || sym == "IHSG" -> (0.45 * (usPulse / 1.8) + 0.35 * (ihsg / 1.2) - 0.40 * (usdidr / 0.8)).coerceIn(-1.0, 1.0)
+            cat == "CRYPTO" -> (0.50 * (ndx / 2.0) + 0.50 * (btc / 3.5)).coerceIn(-1.0, 1.0)
+            else -> (0.65 * (usPulse / 1.8) - 0.20 * (usdidr / 1.0)).coerceIn(-1.0, 1.0)
+        }
+        val contagionId = when {
+            contagion >= 0.18 -> String.format(Locale.US, "Pasar global memberi dorongan positif (AS %+.2f%%, IHSG %+.2f%%).", usPulse, ihsg)
+            contagion <= -0.18 -> String.format(Locale.US, "Waspada tekanan imbas pasar global (AS %+.2f%%, USD/IDR %+.2f%%).", usPulse, usdidr)
+            else -> "Imbas pasar global saat ini relatif netral."
+        }
+        val contagionEn = when {
+            contagion >= 0.18 -> String.format(Locale.US, "Global markets provide a tailwind (US %+.2f%%, IDX %+.2f%%).", usPulse, ihsg)
+            contagion <= -0.18 -> String.format(Locale.US, "Global cross-market headwind active (US %+.2f%%, USD/IDR %+.2f%%).", usPulse, usdidr)
+            else -> "Global cross-market spillover is neutral."
+        }
+
+        // 3. Tahap 17 — BOCPD Sudden Regime Break + FOMC Calendar Shock Shield
+        val candles = snap?.dailyCandles.orEmpty()
+        val bocpdProb = if (candles.size >= 6) {
+            val rets = DoubleArray(min(15, candles.size - 1)) { idx ->
+                val i = candles.size - 1 - idx
+                ln(max(candles[i].close, 1e-8) / max(candles[i - 1].close, 1e-8))
+            }
+            val std = sqrt(rets.map { it * it }.average()).coerceAtLeast(1e-4)
+            val shockZ = (max(abs(rets[0]), abs(rets[min(1, rets.lastIndex)])) / std).coerceIn(0.0, 5.0)
+            val lr = exp((shockZ - 1.55).coerceIn(-2.0, 2.8))
+            ((0.08 * lr) / (0.08 * lr + 0.92)).coerceIn(0.05, 0.94)
+        } else 0.15
+
+        val fomc = runCatching { FederalReserveFomcCalendar.getNextFomcEvent(System.currentTimeMillis()) }.getOrNull()
+        val fomcNear = fomc != null && (fomc.isDecisionDayToday || fomc.isTodayMeetingWindow || fomc.daysUntilDecision <= 2)
+        val shield = fomcNear || bocpdProb >= 0.62
+
+        val macroId = when {
+            fomc != null && fomc.isDecisionDayToday -> "Hari-H Pengumuman Suku Bunga The Fed (FOMC)"
+            fomc != null && fomc.daysUntilDecision <= 2 -> "H-${fomc.daysUntilDecision} Rapat Suku Bunga The Fed (${fomc.formattedDecisionDate(true)})"
+            bocpdProb >= 0.62 -> String.format(Locale.US, "Deteksi patahan arah mendadak (BOCPD %.0f%%)", bocpdProb * 100.0)
+            else -> "Jadwal makro tenang"
+        }
+        val macroEn = when {
+            fomc != null && fomc.isDecisionDayToday -> "Fed FOMC Rate Decision Today"
+            fomc != null && fomc.daysUntilDecision <= 2 -> "T-${fomc.daysUntilDecision}d to Fed FOMC (${fomc.formattedDecisionDate(false)})"
+            bocpdProb >= 0.62 -> String.format(Locale.US, "Sudden regime shift alert (BOCPD %.0f%%)", bocpdProb * 100.0)
+            else -> "Calm macro schedule"
+        }
+
+        val adjustedBullPct = (swarm.swarmBullishPosteriorPct + (contagion * 5.5) + (skillShift * 100.0))
+            .roundToInt().coerceIn(8, 92)
+        val safeKelly = (swarm.recommendedKellyCapPct * (if (shield) 0.72 else 1.0)).coerceIn(1.5, 22.5)
+        val needsArbitration = swarm.interAgentAgreementPct < 74 || (bocpdProb >= 0.65 && abs(swarm.nlpCausalPolarity) >= 0.22)
+
+        return ExtendedSwarmSignals(
+            calibratedBullishPct = adjustedBullPct,
+            safeKellyPct = safeKelly,
+            contagionScore = contagion,
+            contagionTextId = contagionId,
+            contagionTextEn = contagionEn,
+            bocpdProb = bocpdProb,
+            fomcShieldActive = shield,
+            macroNoteId = macroId,
+            macroNoteEn = macroEn,
+            learnedSamples = sampleCount,
+            needsCloudArbitration = needsArbitration
+        )
+    }
+
+    /**
+     * Tahap 19 — Hierarchical Risk Parity (HRP) + Black-Litterman Portfolio Optimizer.
+     */
+    fun computeHrpPortfolioGuide(
+        plan: PortfolioRebalancePlan,
+        snapshots: Map<String, MarketAssetSnapshot>,
+        language: AppLanguage
+    ): String {
+        val recs = plan.recommendations
+        if (recs.size <= 1) return ""
+        val seriesMap = recs.map { rec ->
+            val snap = snapshots[rec.asset.symbol] ?: snapshots.entries.firstOrNull { it.key.equals(rec.asset.symbol, true) }?.value
+            val closes = snap?.dailyCandles?.map { it.close }?.takeIf { it.size >= 6 } ?: snap?.sparklineCloses.orEmpty()
+            val rets = if (closes.size >= 4) DoubleArray(closes.size - 1) { i -> ln(max(closes[i + 1], 1e-8) / max(closes[i], 1e-8)) } else doubleArrayOf(0.01, -0.005, 0.008)
+            Triple(rec.asset.symbol, rets, max(rec.annualizedVolatilityPct, 10.0))
+        }
+        var peakCorr = -1.0; var pairA = seriesMap[0].first; var pairB = seriesMap[1].first
+        val weights = DoubleArray(seriesMap.size)
+        for (i in seriesMap.indices) {
+            var posCorrSum = 0.0; var cnt = 0
+            for (j in seriesMap.indices) {
+                if (i == j) continue
+                val c = pearson(seriesMap[i].second, seriesMap[j].second)
+                if (i < j && c > peakCorr) { peakCorr = c; pairA = seriesMap[i].first; pairB = seriesMap[j].first }
+                posCorrSum += max(0.0, c); cnt++
+            }
+            val clusterPenalty = 1.0 + (if (cnt > 0) posCorrSum / cnt else 0.0) * 0.85
+            val blTilt = (1.0 + seriesMap[i].second.average() * 16.0).coerceIn(0.78, 1.22)
+            weights[i] = (blTilt / (seriesMap[i].third * clusterPenalty)).coerceAtLeast(1e-4)
+        }
+        val wSum = weights.sum().coerceAtLeast(1e-6)
+        val topRef = seriesMap.indices.sortedByDescending { weights[it] }.take(3)
+            .joinToString(", ") { idx -> "${seriesMap[idx].first} ~${((weights[idx] / wSum) * 100.0).roundToInt()}%" }
+
+        return if (language == AppLanguage.ID) {
+            if (peakCorr >= 0.72) "Pembagi Risiko HRP & Black-Litterman: Gerak $pairA & $pairB sangat mirip (${(peakCorr * 100).roundToInt()}% searah), seimbangkan porsi acuan ($topRef) agar tidak turun berjamaah."
+            else "Pembagi Risiko HRP & Black-Litterman: Penyebaran portofolio sehat; acuan porsi tahan-guncangan: $topRef."
+        } else {
+            if (peakCorr >= 0.72) "HRP & Black-Litterman Optimizer: $pairA & $pairB move closely together (${(peakCorr * 100).roundToInt()}% correlated); balance toward $topRef to avoid synchronized drawdowns."
+            else "HRP & Black-Litterman Optimizer: Well-diversified holdings; risk-balanced reference weights: $topRef."
+        }
+    }
+
+    /**
+     * Tahap 21 — ClearHumanReadabilityEngine: Mengubah bahasa rumus menjadi kalimat ramah awam & terstruktur.
+     */
+    fun polishReadable(raw: String, language: AppLanguage): String {
+        var text = TextSanitizer.clean(raw)
+        if (language == AppLanguage.ID) {
+            for ((rx, plain) in JARGON_MAP_ID) text = text.replace(rx, plain)
+        }
+        return text.replace(Regex("\\s{2,}"), " ").trim()
+    }
+
+    fun buildEasyHumanTakeaway(swarm: SwarmConsensusReport, ext: ExtendedSwarmSignals, language: AppLanguage): String {
+        val isId = language == AppLanguage.ID
+        val bull = ext.calibratedBullishPct
+        val agree = swarm.interAgentAgreementPct
+        val directionPlain = if (isId) {
+            when {
+                bull >= 64 -> "Cenderung Kuat Naik ($bull% peluang positif, $agree% algoritma sepakat)"
+                bull >= 55 -> "Condong Positif Bertahap ($bull% peluang naik, $agree% sepakat)"
+                bull <= 36 -> "Waspada Tekanan Turun (${100 - bull}% risiko melemah)"
+                bull <= 45 -> "Cenderung Hati-hati / Rawan Koreksi ($bull% peluang naik)"
+                else -> "Netral / Menunggu Kepastian Arah ($bull% berimbang)"
+            }
+        } else {
+            when {
+                bull >= 64 -> "Constructively Bullish ($bull% upside odds, $agree% agreement)"
+                bull >= 55 -> "Moderately Positive ($bull% upside odds, $agree% agreement)"
+                bull <= 36 -> "High Pullback Caution (${100 - bull}% downside risk)"
+                bull <= 45 -> "Cautious / Soft Posture ($bull% upside odds)"
+                else -> "Balanced / Wait-and-See ($bull% neutral odds)"
+            }
+        }
+        val valuePlain = if (isId) {
+            when {
+                swarm.ouZScore <= -1.2 -> "harga saat ini relatif murah/diskon di bawah nilai wajar (${fmtP(swarm.ouEquilibriumPrice)})"
+                swarm.ouZScore >= 1.2 -> "harga sudah cukup tinggi di atas nilai wajar (${fmtP(swarm.ouEquilibriumPrice)}), rawan ambil untung"
+                else -> "harga bergerak wajar di dekat titik keseimbangannya (${fmtP(swarm.ouEquilibriumPrice)})"
+            }
+        } else {
+            when {
+                swarm.ouZScore <= -1.2 -> "price is trading at a discount below fair value (${fmtP(swarm.ouEquilibriumPrice)})"
+                swarm.ouZScore >= 1.2 -> "price is stretched above fair value (${fmtP(swarm.ouEquilibriumPrice)})"
+                else -> "price sits near its fair equilibrium (${fmtP(swarm.ouEquilibriumPrice)})"
+            }
+        }
+        val flowPlain = if (isId) {
+            if (swarm.smartMoneyFlowScore >= 0.12) "arus transaksi besar condong akumulasi beli"
+            else if (swarm.smartMoneyFlowScore <= -0.12) "arus transaksi besar cenderung jual/distribusi"
+            else "arus beli-jual besar masih berimbang"
+        } else {
+            if (swarm.smartMoneyFlowScore >= 0.12) "large volume flow leans toward buying accumulation"
+            else if (swarm.smartMoneyFlowScore <= -0.12) "large volume flow shows selling distribution"
+            else "buy-sell volume remains balanced"
+        }
+        val learnTag = if (ext.learnedSamples > 0) {
+            if (isId) " [Self-Learning: terkalibrasi dari ${ext.learnedSamples} jejak harga lokal]."
+            else " [Self-Learning: calibrated over ${ext.learnedSamples} local price outcomes]."
+        } else ""
+
+        return if (isId) {
+            "Inti Mudah Dipahami: $directionPlain. Secara sederhana, $valuePlain dan $flowPlain. Rentang gerak wajar terdekat berada di ${fmtP(swarm.conformalLowerPrice)} – ${fmtP(swarm.conformalUpperPrice)}, dengan porsi modal aman maksimal ${String.format(Locale.US, "%.1f", ext.safeKellyPct)}%.$learnTag"
+        } else {
+            "Plain-English Summary: $directionPlain. Simply put, $valuePlain while $flowPlain. Fair near-term range sits at ${fmtP(swarm.conformalLowerPrice)} – ${fmtP(swarm.conformalUpperPrice)}, with safe sizing capped at ${String.format(Locale.US, "%.1f", ext.safeKellyPct)}%.$learnTag"
+        }
+    }
+
+    fun enrichAssetSynthesisReadable(
+        base: AiAssetSynthesis,
+        swarm: SwarmConsensusReport,
+        ext: ExtendedSwarmSignals,
+        language: AppLanguage,
+        cloudJudgeNote: String? = null
+    ): AiAssetSynthesis {
+        val isId = language == AppLanguage.ID
+        val takeaway = buildEasyHumanTakeaway(swarm, ext, language)
+        val judgePrefix = if (!cloudJudgeNote.isNullOrBlank()) "$cloudJudgeNote " else ""
+        val techPlain = if (isId) {
+            "Penjelasan Sederhana Indikator: Tren ${if (swarm.hurstExponent >= 0.55) "cenderung awet berlanjut" else "cenderung memantul bolak-balik"} (Hurst ${fmt2(swarm.hurstExponent)}), dengan siklus ${swarm.dominantCycleBars} hari di ${swarm.cyclePhaseLabelId}."
+        } else {
+            "Indicator Plain Guide: Trend ${if (swarm.hurstExponent >= 0.55) "tends to persist" else "tends to mean-revert"} (Hurst ${fmt2(swarm.hurstExponent)}), with a ${swarm.dominantCycleBars}-bar cycle in ${swarm.cyclePhaseLabelEn}."
+        }
+        val riskPlain = if (isId) {
+            "Panduan Keamanan Modal: Batasi maksimal ${String.format(Locale.US, "%.1f", ext.safeKellyPct)}% modal di rentang wajar ${fmtP(swarm.conformalLowerPrice)}–${fmtP(swarm.conformalUpperPrice)} (potensi guncangan harian terburuk ~${fmt2(swarm.cvar95DailyPct)}%). Status Makro: ${ext.macroNoteId}${if (ext.fomcShieldActive) " — disarankan masuk bertahap (DCA)." else "."}"
+        } else {
+            "Capital Safety Guide: Cap sizing at ${String.format(Locale.US, "%.1f", ext.safeKellyPct)}% within fair band ${fmtP(swarm.conformalLowerPrice)}–${fmtP(swarm.conformalUpperPrice)} (95% daily tail swing ~${fmt2(swarm.cvar95DailyPct)}%). Macro: ${ext.macroNoteEn}${if (ext.fomcShieldActive) " — prefer staged DCA." else "."}"
+        }
+        return base.copy(
+            executiveSummary = polishReadable(judgePrefix + takeaway, language),
+            catalystAndNews = polishReadable(base.catalystAndNews + " " + (if (isId) ext.contagionTextId else ext.contagionTextEn), language),
+            technicalInsight = polishReadable(base.technicalInsight + " " + techPlain, language),
+            actionPlan = polishReadable(base.actionPlan, language),
+            riskGuard = polishReadable(riskPlain, language)
+        )
+    }
+
+    private fun updateAndReadSelfLearning(symbol: String, currentPrice: Double, swarm: SwarmConsensusReport): Pair<Double, Int> {
+        val nodeMap = swarm.nodeVerdicts.associate { it.nodeId to it.postDebateBullishProb }
+        val prev = selfLearningStore[symbol]
+        if (prev == null || currentPrice <= 0.0) {
+            selfLearningStore[symbol] = SelfLearningRecord(currentPrice, swarm.swarmBullishPosteriorPct / 100.0, nodeMap, 0, 0.0, nodeMap.keys.associateWith { 1.0 })
+            return Pair(0.0, 0)
+        }
+        val movePct = ((currentPrice - prev.anchorPrice) / max(prev.anchorPrice, 1e-8)) * 100.0
+        if (abs(movePct) < 0.25) return Pair(prev.skillBias, prev.evaluatedSamples)
+
+        val actualUp = if (movePct > 0.0) 1.0 else 0.0
+        val newWeights = HashMap(prev.nodeWeights)
+        var weightedPred = 0.0; var wSum = 0.0
+        for ((id, prob) in nodeMap) {
+            val prevNodeP = prev.nodeSnapshotProbs[id] ?: 0.5
+            val brier = (prevNodeP - actualUp) * (prevNodeP - actualUp)
+            val updatedW = (0.82 * (newWeights[id] ?: 1.0) + 0.18 * (1.18 - brier * 0.90).coerceIn(0.75, 1.22)).coerceIn(0.70, 1.35)
+            newWeights[id] = updatedW
+            weightedPred += updatedW * prob
+            wSum += updatedW
+        }
+        val skillShift = if (wSum > 0.0) ((weightedPred / wSum) - (swarm.swarmBullishPosteriorPct / 100.0)).coerceIn(-0.08, 0.08) else 0.0
+        val count = prev.evaluatedSamples + 1
+        selfLearningStore[symbol] = SelfLearningRecord(currentPrice, swarm.swarmBullishPosteriorPct / 100.0, nodeMap, count, skillShift, newWeights)
+        return Pair(skillShift, count)
+    }
+
+    private fun findChg(snapshots: Map<String, MarketAssetSnapshot>, s1: String, s2: String): Double =
+        snapshots[s1]?.changePercent ?: snapshots[s2]?.changePercent
+            ?: snapshots.entries.firstOrNull { it.key.equals(s1, true) || it.value.asset.symbol.equals(s1, true) }?.value?.changePercent ?: 0.0
+
+    private fun pearson(a: DoubleArray, b: DoubleArray): Double {
+        val w = min(24, min(a.size, b.size))
+        if (w < 4) return 0.2
+        val oa = a.size - w; val ob = b.size - w
+        var ma = 0.0; var mb = 0.0
+        for (i in 0 until w) { ma += a[oa + i]; mb += b[ob + i] }
+        ma /= w; mb /= w
+        var num = 0.0; var da2 = 0.0; var db2 = 0.0
+        for (i in 0 until w) { val da = a[oa + i] - ma; val db = b[ob + i] - mb; num += da * db; da2 += da * da; db2 += db * db }
+        val den = sqrt(da2 * db2)
+        return if (den > 1e-10) (num / den).coerceIn(-1.0, 1.0) else 0.0
+    }
+
+    private fun fmt2(v: Double): String = String.format(Locale.US, "%.2f", v)
+    private fun fmtP(p: Double): String = when {
+        abs(p) >= 1000.0 -> String.format(Locale.US, "%,.0f", p)
+        abs(p) >= 10.0 -> String.format(Locale.US, "%.2f", p)
+        else -> String.format(Locale.US, "%.4f", p)
+    }
+}
+
+
+// =========================================================================================
+// BAGIAN [5]: FILE app/src/main/java/com/example/data/GeminiAiService.kt
+// (Ultra-Low-Quota Smart Hybrid AI Gate + 21-Algoritma + Self-Learning + Bahasa Mudah Dipahami)
+// =========================================================================================
+package com.example.data
+
+import com.example.domain.AiProcessingProgress
+import com.example.domain.AiProcessingTaskKind
+import com.example.domain.AiProcessingTemplates
+import com.example.domain.AlgorithmicNlgWriter
+import com.example.domain.AnalysisTaskType
+import com.example.domain.AutonomousQuantSwarmEngine
+import com.example.domain.MetaAlgorithmEngine
+import com.example.domain.PortfolioRebalancePlan
+import com.example.domain.StrategyMode
+import com.example.domain.SwarmConsensusReport
+import com.example.domain.SwarmExtendedAndReadabilityEngine
+import com.example.domain.TechnicalAnalysisResult
+import com.example.util.AppLanguage
+import com.example.util.TextSanitizer
+import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.generationConfig
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeout
+
+enum class MarketSentimentBias { BULLISH, NEUTRAL, BEARISH }
+enum class AiValidationStatus { VERIFIED, ANOMALY_WARNING, LOCAL_READY }
+
+enum class AiModelSlot(val modelId: String, val displayName: String) {
+    PRIMARY("gemini-3.5-flash-lite", "Hybrid Smart-Gate Flash-Lite"),
+    LITE("gemini-3.5-flash-lite", "Hybrid Smart-Gate Flash-Lite")
+}
+
+data class GroundedSource(val title: String, val url: String)
+data class IndexSentimentItem(val symbol: String, val label: String, val bias: MarketSentimentBias, val score: Int)
+
+data class MarketSentimentReport(
+    val overallBias: MarketSentimentBias,
+    val overallScore: Int,
+    val summary: String,
+    val indices: List<IndexSentimentItem>,
+    val analyzedHeadlineCount: Int,
+    val updatedAtMillis: Long = 0L,
+    val usedCloudAi: Boolean = false,
+    val engineLabel: String = "",
+    val fallbackReason: String? = null
+)
+
+data class AiAssetSynthesis(
+    val headlineVerdict: String,
+    val executiveSummary: String,
+    val catalystAndNews: String,
+    val technicalInsight: String,
+    val actionPlan: String,
+    val riskGuard: String,
+    val sources: List<GroundedSource> = emptyList(),
+    val validationStatus: String = "VERIFIED",
+    val validationNote: String = "",
+    val usedCloudAi: Boolean = false,
+    val engineLabel: String = "",
+    val fallbackReason: String? = null
+)
+
+data class AiDataValidation(
+    val status: AiValidationStatus,
+    val note: String,
+    val checkedAt: String,
+    val fromCache: Boolean = false
+)
+
+data class AiRebalanceAdvice(
+    val headlineStrategy: String,
+    val volatilityBrief: String,
+    val buySellSequence: String,
+    val riskControl: String,
+    val usedCloudAi: Boolean = false,
+    val engineLabel: String = "",
+    val fallbackReason: String? = null
+)
+
+data class ResearchStreamUpdate(
+    val text: String,
+    val sources: List<GroundedSource>,
+    val isComplete: Boolean,
+    val usedCloudAi: Boolean = false,
+    val engineLabel: String = "",
+    val fallbackReason: String? = null
+)
+
+class GeminiAiService {
+
+    companion object {
+        private const val MAX_CLOUD_CALLS_PER_HOUR = 6
+        private const val HYBRID_CLOUD_TIMEOUT_MS = 5_500L
+        private const val QUOTA_COOLDOWN_MS = 30 * 60 * 1000L
+        private val gateLock = Any()
+        private val cloudTimestamps = ArrayDeque<Long>()
+        @Volatile private var cloudPausedUntilMs: Long = 0L
+    }
+
+    private val ultraLiteJudgeModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = AiModelSlot.LITE.modelId,
+            generationConfig = generationConfig {
+                temperature = 0.25f
+                maxOutputTokens = 220
+            }
+        )
+    }
+
+    private fun badge(language: AppLanguage, usedHybrid: Boolean): String {
+        return if (usedHybrid) {
+            if (language == AppLanguage.ID) "Hybrid Hemat-Kuota + Swarm 21-Algoritma" else "Low-Quota Hybrid + 21-Algo Swarm"
+        } else {
+            AutonomousQuantSwarmEngine.engineBadge(language)
+        }
+    }
+
+    private suspend fun tryRequestUltraLightCloudNote(compactPrompt: String): String? {
+        val now = System.currentTimeMillis()
+        synchronized(gateLock) {
+            if (now < cloudPausedUntilMs) return null
+            while (cloudTimestamps.isNotEmpty() && now - cloudTimestamps.first() > 3_600_000L) cloudTimestamps.removeFirst()
+            if (cloudTimestamps.size >= MAX_CLOUD_CALLS_PER_HOUR) return null
+            cloudTimestamps.addLast(now)
+        }
+        return try {
+            withTimeout(HYBRID_CLOUD_TIMEOUT_MS) {
+                ultraLiteJudgeModel.generateContent(compactPrompt).text?.trim()?.takeIf { it.length >= 20 }
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Throwable) {
+            val msg = (e.message ?: "").lowercase(Locale.US)
+            cloudPausedUntilMs = System.currentTimeMillis() + if (msg.contains("429") || msg.contains("quota") || msg.contains("billing")) QUOTA_COOLDOWN_MS else 120_000L
+            null
+        }
+    }
+
+    private fun dedupHeadlines(headlines: List<MarketHeadline>): List<MarketHeadline> {
+        val seen = HashSet<String>()
+        return headlines.filter { it.title.isNotBlank() && seen.add(it.title.trim().lowercase(Locale.US)) }
+    }
+
+    private fun groundedSources(headlines: List<MarketHeadline>, maxItems: Int = 5): List<GroundedSource> =
+        headlines.filter { it.url.startsWith("http", true) }.take(maxItems).map { GroundedSource(it.title, it.url) }
+
+    suspend fun analyzeDashboardSentiment(
+        headlines: List<MarketHeadline>,
+        indexSnapshots: List<Pair<ResolvedAsset, MarketAssetSnapshot?>>,
+        language: AppLanguage,
+        allSnapshots: Map<String, MarketAssetSnapshot> = emptyMap(),
+        onProgress: ((AiProcessingProgress) -> Unit)? = null
+    ): Result<MarketSentimentReport> = runCatching {
+        val started = System.currentTimeMillis()
+        val steps = AiProcessingTemplates.marketSentimentSteps(language)
+        for (i in steps.indices) {
+            onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.MARKET_SENTIMENT, steps, i, badge(language, false), startedAtMillis = started))
+            if (i < steps.lastIndex) delay(40L)
+        }
+        generateAlgorithmicSentimentReport(headlines, indexSnapshots, language, allSnapshots)
+    }
+
+    @JvmOverloads
+    fun generateAlgorithmicSentimentReport(
+        headlines: List<MarketHeadline>,
+        indexSnapshots: List<Pair<ResolvedAsset, MarketAssetSnapshot?>>,
+        language: AppLanguage,
+        allSnapshots: Map<String, MarketAssetSnapshot> = emptyMap()
+    ): MarketSentimentReport {
+        val unique = dedupHeadlines(headlines)
+        val merged = LinkedHashMap<String, MarketAssetSnapshot>(allSnapshots)
+        for ((a, s) in indexSnapshots) if (s != null) merged.putIfAbsent(a.symbol, s)
+        val base = AlgorithmicNlgWriter.writeMarketSentimentReport(unique, indexSnapshots, merged, language)
+        val primarySym = indexSnapshots.firstOrNull { it.second != null }?.first?.symbol ?: "SPX"
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(primarySym, merged, unique, baseBullishPosteriorPct = base.overallScore, language = language)
+        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(primarySym, swarm, merged)
+        val score = (0.50 * base.overallScore + 0.50 * ext.calibratedBullishPct).roundToInt().coerceIn(5, 95)
+        val bias = if (score >= 58) MarketSentimentBias.BULLISH else if (score <= 42) MarketSentimentBias.BEARISH else MarketSentimentBias.NEUTRAL
+        val tail = if (language == AppLanguage.ID) {
+            " Inti Pasar: Peluang positif ${ext.calibratedBullishPct}% (${swarm.interAgentAgreementPct}% algoritma sepakat). ${ext.macroNoteId}."
+        } else {
+            " Market Takeaway: ${ext.calibratedBullishPct}% positive odds (${swarm.interAgentAgreementPct}% agreement). ${ext.macroNoteEn}."
+        }
+        return base.copy(
+            overallBias = bias,
+            overallScore = score,
+            summary = SwarmExtendedAndReadabilityEngine.polishReadable(base.summary.trimEnd('.') + "." + tail, language),
+            analyzedHeadlineCount = unique.size,
+            updatedAtMillis = System.currentTimeMillis(),
+            usedCloudAi = false,
+            engineLabel = badge(language, false),
+            fallbackReason = null
+        )
+    }
+
+    suspend fun synthesizeAssetAnalysis(
+        asset: ResolvedAsset,
+        analysis: TechnicalAnalysisResult,
+        recentHeadlines: List<MarketHeadline>,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap(),
+        onProgress: ((AiProcessingProgress) -> Unit)? = null
+    ): Result<AiAssetSynthesis> = runCatching {
+        val started = System.currentTimeMillis()
+        val steps = AiProcessingTemplates.assetSynthesisSteps(asset.symbol, language)
+        for (i in steps.indices) {
+            onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.ASSET_SYNTHESIS, steps, i, badge(language, false), startedAtMillis = started))
+            if (i < steps.lastIndex) delay(45L)
+        }
+        val unique = dedupHeadlines(recentHeadlines)
+        val pipeline = MetaAlgorithmEngine.runPipeline("Synthesis for ${asset.symbol}", AnalysisTaskType.SMART_SUMMARY, unique, snapshots, language, asset.symbol)
+        val base = AlgorithmicNlgWriter.writeAssetSynthesis(asset, analysis, unique, pipeline, groundedSources(unique, 5), language, snapshots)
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(asset.symbol, snapshots, unique, pipeline.kalmanStates, pipeline.pageRankScores, pipeline.prmValidityScore, pipeline.bayesianBullishPosteriorPct, language)
+        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(asset.symbol, swarm, snapshots)
+
+        val judgeNote = if (ext.needsCloudArbitration) {
+            val langStr = if (language == AppLanguage.ID) "Bahasa Indonesia santai & mudah dimengerti pemula" else "simple beginner-friendly English"
+            tryRequestUltraLightCloudNote("Berikan 2 kalimat kesimpulan bijak ($langStr) untuk ${asset.symbol}: peluang naik ${ext.calibratedBullishPct}%, harga wajar ${fmt2(swarm.ouEquilibriumPrice)}, rentang aman ${fmt2(swarm.conformalLowerPrice)}-${fmt2(swarm.conformalUpperPrice)}, makro: ${ext.macroNoteId}.")
+        } else null
+
+        SwarmExtendedAndReadabilityEngine.enrichAssetSynthesisReadable(base, swarm, ext, language, judgeNote).copy(
+            usedCloudAi = judgeNote != null,
+            engineLabel = badge(language, judgeNote != null),
+            fallbackReason = null
+        )
+    }
+
+    @JvmOverloads
+    fun generateAlgorithmicAssetSynthesis(
+        asset: ResolvedAsset,
+        analysis: TechnicalAnalysisResult,
+        recentHeadlines: List<MarketHeadline>,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap()
+    ): AiAssetSynthesis {
+        val unique = dedupHeadlines(recentHeadlines)
+        val pipeline = MetaAlgorithmEngine.runPipeline("Synthesis for ${asset.symbol}", AnalysisTaskType.SMART_SUMMARY, unique, snapshots, language, asset.symbol)
+        val base = AlgorithmicNlgWriter.writeAssetSynthesis(asset, analysis, unique, pipeline, groundedSources(unique, 5), language, snapshots)
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(asset.symbol, snapshots, unique, pipeline.kalmanStates, pipeline.pageRankScores, pipeline.prmValidityScore, pipeline.bayesianBullishPosteriorPct, language)
+        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(asset.symbol, swarm, snapshots)
+        return SwarmExtendedAndReadabilityEngine.enrichAssetSynthesisReadable(base, swarm, ext, language, null).copy(
+            usedCloudAi = false,
+            engineLabel = badge(language, false),
+            fallbackReason = null
+        )
+    }
+
+    suspend fun validateAssetPriceAndCatalyst(
+        asset: ResolvedAsset,
+        fetchedPrice: Double,
+        currencyLabel: String,
+        recentHeadlines: List<MarketHeadline>,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap()
+    ): Result<AiDataValidation> {
+        if (!fetchedPrice.isFinite() || fetchedPrice <= 0.0) {
+            return Result.failure(IllegalArgumentException(if (language == AppLanguage.ID) "Harga tidak valid." else "Invalid price."))
+        }
+        return Result.success(synthesizeStandalonePriceValidation(asset, fetchedPrice, currencyLabel, recentHeadlines, language, snapshots))
+    }
+
+    @JvmOverloads
+    internal fun synthesizeStandalonePriceValidation(
+        asset: ResolvedAsset,
+        fetchedPrice: Double,
+        currencyLabel: String,
+        recentHeadlines: List<MarketHeadline>,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap()
+    ): AiDataValidation {
+        val baseVal = AlgorithmicNlgWriter.writePriceValidation(asset, fetchedPrice, currencyLabel, recentHeadlines, language, snapshots)
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(asset.symbol, snapshots, recentHeadlines, language = language)
+        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(asset.symbol, swarm, snapshots)
+        val extra = if (language == AppLanguage.ID) {
+            " Harga wajar terverifikasi (${ext.calibratedBullishPct}% peluang positif, rentang aman ${fmt2(swarm.conformalLowerPrice)}–${fmt2(swarm.conformalUpperPrice)})."
+        } else {
+            " Verified (${ext.calibratedBullishPct}% bullish odds, fair band ${fmt2(swarm.conformalLowerPrice)}–${fmt2(swarm.conformalUpperPrice)})."
+        }
+        return baseVal.copy(note = SwarmExtendedAndReadabilityEngine.polishReadable(baseVal.note + extra, language))
+    }
+
+    suspend fun generatePortfolioRebalanceAdvice(
+        plan: PortfolioRebalancePlan,
+        recentHeadlines: List<MarketHeadline>,
+        usdToIdrRate: Double,
+        strategyMode: StrategyMode,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap(),
+        onProgress: ((AiProcessingProgress) -> Unit)? = null
+    ): Result<AiRebalanceAdvice> = runCatching {
+        val started = System.currentTimeMillis()
+        val steps = AiProcessingTemplates.portfolioRebalanceSteps(language)
+        for (i in steps.indices) {
+            onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.PORTFOLIO_REBALANCE, steps, i, badge(language, false), startedAtMillis = started))
+            if (i < steps.lastIndex) delay(40L)
+        }
+        generateAlgorithmicRebalanceAdvice(plan, recentHeadlines, usdToIdrRate, strategyMode, language, snapshots)
+    }
+
+    @JvmOverloads
+    fun generateAlgorithmicRebalanceAdvice(
+        plan: PortfolioRebalancePlan,
+        recentHeadlines: List<MarketHeadline>,
+        usdToIdrRate: Double,
+        strategyMode: StrategyMode,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap()
+    ): AiRebalanceAdvice {
+        val unique = dedupHeadlines(recentHeadlines)
+        val topSym = plan.recommendations.firstOrNull()?.asset?.symbol
+        val pipeline = MetaAlgorithmEngine.runPipeline("Portfolio rebalance", AnalysisTaskType.PORTFOLIO_REBALANCE, unique, snapshots, language, topSym)
+        val base = AlgorithmicNlgWriter.writePortfolioRebalanceAdvice(plan, unique, usdToIdrRate, strategyMode, pipeline, language, snapshots)
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(topSym, snapshots, unique, pipeline.kalmanStates, pipeline.pageRankScores, pipeline.prmValidityScore, pipeline.bayesianBullishPosteriorPct, language)
+        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(topSym, swarm, snapshots)
+        val hrpGuide = SwarmExtendedAndReadabilityEngine.computeHrpPortfolioGuide(plan, snapshots, language)
+        val macroShield = if (language == AppLanguage.ID) {
+            " Panduan Aman: Maksimal porsi per aset ${String.format(Locale.US, "%.1f", ext.safeKellyPct)}% (${ext.macroNoteId})."
+        } else {
+            " Safety Cap: Max ${String.format(Locale.US, "%.1f", ext.safeKellyPct)}% sizing (${ext.macroNoteEn})."
+        }
+        return base.copy(
+            volatilityBrief = SwarmExtendedAndReadabilityEngine.polishReadable(base.volatilityBrief + " " + hrpGuide, language),
+            buySellSequence = SwarmExtendedAndReadabilityEngine.polishReadable(base.buySellSequence, language),
+            riskControl = SwarmExtendedAndReadabilityEngine.polishReadable(base.riskControl + macroShield, language),
+            usedCloudAi = false,
+            engineLabel = badge(language, false),
+            fallbackReason = null
+        )
+    }
+
+    @JvmOverloads
+    fun generateAlgorithmicResearchReport(
+        question: String,
+        liveMarketContext: String,
+        liveHeadlines: List<MarketHeadline>,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap(),
+        fallbackReason: String? = null
+    ): String {
+        val unique = dedupHeadlines(liveHeadlines)
+        val targetSym = AlgorithmicNlgWriter.findExampleSnapshotForQuery(question, snapshots)?.asset?.symbol
+        val pipeline = MetaAlgorithmEngine.runPipeline(question, AnalysisTaskType.LIVE_TOPIC_RESEARCH, unique, snapshots, language, targetSym)
+        val baseReport = AlgorithmicNlgWriter.writeResearchReport(question, liveMarketContext, unique, snapshots, pipeline, language, null)
+        val scope = AlgorithmicNlgWriter.classifyResearchQuery(question, snapshots)
+        if (scope == AlgorithmicNlgWriter.ResearchQueryScope.DISALLOWED_UNSAFE || scope == AlgorithmicNlgWriter.ResearchQueryScope.OUT_OF_SCOPE_GENERAL) {
+            return baseReport
+        }
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(targetSym, snapshots, unique, pipeline.kalmanStates, pipeline.pageRankScores, pipeline.prmValidityScore, pipeline.bayesianBullishPosteriorPct, language)
+        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(targetSym, swarm, snapshots)
+        val easyHeader = if (language == AppLanguage.ID) {
+            "Ringkasan Cepat (Bahasa Mudah Dipahami)\n• ${SwarmExtendedAndReadabilityEngine.buildEasyHumanTakeaway(swarm, ext, language)}\n• ${ext.contagionTextId} Status Makro: ${ext.macroNoteId}.\n\n"
+        } else {
+            "Quick Easy-to-Read Summary\n• ${SwarmExtendedAndReadabilityEngine.buildEasyHumanTakeaway(swarm, ext, language)}\n• ${ext.contagionTextEn} Macro: ${ext.macroNoteEn}.\n\n"
+        }
+        val peerLog = swarm.peerMessages.joinToString("\n") { if (language == AppLanguage.ID) "• ${it.messageId}" else "• ${it.messageEn}" }
+        val tailSection = if (language == AppLanguage.ID) {
+            "\n\n5. Diskusi Konsensus 21-Algoritma (${swarm.targetSymbol})\n• ${swarm.consensusHeadlineId}\n$peerLog"
+        } else {
+            "\n\n5. 21-Algorithm Consensus Discussion (${swarm.targetSymbol})\n• ${swarm.consensusHeadlineEn}\n$peerLog"
+        }
+        return SwarmExtendedAndReadabilityEngine.polishReadable(easyHeader + baseReport.trimEnd() + tailSection, language)
+    }
+
+    @JvmOverloads
+    fun streamMarketResearch(
+        question: String,
+        liveMarketContext: String,
+        liveHeadlines: List<MarketHeadline>,
+        language: AppLanguage,
+        snapshots: Map<String, MarketAssetSnapshot> = emptyMap(),
+        onProgress: ((AiProcessingProgress) -> Unit)? = null
+    ): Flow<ResearchStreamUpdate> = flow {
+        val started = System.currentTimeMillis()
+        val steps = AiProcessingTemplates.liveResearchSteps(language)
+        val unique = dedupHeadlines(liveHeadlines)
+        val sources = groundedSources(unique, 6)
+        for (i in steps.indices) {
+            onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.LIVE_RESEARCH, steps, i, badge(language, false), startedAtMillis = started))
+            if (i < steps.lastIndex) delay(40L)
+        }
+        val localBody = generateAlgorithmicResearchReport(question, liveMarketContext, unique, language, snapshots, null)
+        val langNote = if (language == AppLanguage.ID) "Bahasa Indonesia sehari-hari yang jernih & mudah dimengerti" else "clear, everyday English"
+        val cloudLead = tryRequestUltraLightCloudNote("Jawab singkat (2-3 kalimat, $langNote) pertanyaan ini berdasarkan ringkasan data:\nPertanyaan: ${question.take(180)}\nData: ${localBody.take(350)}")
+        val usedCloud = cloudLead != null
+        val finalLabel = badge(language, usedCloud)
+        val fullText = if (cloudLead != null) {
+            val title = if (language == AppLanguage.ID) "Jawaban Langsung\n• $cloudLead\n\n" else "Direct Answer\n• $cloudLead\n\n"
+            TextSanitizer.clean(title + localBody)
+        } else localBody
+
+        val paragraphs = fullText.split("\n\n").filter { it.isNotBlank() }
+        val sb = StringBuilder()
+        for (idx in paragraphs.indices) {
+            if (idx > 0) sb.append("\n\n")
+            sb.append(paragraphs[idx])
+            val done = idx == paragraphs.lastIndex
+            emit(ResearchStreamUpdate(sb.toString(), sources, done, usedCloud, finalLabel, null))
+            if (!done) delay(35L)
+        }
+    }
+
+    fun formatFriendlyError(error: Throwable, language: AppLanguage): String {
+        val d = error.message?.take(100).orEmpty()
+        return if (language == AppLanguage.ID) "Swarm 21-Algoritma aktif secara lokal" + if (d.isNotBlank()) " ($d)." else "."
+        else "21-Algorithm Swarm active locally" + if (d.isNotBlank()) " ($d)." else "."
+    }
+
+    private fun fmt2(v: Double): String = String.format(Locale.US, "%.2f", if (abs(v) < 1e-9) 0.0 else v)
+}

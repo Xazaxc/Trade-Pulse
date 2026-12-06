@@ -1,0 +1,88 @@
+# MASTER SPECIFICATION: PERBAIKAN BUG, REDESIGN UI 3D iOS & ORKESTRASI 9 MODEL AI
+
+Lakukan pembaruan menyeluruh pada aplikasi dengan mengikuti seluruh spesifikasi perbaikan bug, desain UI/UX, rumus algoritma, dan aturan routing model berikut secara ketat.
+
+================================================================================
+BAGIAN A — PERBAIKAN BUG KRITIS
+================================================================================
+1. Bug Lokalisasi "Smart Summary" (ID ↔ EN):
+   - Perbaiki sistem translasi pada modul Smart Summary agar 100% tersinkronisasi dengan state bahasa aktif aplikasi.
+   - Ketika pengguna beralih ke Bahasa Inggris (EN), seluruh teks Smart Summary (judul, poin analisis, label status, dan output AI) WAJIB langsung tergenerate/diterjemahkan ke Bahasa Inggris, bukan tertahan di Bahasa Indonesia.
+   - Pisahkan cache ringkasan berdasarkan key bahasa (mis. `summary_cache[topicId][lang]`) dan wajib suntikkan parameter `target_language` ke prompt AI setiap kali bahasa berubah.
+
+2. Bug Auto-Load Gambar:
+   - Perbaiki fitur pemuatan gambar agar seluruh gambar pada kartu berita, briefing, dan aset visual termuat secara otomatis saat halaman dibuka.
+   - Terapkan mekanisme penanganan kegagalan: validasi URL gambar, dukungan proxy/CORS jika diperlukan, auto-retry maksimal 2 kali, serta fallback visual berkualitas tinggi (bukan broken image/kotak kosong) dengan transisi skeleton loading yang halus.
+
+================================================================================
+BAGIAN B — PEMBARUAN FITUR "LIVE TOPIC TODAY"
+================================================================================
+1. Hapus Label Sumber Berita:
+   - Pada bagian "Live Topic Today", JANGAN tampilkan nama media atau sumber berita apa pun.
+   - Ganti keterangan sumber secara seragam dengan label ringkas: "Berdasarkan berita hari ini" (mode ID) atau "Based on today's news" (mode EN).
+
+2. Injeksi Langsung ke Pipeline AI:
+   - Kumpulkan seluruh berita utama hari ini dan teruskan langsung (direct feed) ke dalam konteks mesin analisis AI agar AI dapat menganalisis tren, dampak pasar, dan ringkasan utamanya secara langsung.
+
+================================================================================
+BAGIAN C — REDESIGN UI/UX (3D iOS LOOK & PRESISI LAYOUT)
+================================================================================
+1. Gaya Visual Keseluruhan (Refined 3D iOS Look):
+   - Ubah tampilan Market UI dan komponen utama menjadi bergaya 3D modern ala iOS (Soft Spatial / Layered Glassmorphism): gunakan kedalaman visual berlapis, soft ambient shadows, inner specular highlight tipis di tepi atas kartu, dan efek elevasi halus saat hover/tekan.
+   - Pertahankan palet warna yang sudah ada saat ini—JANGAN gunakan warna neon atau warna yang terlalu mencolok. Fokus pada penyempurnaan kontras, gradien lembut, dan kenyamanan mata agar tampil lebih menonjol namun tetap elegan dan tenang.
+
+2. Kartu "Today Market & Cold Briefing":
+   - Buat sudut kontainer jauh lebih membulat (squircle / border-radius besar ala iOS, sekitar 24px–28px) dengan padding lega dan efek permukaan 3D lembut agar lebih nyaman dibaca.
+
+3. Presisi Tombol Search & Ikon Petir:
+   - Geser dan sejajarkan posisi tombol Search lebih presisi tepat di dekat ikon tanda petir (lightning icon) dalam satu grup aksi yang rapat, sejajar secara vertikal (flex-center), dengan jarak gap yang proporsional dan rapi.
+
+4. Peningkatan Heatmap Market (3D Interactive):
+   - Pertahankan struktur heatmap yang sudah baik, namun tingkatkan tampilannya menjadi 3D tactile tiles dengan ketebalan/kedalaman (extrusion) halus yang merepresentasikan besarnya volume atau volatilitas, sudut membulat ala iOS, serta tooltip kaca (frosted glass) saat disentuh/di-hover.
+
+================================================================================
+BAGIAN D — RUMUS ALGORITMA & ROUTING WAJIB 9 MODEL GOOGLE AI STUDIO
+================================================================================
+Setiap proses analisis berita, Smart Summary, dan Market Briefing WAJIB melewati 4 tahap algoritma berikut menggunakan 9 model yang dipetakan:
+
+1. TAHAP 0 (Input Suara Live — Opsional):
+   - Model: `gemini-3.5-transcribe-live` (mode SMART)
+   - Tugas: Transkripsi perintah suara pengguna menjadi kueri bersih sebelum masuk ke Tahap 1.
+
+2. TAHAP 1 (Pencarian Hibrida — HNSW + BM25 + RRF):
+   - Model: `gemini-embedding-2`
+   - Rumus:
+     * Cosine Similarity: sim(v_q, v_d) = (v_q · v_d) / (||v_q|| * ||v_d||)
+     * Reciprocal Rank Fusion: RRF(d) = Σ [ 1 / (k + rank_i(d)) ], dengan k = 60
+   - Tugas: Mengindeks berita utama hari ini dan data pasar ke ruang vektor HNSW O(log N), lalu menggabungkannya dengan BM25 via RRF.
+
+3. TAHAP 2 (Perhitungan & Routing Sparse MoE):
+   - Router Gerbang: `gemini-decision-1` (prefill pass cepat untuk memilih Top-k pakar)
+   - Pool Pakar Aktif:
+     * `gemini-2.5-flash` (ekstraksi cepat & kontrol sampling deterministik)
+     * `gemini-3-flash-preview` (pemahaman multimodal/gambar cepat & analisis Live Topic)
+     * `gemini-3.6-flash` (analisis data pasar mendalam, Smart Summary, dan kode presisi — tanpa parameter temperature/top_p)
+     * `antigravity-preview-09-2026` (eksekusi komputasi sandbox, verifikasi data berita hari ini, dan pengolahan kode/file)
+   - Rumus:
+     * Self-Attention: Attention(Q, K, V) = softmax((Q * K^T) / sqrt(d_k)) * V
+     * Sparse MoE: y = Σ_{i in Top-k} G(x)_i * E_i(x)
+
+4. TAHAP 3 (Penelusuran Penalaran — MCTS-PUCT + PRM):
+   - Model: `gemini-3.8-live-extended-thinking` (thinking_level="high", tunggu interaction_status == IDLE) + `gemini-decision-1` (sebagai Process Reward Model / PRM)
+   - Rumus:
+     * Seleksi PUCT: a_t = argmax [ Q(s, a) + c_puct * P(s, a) * sqrt(Σ N) / (1 + N(s, a)) ]
+     * Verifikasi PRM: V(s_t) = Π P(langkah j valid | s_0 ... s_j)
+   - Tugas: Memverifikasi jalur penalaran berita & analisis pasar agar bebas halusinasi dan selaras dengan bahasa aktif (ID/EN).
+
+5. TAHAP 4 (Pendeskripsian, Sintesis & Audio):
+   - Model: `gemini-3.6-flash` / `gemini-2.5-flash` + `lyria-realtime-exp` (opsional untuk audio ambien/sonifikasi mood pasar)
+   - Rumus Sampling (pada model yang mendukung):
+     * Temperature Softmax: P(w_t | w_<t, C) = exp(z_i / tau) / Σ exp(z_j / tau)
+     * Nucleus Top-p: Σ_{w in V^(p)} P(w | w_<t, C) >= p
+   - Tugas: Menyusun Smart Summary, Live Topic Today, dan Cold Briefing yang terstruktur, faktual, dan langsung mengikuti bahasa aktif pengguna.
+
+================================================================================
+BAGIAN E — ATURAN TAMPILAN BERSIH (TANPA RPM & TELEMETRI)
+================================================================================
+- DILARANG KERAS menampilkan tulisan atau indikator penggunaan RPM (termasuk "RPM 0", "0 RPM", TPM, RPD), status rate limit, sisa kuota, estimasi biaya, jumlah token, atau log debug API di mana pun pada UI maupun teks jawaban AI.
+- Pastikan seluruh antarmuka bersih dan hanya menampilkan substansi analisis, pasar, dan berita.

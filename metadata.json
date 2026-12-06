@@ -1,0 +1,6 @@
+{
+  "name": "Trade Pulse",
+  "description": "Real-time global market tracker, native candlestick charts, 19-module technical analysis engine, cloud-synced portfolio, and Gemini AI research with Google Search grounding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

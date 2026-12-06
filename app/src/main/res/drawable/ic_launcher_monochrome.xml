@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!--
+        Android 13+ Material You / OS Themed & Dark Palette monochrome adaptive layer.
+        Uses 100% pure filled geometry (no stroke-only paths) so every OEM launcher
+        (Pixel, One UI, ColorOS, OxygenOS, HyperOS) renders crisp silhouette tinting.
+    -->
+
+    <!-- Ascending Market Pillars -->
+    <path
+        android:fillColor="#80FFFFFF"
+        android:pathData="M39.6,56 L41.2,56 A2.6,2.6 0 0,1 43.8,58.6 L43.8,68.7 A2.6,2.6 0 0,1 41.2,71.3 L39.6,71.3 A2.6,2.6 0 0,1 37,68.7 L37,58.6 A2.6,2.6 0 0,1 39.6,56 Z" />
+    <path
+        android:fillColor="#A6FFFFFF"
+        android:pathData="M53.35,47 L54.95,47 A2.6,2.6 0 0,1 57.55,49.6 L57.55,68.7 A2.6,2.6 0 0,1 54.95,71.3 L53.35,71.3 A2.6,2.6 0 0,1 50.75,68.7 L50.75,49.6 A2.6,2.6 0 0,1 53.35,47 Z" />
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M67.1,38 L68.7,38 A2.6,2.6 0 0,1 71.3,40.6 L71.3,68.7 A2.6,2.6 0 0,1 68.7,71.3 L67.1,71.3 A2.6,2.6 0 0,1 64.5,68.7 L64.5,40.6 A2.6,2.6 0 0,1 67.1,38 Z" />
+
+    <!-- Bold Heartbeat Pulse Trend Wave (pure filled closed polygon with rounded caps/joins) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M32.56,60.76 L45.56,46.26 A2.6,2.6 0 0,1 49.29,46.11 L56.32,52.83 L70.53,36.30 A2.6,2.6 0 0,1 74.47,39.70 L58.47,58.20 A2.6,2.6 0 0,1 54.71,58.39 L47.68,51.71 L36.44,64.24 A2.6,2.6 0 0,1 32.56,60.76 Z" />
+
+    <!-- Apex Dot -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M72.5,38.0 m-3.8,0 a3.8,3.8 0 1,0 7.6,0 a3.8,3.8 0 1,0 -7.6,0" />
+</vector>

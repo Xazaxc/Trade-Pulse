@@ -1,0 +1,384 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(category) {
+      return category in ['US_STOCK', 'IDX_STOCK', 'INDEX', 'CRYPTO', 'FUTURES', 'FOREX'];
+    }
+
+    function isValidPortfolioHolding(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 20 &&
+             data.tvSymbol is string && data.tvSymbol.size() >= 1 && data.tvSymbol.size() <= 40 &&
+             data.dataSymbol is string && data.dataSymbol.size() >= 1 && data.dataSymbol.size() <= 30 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 24 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.quantity is number && data.quantity > 0 && data.quantity <= 1000000000 &&
+             data.averagePrice is number && data.averagePrice > 0 && data.averagePrice <= 100000000000 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWatchlistItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 20 &&
+             data.tvSymbol is string && data.tvSymbol.size() >= 1 && data.tvSymbol.size() <= 40 &&
+             data.dataSymbol is string && data.dataSymbol.size() >= 1 && data.dataSymbol.size() <= 30 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 24 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPriceAlert(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 20 &&
+             data.tvSymbol is string && data.tvSymbol.size() >= 1 && data.tvSymbol.size() <= 40 &&
+             data.dataSymbol is string && data.dataSymbol.size() >= 1 && data.dataSymbol.size() <= 30 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.alertType in ['PRICE_ABOVE', 'PRICE_BELOW', 'RSI_OVERBOUGHT', 'RSI_OVERSOLD', 'VOLUME_BREAKOUT'] &&
+             data.threshold is number && data.threshold > 0 && data.threshold <= 100000000000 &&
+             data.enabled is bool &&
+             data.triggeredCount is int && data.triggeredCount >= 0 && data.triggeredCount <= 1000000 &&
+             data.lastTriggeredAtMillis is int && data.lastTriggeredAtMillis >= 0 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChartDrawing(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 20 &&
+             data.tvSymbol is string && data.tvSymbol.size() >= 1 && data.tvSymbol.size() <= 40 &&
+             data.timeframe is string && data.timeframe.size() >= 1 && data.timeframe.size() <= 16 &&
+             data.drawingType in ['TRENDLINE', 'HORIZONTAL_SR', 'FIBONACCI'] &&
+             data.startTimeMillis is int && data.startTimeMillis >= 0 &&
+             data.startPrice is number && data.startPrice > 0 && data.startPrice <= 100000000000 &&
+             data.endTimeMillis is int && data.endTimeMillis >= 0 &&
+             data.endPrice is number && data.endPrice > 0 && data.endPrice <= 100000000000 &&
+             (!('label' in data) || (data.label is string && data.label.size() <= 60)) &&
+             (!('colorHex' in data) || (data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 16)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidJournalEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 20 &&
+             data.tvSymbol is string && data.tvSymbol.size() >= 1 && data.tvSymbol.size() <= 40 &&
+             data.direction in ['LONG', 'SHORT'] &&
+             data.entryPrice is number && data.entryPrice > 0 && data.entryPrice <= 100000000000 &&
+             (!('exitPrice' in data) || (data.exitPrice is number && data.exitPrice > 0 && data.exitPrice <= 100000000000)) &&
+             data.quantity is number && data.quantity > 0 && data.quantity <= 1000000000 &&
+             data.pnlPercent is number && data.pnlPercent >= -100000 && data.pnlPercent <= 100000 &&
+             data.entryReason is string && data.entryReason.size() >= 1 && data.entryReason.size() <= 300 &&
+             (!('exitReason' in data) || (data.exitReason is string && data.exitReason.size() <= 300)) &&
+             data.psychologyTag in ['DISCIPLINED', 'FOMO', 'FEAR', 'REVENGE', 'CONFIDENT', 'HESITANT'] &&
+             data.appSignalAtEntry in ['STRONG_BUY', 'WAIT_AND_SEE', 'AVOID', 'UNKNOWN'] &&
+             data.appScoreAtEntry is int && data.appScoreAtEntry >= 0 && data.appScoreAtEntry <= 100 &&
+             data.followedAppSignal is bool &&
+             data.status in ['OPEN', 'CLOSED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/holdings/{holdingId} {
+      allow get: if isOwner(userId) && isValidId(holdingId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(holdingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'symbol', 'tvSymbol', 'dataSymbol',
+                         'displayName', 'exchange', 'category',
+                         'quantity', 'averagePrice', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'symbol', 'tvSymbol', 'dataSymbol',
+                         'displayName', 'exchange', 'category',
+                         'quantity', 'averagePrice', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPortfolioHolding(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(holdingId) &&
+                       isValidPortfolioHolding(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'quantity', 'averagePrice', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(holdingId);
+    }
+
+    match /users/{userId}/watchlist/{watchId} {
+      allow get: if isOwner(userId) && isValidId(watchId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(watchId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'symbol', 'tvSymbol', 'dataSymbol',
+                         'displayName', 'exchange', 'category',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'symbol', 'tvSymbol', 'dataSymbol',
+                         'displayName', 'exchange', 'category',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWatchlistItem(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(watchId) &&
+                       isValidWatchlistItem(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(watchId);
+    }
+
+    function isValidGoldHolding(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             isValidId(data.externalId) &&
+             data.productType in ['DIGITAL_PLUANG', 'ANTAM_FISIK'] &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.grams is number && data.grams > 0 && data.grams <= 1000000 &&
+             data.avgBuyPricePerGramIdr is number && data.avgBuyPricePerGramIdr >= 10000 && data.avgBuyPricePerGramIdr <= 100000000 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppBackup(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.holdingsCount is int && data.holdingsCount >= 0 && data.holdingsCount <= 500 &&
+             (!('goldHoldingsCount' in data) || (data.goldHoldingsCount is int && data.goldHoldingsCount >= 0 && data.goldHoldingsCount <= 500)) &&
+             data.watchlistCount is int && data.watchlistCount >= 0 && data.watchlistCount <= 500 &&
+             data.mlTotalUpdates is int && data.mlTotalUpdates >= 0 && data.mlTotalUpdates <= 10000000 &&
+             data.mlEvaluatedEpisodes is int && data.mlEvaluatedEpisodes >= 0 && data.mlEvaluatedEpisodes <= 10000000 &&
+             data.featureWeightsCsv is string && data.featureWeightsCsv.size() <= 1024 &&
+             data.expertWeightsCsv is string && data.expertWeightsCsv.size() <= 1024 &&
+             data.languageCode in ['ID', 'EN'] &&
+             data.currencyCode in ['USD', 'IDR'] &&
+             data.strategyMode in ['TRADING', 'INVESTING', 'INVESTMENT'] &&
+             data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+             (!('synthAlgoJson' in data) || (data.synthAlgoJson is string && data.synthAlgoJson.size() <= 16384)) &&
+             (!('synthGeneration' in data) || (data.synthGeneration is int && data.synthGeneration >= 19 && data.synthGeneration <= 1000000)) &&
+             (!('rebalanceTargetsJson' in data) || (data.rebalanceTargetsJson is string && data.rebalanceTargetsJson.size() <= 4096)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/backups/{backupId} {
+      allow get: if isOwner(userId) && isValidId(backupId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(backupId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'holdingsCount', 'watchlistCount',
+                         'mlTotalUpdates', 'mlEvaluatedEpisodes',
+                         'featureWeightsCsv', 'expertWeightsCsv',
+                         'languageCode', 'currencyCode', 'strategyMode', 'themeMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'holdingsCount', 'goldHoldingsCount', 'watchlistCount',
+                         'mlTotalUpdates', 'mlEvaluatedEpisodes',
+                         'featureWeightsCsv', 'expertWeightsCsv',
+                         'languageCode', 'currencyCode', 'strategyMode', 'themeMode',
+                         'synthAlgoJson', 'synthGeneration', 'rebalanceTargetsJson',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAppBackup(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(backupId) &&
+                       isValidAppBackup(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'holdingsCount', 'goldHoldingsCount', 'watchlistCount',
+                         'mlTotalUpdates', 'mlEvaluatedEpisodes',
+                         'featureWeightsCsv', 'expertWeightsCsv',
+                         'languageCode', 'currencyCode', 'strategyMode', 'themeMode',
+                         'synthAlgoJson', 'synthGeneration', 'rebalanceTargetsJson',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(backupId);
+    }
+
+    match /users/{userId}/goldHoldings/{goldId} {
+      allow get: if isOwner(userId) && isValidId(goldId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(goldId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'externalId', 'productType', 'label',
+                         'grams', 'avgBuyPricePerGramIdr', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'externalId', 'productType', 'label',
+                         'grams', 'avgBuyPricePerGramIdr', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGoldHolding(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(goldId) &&
+                       isValidGoldHolding(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().externalId == existing().externalId &&
+                       incoming().productType == existing().productType &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'label', 'grams', 'avgBuyPricePerGramIdr', 'notes', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(goldId);
+    }
+
+    match /users/{userId}/priceAlerts/{alertId} {
+      allow get: if isOwner(userId) && isValidId(alertId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(alertId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'symbol', 'tvSymbol', 'dataSymbol',
+                         'displayName', 'category', 'alertType', 'threshold',
+                         'enabled', 'triggeredCount', 'lastTriggeredAtMillis',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'symbol', 'tvSymbol', 'dataSymbol',
+                         'displayName', 'category', 'alertType', 'threshold',
+                         'enabled', 'triggeredCount', 'lastTriggeredAtMillis',
+                         'note', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPriceAlert(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(alertId) &&
+                       isValidPriceAlert(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'threshold', 'enabled', 'triggeredCount',
+                         'lastTriggeredAtMillis', 'note', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(alertId);
+    }
+
+    match /users/{userId}/chartDrawings/{drawingId} {
+      allow get: if isOwner(userId) && isValidId(drawingId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(drawingId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'symbol', 'tvSymbol', 'timeframe', 'drawingType',
+                         'startTimeMillis', 'startPrice', 'endTimeMillis', 'endPrice',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'symbol', 'tvSymbol', 'timeframe', 'drawingType',
+                         'startTimeMillis', 'startPrice', 'endTimeMillis', 'endPrice',
+                         'label', 'colorHex', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidChartDrawing(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(drawingId) &&
+                       isValidChartDrawing(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'startTimeMillis', 'startPrice', 'endTimeMillis', 'endPrice',
+                         'label', 'colorHex', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(drawingId);
+    }
+
+    match /users/{userId}/journalEntries/{entryId} {
+      allow get: if isOwner(userId) && isValidId(entryId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'symbol', 'tvSymbol', 'direction',
+                         'entryPrice', 'quantity', 'pnlPercent', 'entryReason',
+                         'psychologyTag', 'appSignalAtEntry', 'appScoreAtEntry',
+                         'followedAppSignal', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'symbol', 'tvSymbol', 'direction',
+                         'entryPrice', 'exitPrice', 'quantity', 'pnlPercent',
+                         'entryReason', 'exitReason', 'psychologyTag',
+                         'appSignalAtEntry', 'appScoreAtEntry',
+                         'followedAppSignal', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidJournalEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidJournalEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action 1: Close an OPEN trade (sets exitPrice, pnlPercent, exitReason, status='CLOSED')
+                         (existing().status == 'OPEN' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'exitPrice', 'pnlPercent', 'entryReason', 'exitReason',
+                            'psychologyTag', 'followedAppSignal', 'status', 'updatedAt'
+                          ])) ||
+                         // Action 2: Annotate a CLOSED trade (status locked at CLOSED, cannot reopen)
+                         (existing().status == 'CLOSED' &&
+                          incoming().status == 'CLOSED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'exitReason', 'psychologyTag', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+  }
+}

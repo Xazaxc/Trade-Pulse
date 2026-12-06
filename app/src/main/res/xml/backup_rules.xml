@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Zero-login automatic background Google Drive backup via Android Auto Backup -->
+    <include domain="database" path="trade_pulse_offline.db"/>
+    <include domain="sharedpref" path="."/>
+    <include domain="file" path="datastore"/>
+</full-backup-content>

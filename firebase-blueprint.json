@@ -1,0 +1,351 @@
+{
+  "entities": {
+    "PortfolioHolding": {
+      "title": "PortfolioHolding",
+      "description": "A user's financial asset holding tracked in their Trade Pulse portfolio.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Short ticker symbol (e.g., NVDA, LLY, BBCA, BTC)."
+        },
+        "tvSymbol": {
+          "type": "string",
+          "description": "TradingView exchange-prefixed symbol (e.g., NASDAQ:NVDA, IDX:BBCA)."
+        },
+        "dataSymbol": {
+          "type": "string",
+          "description": "Market data API symbol (e.g., NVDA, BBCA.JK, BTC-USD)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full company or asset display name."
+        },
+        "exchange": {
+          "type": "string",
+          "description": "Primary exchange code (e.g., NASDAQ, NYSE, IDX, BINANCE)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["US_STOCK", "IDX_STOCK", "INDEX", "CRYPTO", "FUTURES", "FOREX"],
+          "description": "Asset category classification."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Number of shares, coins, or units held."
+        },
+        "averagePrice": {
+          "type": "number",
+          "description": "Average purchase price per unit in native asset currency."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user trading thesis or entry note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "tvSymbol",
+        "dataSymbol",
+        "displayName",
+        "exchange",
+        "category",
+        "quantity",
+        "averagePrice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "A user's bookmarked market asset synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Short ticker symbol."
+        },
+        "tvSymbol": {
+          "type": "string",
+          "description": "TradingView symbol."
+        },
+        "dataSymbol": {
+          "type": "string",
+          "description": "Market data API symbol."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Asset display name."
+        },
+        "exchange": {
+          "type": "string",
+          "description": "Exchange code."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["US_STOCK", "IDX_STOCK", "INDEX", "CRYPTO", "FUTURES", "FOREX"],
+          "description": "Asset category classification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "tvSymbol",
+        "dataSymbol",
+        "displayName",
+        "exchange",
+        "category",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppBackupState": {
+      "title": "AppBackupState",
+      "description": "Authenticated user cloud backup snapshot of ML calibration weights and app preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "holdingsCount": { "type": "integer", "description": "Count of backed-up portfolio holdings." },
+        "goldHoldingsCount": { "type": "integer", "description": "Count of backed-up gold holdings (optional)." },
+        "watchlistCount": { "type": "integer", "description": "Count of backed-up watchlist items." },
+        "mlTotalUpdates": { "type": "integer", "description": "Total online ML weight updates." },
+        "mlEvaluatedEpisodes": { "type": "integer", "description": "Evaluated learning episodes." },
+        "featureWeightsCsv": { "type": "string", "description": "Serialized adaptive ML feature weights." },
+        "expertWeightsCsv": { "type": "string", "description": "Serialized adaptive expert weights." },
+        "languageCode": { "type": "string", "enum": ["ID", "EN"] },
+        "currencyCode": { "type": "string", "enum": ["USD", "IDR"] },
+        "strategyMode": { "type": "string", "enum": ["TRADING", "INVESTING", "INVESTMENT"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "synthAlgoJson": { "type": "string", "description": "Serialized autonomous AI synthesizer state & Apex Governing Algorithm (optional)." },
+        "synthGeneration": { "type": "integer", "description": "Monotonic AI synthesizer generation >= 19 (optional)." },
+        "rebalanceTargetsJson": { "type": "string", "description": "Serialized portfolio rebalance target weights JSON (optional)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "holdingsCount",
+        "watchlistCount",
+        "mlTotalUpdates",
+        "mlEvaluatedEpisodes",
+        "featureWeightsCsv",
+        "expertWeightsCsv",
+        "languageCode",
+        "currencyCode",
+        "strategyMode",
+        "themeMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PriceAlertRule": {
+      "title": "PriceAlertRule",
+      "description": "Background market price, RSI zone, or volume breakout alert synced per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "symbol": { "type": "string", "description": "Short asset ticker symbol." },
+        "tvSymbol": { "type": "string", "description": "TradingView symbol." },
+        "dataSymbol": { "type": "string", "description": "Market data API symbol." },
+        "displayName": { "type": "string", "description": "Asset display name." },
+        "category": { "type": "string", "enum": ["US_STOCK", "IDX_STOCK", "INDEX", "CRYPTO", "FUTURES", "FOREX"] },
+        "alertType": {
+          "type": "string",
+          "enum": ["PRICE_ABOVE", "PRICE_BELOW", "RSI_OVERBOUGHT", "RSI_OVERSOLD", "VOLUME_BREAKOUT"],
+          "description": "Trigger condition for background evaluation."
+        },
+        "threshold": { "type": "number", "description": "Target price, RSI threshold, or volume multiplier." },
+        "enabled": { "type": "boolean", "description": "Whether background monitoring is active for this alert." },
+        "triggeredCount": { "type": "integer", "description": "How many times this alert has fired." },
+        "lastTriggeredAtMillis": { "type": "integer", "description": "Epoch millis of last notification trigger." },
+        "note": { "type": "string", "description": "Optional reminder note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "tvSymbol",
+        "dataSymbol",
+        "displayName",
+        "category",
+        "alertType",
+        "threshold",
+        "enabled",
+        "triggeredCount",
+        "lastTriggeredAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChartDrawingObject": {
+      "title": "ChartDrawingObject",
+      "description": "Persisted technical chart drawing (trendline, horizontal S/R, or Fibonacci retracement) anchored to price and time.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "symbol": { "type": "string", "description": "Short ticker symbol." },
+        "tvSymbol": { "type": "string", "description": "TradingView symbol." },
+        "timeframe": { "type": "string", "description": "Chart timeframe label (e.g., 1D, 1W, 1M, 6M, 1Y, ALL)." },
+        "drawingType": { "type": "string", "enum": ["TRENDLINE", "HORIZONTAL_SR", "FIBONACCI"] },
+        "startTimeMillis": { "type": "integer", "description": "Anchor start timestamp in epoch millis." },
+        "startPrice": { "type": "number", "description": "Anchor start price." },
+        "endTimeMillis": { "type": "integer", "description": "Anchor end timestamp in epoch millis." },
+        "endPrice": { "type": "number", "description": "Anchor end price." },
+        "label": { "type": "string", "description": "Optional custom label." },
+        "colorHex": { "type": "string", "description": "Optional ARGB hex color string." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "tvSymbol",
+        "timeframe",
+        "drawingType",
+        "startTimeMillis",
+        "startPrice",
+        "endTimeMillis",
+        "endPrice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradingJournalEntry": {
+      "title": "TradingJournalEntry",
+      "description": "User trade journal entry recording rationale, psychology tag, and reconciliation with app technical signals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "symbol": { "type": "string", "description": "Short ticker symbol." },
+        "tvSymbol": { "type": "string", "description": "TradingView symbol." },
+        "direction": { "type": "string", "enum": ["LONG", "SHORT"] },
+        "entryPrice": { "type": "number", "description": "Actual trade entry price." },
+        "exitPrice": { "type": "number", "description": "Optional actual exit price when closed." },
+        "quantity": { "type": "number", "description": "Position size." },
+        "pnlPercent": { "type": "number", "description": "Realized or mark-to-market percentage P&L." },
+        "entryReason": { "type": "string", "description": "User rationale for entering the trade." },
+        "exitReason": { "type": "string", "description": "Optional user rationale for exiting." },
+        "psychologyTag": {
+          "type": "string",
+          "enum": ["DISCIPLINED", "FOMO", "FEAR", "REVENGE", "CONFIDENT", "HESITANT"]
+        },
+        "appSignalAtEntry": {
+          "type": "string",
+          "enum": ["STRONG_BUY", "WAIT_AND_SEE", "AVOID", "UNKNOWN"]
+        },
+        "appScoreAtEntry": { "type": "integer", "description": "App technical score (0-100) captured at entry." },
+        "followedAppSignal": { "type": "boolean", "description": "Whether the trade direction aligned with the app's technical signal." },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "tvSymbol",
+        "direction",
+        "entryPrice",
+        "quantity",
+        "pnlPercent",
+        "entryReason",
+        "psychologyTag",
+        "appSignalAtEntry",
+        "appScoreAtEntry",
+        "followedAppSignal",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GoldHolding": {
+      "title": "GoldHolding",
+      "description": "User gold asset holding (Pluang Digital Gold or Antam Physical Gold) synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "externalId": { "type": "string", "description": "Deterministic cross-device identifier matching the document ID." },
+        "productType": {
+          "type": "string",
+          "enum": ["DIGITAL_PLUANG", "ANTAM_FISIK"],
+          "description": "Gold valuation mode."
+        },
+        "label": { "type": "string", "description": "Display label for this gold position." },
+        "grams": { "type": "number", "description": "Gold weight in grams." },
+        "avgBuyPricePerGramIdr": { "type": "number", "description": "Average purchase price in IDR per gram." },
+        "notes": { "type": "string", "description": "Optional holding note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "externalId",
+        "productType",
+        "label",
+        "grams",
+        "avgBuyPricePerGramIdr",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/holdings/{holdingId}": {
+      "schema": { "$ref": "#/entities/PortfolioHolding" },
+      "description": "User-owned portfolio holdings isolated under their UID."
+    },
+    "/users/{userId}/goldHoldings/{goldId}": {
+      "schema": { "$ref": "#/entities/GoldHolding" },
+      "description": "User-owned digital & physical Antam gold holdings isolated under their UID."
+    },
+    "/users/{userId}/watchlist/{watchId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User-owned watchlisted assets isolated under their UID."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/AppBackupState" },
+      "description": "User-owned cloud backup metadata, ML calibration weights, and app preferences."
+    },
+    "/users/{userId}/priceAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlertRule" },
+      "description": "User-owned price, RSI, and volume breakout alerts monitored in background."
+    },
+    "/users/{userId}/chartDrawings/{drawingId}": {
+      "schema": { "$ref": "#/entities/ChartDrawingObject" },
+      "description": "User-owned technical chart drawings persisted per asset."
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/TradingJournalEntry" },
+      "description": "User-owned trading journal records with psychology tags and signal reconciliation."
+    }
+  }
+}

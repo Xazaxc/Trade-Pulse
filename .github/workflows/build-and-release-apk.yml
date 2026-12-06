@@ -42,6 +42,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           set -e
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "platform-tools" "build-tools;36.0.0"
           sdkmanager "platforms;android-36.1" || \
             sdkmanager "platforms;android-36"

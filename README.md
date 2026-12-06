@@ -21,28 +21,20 @@
 
 ---
 
-## Unduh & Install Aplikasi Android (APK)
+## Cara Unduh & Install APK dari GitHub
 
-> **File APK Terbaru (`v1.1.1` / Build `#3`)**: **[`apk/TradePulse-latest.apk`](apk/TradePulse-latest.apk)** (`36 MB` · `com.aistudio.tradepulse.kxmzqv`)
+APK **`TradePulse-latest.apk`** dibuat otomatis oleh GitHub Actions setiap kali kode diperbarui ke branch `main` (atau `master`), lalu diterbitkan ke halaman **GitHub Releases** agar repositori tetap ringan dan bebas error 404:
 
-> [!IMPORTANT]
-> **Jika Anda membuka GitHub lewat Aplikasi GitHub di HP Android:**
-> Aplikasi GitHub Android tidak mengizinkan unduhan langsung dari tautan badge/query di dalam README (tautan seperti itu akan memantul kembali ke README). Gunakan salah satu dari **2 cara resmi di bawah ini** agar file `.apk` benar-benar terunduh dan terpasang:
->
-> 1. **Cara 1 — Lewat Menu `Releases` (Selalu Versi Auto-Build Terbaru):**
->    - Di halaman utama repositori ini pada aplikasi GitHub, gulir ke bawah ke bagian **`Releases`** (di bawah deskripsi/bahasa repo), lalu ketuk rilisan **Latest (`v1.1.x`)**.
->    - Buka **`Assets`** → ketuk **`TradePulse-latest.apk`** → Android akan langsung mengunduh & membuka pemasang aplikasi (*Package Installer*).
-> 2. **Cara 2 — Lewat File APK Langsung di Repositori Ini:**
->    - Ketuk tautan teks berikut: **[`apk/TradePulse-latest.apk`](apk/TradePulse-latest.apk)**
->    - Di halaman file tersebut:
->      - Jika lewat **Browser (Chrome)**: tekan tombol **View raw** (ikon unduh) untuk langsung mengunduh file `.apk`.
->      - Jika lewat **Aplikasi GitHub Android**: tekan menu titik tiga **`⋮` → Open in browser (Chrome)**, lalu tekan **View raw** → buka file yang terunduh dan tekan **Install / Update**.
-
-### Update Otomatis Saat Kode Diperbarui
-Setiap kali Anda melakukan update kode dan mem-push ke GitHub, workflow **[Build & Auto-Release Trade Pulse APK](.github/workflows/build-and-release-apk.yml)** otomatis berjalan di GitHub Actions untuk:
-1. Mengompilasi ulang `.apk` terbaru memakai Android SDK 36.1.
-2. Menaikkan `versionCode` secara otomatis & menandatanganinya dengan signing key yang konsisten (`debug.keystore.base64`).
-3. Menerbitkan **`TradePulse-latest.apk`** terbaru di halaman **Releases** agar dapat langsung dipakai untuk **Update** tanpa menghapus aplikasi atau kehilangan data lokal.
+1. **Pastikan Build Selesai (Tab `Actions`):**
+   - Buka tab **Actions** di atas halaman repositori `Trade-Pulse` dan pastikan workflow **[Build & Auto-Release Trade Pulse APK](.github/workflows/build-and-release-apk.yml)** berstatus hijau ✅.
+   - *(Jika belum pernah berjalan, buka workflow tersebut lalu tekan **Run workflow** pada branch `main`.)*
+2. **Unduh APK dari Menu `Releases`:**
+   - **Di Aplikasi GitHub Android:** Pada halaman utama repositori ini, gulir sedikit ke bawah lalu ketuk bagian **Releases** → pilih rilisan **Latest** → buka **Assets** → ketuk **`TradePulse-latest.apk`**.
+   - **Di Browser (Chrome / Desktop):** Klik panel **Releases** di sisi kanan halaman repositori → di bawah **Assets**, klik **`TradePulse-latest.apk`**.
+   - *(Alternatif: APK juga tersimpan di bagian **Artifacts** pada tiap run workflow di tab **Actions**.)*
+3. **Install / Update di HP Android:**
+   - Buka file `TradePulse-latest.apk` yang selesai diunduh lalu tekan **Install** (atau **Update**).
+   - Karena signing key tetap konsisten (`debug.keystore.base64`) dan `versionCode` naik otomatis di setiap build, Anda bisa langsung **Update** tanpa menghapus aplikasi maupun kehilangan data lokal.
 
 ---
 
@@ -91,7 +83,7 @@ Setiap kali Anda melakukan update kode dan mem-push ke GitHub, workflow **[Build
 ## Arsitektur & Pipeline Auto-Update APK
 
 ```text
-Push Update (AI Studio / Git) ──▶ GitHub Actions (.github/workflows/build-and-release-apk.yml)
+Push Update (main / master) ──▶ GitHub Actions (.github/workflows/build-and-release-apk.yml)
                                        │
                                        ├── 1. Setup JDK 21 + Android SDK (API 36.1) + Gradle 9.3.1
                                        ├── 2. Restore debug.keystore (SHA-1/256 konsisten)
@@ -119,8 +111,6 @@ Push Update (AI Studio / Git) ──▶ GitHub Actions (.github/workflows/build-
 ./gradlew :app:testDebugUnitTest
 ```
 
-Output APK lokal tersedia di:
-- `app/build/outputs/apk/debug/app-debug.apk`
-- Snapshot repositori: [`apk/TradePulse-latest.apk`](apk/TradePulse-latest.apk) (verifikasi integritas SHA-256 di [`apk/TradePulse-latest.apk.sha256`](apk/TradePulse-latest.apk.sha256)).
+Output APK lokal dihasilkan di `app/build/outputs/apk/debug/app-debug.apk`.
 
 </details>

@@ -21,6 +21,8 @@ import com.example.domain.AdaptiveMlLearningEngine
 import com.example.domain.AppExecutionLogBus
 import com.example.domain.AppWideTrafficAndLagSelfHealer
 import com.example.domain.AutonomousAlgorithmSynthesizerEngine
+import com.example.domain.GoldPlatformProvider
+import com.example.domain.GoldProductCategory
 import com.example.domain.ProcessLogCategory
 import com.example.domain.ProcessLogSeverity
 import com.example.domain.StrategyMode
@@ -121,9 +123,9 @@ class CloudBackupRepository(
                 .take(128)
                 .ifBlank { "gold_${System.currentTimeMillis()}" }
             val safeType = normalizeGoldProductType(holding.productType)
-            val safeLabel = holding.label.trim().take(80).ifBlank {
-                if (safeType == "ANTAM_FISIK") "Emas Fisik Antam" else "Emas Digital Pluang"
-            }
+            val resolvedCategory = GoldProductCategory.fromStorageKey(safeType)
+            val resolvedProvider = GoldPlatformProvider.fromKey(holding.providerId, resolvedCategory)
+            val safeLabel = holding.label.trim().take(80).ifBlank { resolvedProvider.displayNameId }
             val safeGrams = holding.grams.takeIf { it.isFinite() }?.coerceIn(0.0001, 1_000_000.0) ?: 0.0001
             val safeAvg = holding.avgBuyPricePerGramIdr.takeIf { it.isFinite() }?.coerceIn(10_000.0, 100_000_000.0) ?: 10_000.0
             val safeNotes = holding.notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
@@ -131,6 +133,7 @@ class CloudBackupRepository(
                 "userId" to uid,
                 "externalId" to safeExternalId,
                 "productType" to safeType,
+                "providerId" to resolvedProvider.providerKey.take(48),
                 "label" to safeLabel,
                 "grams" to safeGrams,
                 "avgBuyPricePerGramIdr" to safeAvg,
@@ -148,13 +151,14 @@ class CloudBackupRepository(
             deleteNotesIfBlank: Boolean
         ): Map<String, Any> {
             val safeType = normalizeGoldProductType(holding.productType)
-            val safeLabel = holding.label.trim().take(80).ifBlank {
-                if (safeType == "ANTAM_FISIK") "Emas Fisik Antam" else "Emas Digital Pluang"
-            }
+            val resolvedCategory = GoldProductCategory.fromStorageKey(safeType)
+            val resolvedProvider = GoldPlatformProvider.fromKey(holding.providerId, resolvedCategory)
+            val safeLabel = holding.label.trim().take(80).ifBlank { resolvedProvider.displayNameId }
             val safeGrams = holding.grams.takeIf { it.isFinite() }?.coerceIn(0.0001, 1_000_000.0) ?: 0.0001
             val safeAvg = holding.avgBuyPricePerGramIdr.takeIf { it.isFinite() }?.coerceIn(10_000.0, 100_000_000.0) ?: 10_000.0
             val safeNotes = holding.notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
             val payload = mutableMapOf<String, Any>(
+                "providerId" to resolvedProvider.providerKey.take(48),
                 "label" to safeLabel,
                 "grams" to safeGrams,
                 "avgBuyPricePerGramIdr" to safeAvg,
@@ -419,7 +423,7 @@ class CloudBackupRepository(
                     }
                 }
 
-                // 2b. Sync Gold Holdings (Digital Pluang & Antam Physical)
+                // 2b. Sync Gold Holdings (Multi-Platform Digital & Physical Gold)
                 val existingGoldDocs = goldHoldingsCol.get().await().documents.associateBy { it.id }
                 for (gold in localGoldHoldings.take(500)) {
                     val docId = sanitizeDocId(gold.externalId)
@@ -957,6 +961,9 @@ class CloudBackupRepository(
         now: Long
     ): List<GoldHoldingEntity> = goldSnap.documents.mapNotNull { doc ->
         val productType = normalizeGoldProductType(doc.getString("productType").orEmpty())
+        val category = GoldProductCategory.fromStorageKey(productType)
+        val rawProvider = doc.getString("providerId")?.trim().orEmpty().take(48)
+        val resolvedProvider = GoldPlatformProvider.fromKey(rawProvider, category)
         val label = doc.getString("label")?.trim()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val grams = (doc.get("grams") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return@mapNotNull null
         val avgBuy = (doc.get("avgBuyPricePerGramIdr") as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 10_000.0 }
@@ -970,6 +977,7 @@ class CloudBackupRepository(
             id = 0L,
             externalId = sanitizeDocId(externalId),
             productType = productType,
+            providerId = resolvedProvider.providerKey,
             label = label,
             grams = grams,
             avgBuyPricePerGramIdr = avgBuy,

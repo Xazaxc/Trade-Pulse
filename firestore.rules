@@ -175,6 +175,7 @@ service cloud.firestore {
       return data.userId is string && data.userId == userId &&
              isValidId(data.externalId) &&
              data.productType in ['DIGITAL_PLUANG', 'ANTAM_FISIK'] &&
+             (!('providerId' in data) || (data.providerId is string && data.providerId.size() <= 48)) &&
              data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
              data.grams is number && data.grams > 0 && data.grams <= 1000000 &&
              data.avgBuyPricePerGramIdr is number && data.avgBuyPricePerGramIdr >= 10000 && data.avgBuyPricePerGramIdr <= 100000000 &&
@@ -254,7 +255,7 @@ service cloud.firestore {
                          'grams', 'avgBuyPricePerGramIdr', 'createdAt', 'updatedAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'userId', 'externalId', 'productType', 'label',
+                         'userId', 'externalId', 'productType', 'providerId', 'label',
                          'grams', 'avgBuyPricePerGramIdr', 'notes', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidGoldHolding(incoming(), userId);
@@ -267,7 +268,7 @@ service cloud.firestore {
                        incoming().productType == existing().productType &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'label', 'grams', 'avgBuyPricePerGramIdr', 'notes', 'updatedAt'
+                         'providerId', 'label', 'grams', 'avgBuyPricePerGramIdr', 'notes', 'updatedAt'
                        ]);
 
       allow delete: if isOwner(userId) && isValidId(goldId);

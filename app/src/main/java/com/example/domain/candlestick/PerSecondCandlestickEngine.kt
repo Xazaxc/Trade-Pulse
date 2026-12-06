@@ -160,33 +160,40 @@ object PerSecondCandlestickEngine {
         baseCandles: List<Candle>,
         ticks: List<MicroTickSample>,
         currentPrice: Double,
-        nowMillis: Long
+        nowMillis: Long,
+        sessionMode: LiveSessionMode = LiveSessionMode.MARKET_OPEN_LIVE
     ): List<Candle> {
         val safePrice = currentPrice.takeIf { it.isFinite() && it > 0.0 }
             ?: baseCandles.lastOrNull()?.close?.takeIf { it.isFinite() && it > 0.0 }
             ?: 100.0
-        val currentSecBucket = nowMillis / 1_000L
+        val sortedValidTicks = ticks
+            .filter { it.price.isFinite() && it.price > 0.0 && it.timestampMillis > 0L }
+            .sortedBy { it.timestampMillis }
+        val effectiveAnchorMillis = if (sessionMode == LiveSessionMode.MARKET_CLOSED_NEXT_OPEN) {
+            sortedValidTicks.lastOrNull()?.timestampMillis
+                ?: baseCandles.lastOrNull()?.timestampMillis?.takeIf { it > 0L }
+                ?: nowMillis
+        } else {
+            nowMillis
+        }
+        val currentSecBucket = effectiveAnchorMillis / 1_000L
         val windowSeconds = 6
 
-        val atrBar = estimateAtr(baseCandles, safePrice)
-        val microSigma = max(atrBar / 28.0, safePrice * 0.00018)
-
-        val ticksBySec = ticks
-            .filter { it.price.isFinite() && it.price > 0.0 && it.timestampMillis > 0L }
-            .groupBy { it.timestampMillis / 1_000L }
-
-        val lastBar = baseCandles.lastOrNull()
-        val intraBarSlope = if (lastBar != null && lastBar.open > 0.0) {
-            ((lastBar.close - lastBar.open) / max(atrBar, safePrice * 0.004)).coerceIn(-1.0, 1.0)
-        } else 0.0
-
+        val ticksBySec = sortedValidTicks.groupBy { it.timestampMillis / 1_000L }
         val result = ArrayList<Candle>(windowSeconds)
-        var runningPrevClose = safePrice - intraBarSlope * microSigma * 1.4
+        // Carry forward only genuine recorded prices (or exact official safePrice) — never synthesize fake slopes/wicks
+        var runningPrevClose = sortedValidTicks.firstOrNull {
+            (it.timestampMillis / 1_000L) <= (currentSecBucket - windowSeconds)
+        }?.price ?: sortedValidTicks.firstOrNull()?.price ?: safePrice
 
         for (offset in (windowSeconds - 1) downTo 0) {
             val secBucket = currentSecBucket - offset
-            val secTicks = ticksBySec[secBucket].orEmpty().sortedBy { it.timestampMillis }
-            val label = if (offset == 0) "LIVE" else "-${offset}s"
+            val secTicks = ticksBySec[secBucket].orEmpty()
+            val label = when {
+                offset != 0 -> "-${offset}s"
+                sessionMode == LiveSessionMode.MARKET_CLOSED_NEXT_OPEN -> "TUTUP"
+                else -> "LIVE"
+            }
 
             if (secTicks.isNotEmpty()) {
                 val o = if (result.isEmpty()) secTicks.first().price else runningPrevClose
@@ -197,46 +204,36 @@ object PerSecondCandlestickEngine {
                     if (t.price > h) h = t.price
                     if (t.price < l) l = t.price
                 }
-                if (h - l < microSigma * 0.15) {
-                    h = max(h, max(o, c) + microSigma * 0.12)
-                    l = max(1e-6, min(l, min(o, c) - microSigma * 0.12))
-                }
                 result.add(
                     Candle(
                         timestampMillis = secBucket * 1_000L,
                         label = label,
                         open = o,
                         high = h,
-                        low = l,
+                        low = l.coerceAtLeast(1e-6),
                         close = c,
                         volume = secTicks.size.toLong().coerceAtLeast(1L)
                     )
                 )
                 runningPrevClose = c
             } else {
-                val progressToLive = (windowSeconds - 1 - offset).toDouble() / max(1, windowSeconds - 1)
-                val targetClose = if (offset == 0) {
-                    safePrice
-                } else {
-                    runningPrevClose + (safePrice - runningPrevClose) * (0.28 + 0.14 * progressToLive)
-                }
-                val o = runningPrevClose
-                val c = targetClose
-                val wickSpread = microSigma * 0.24
-                val h = max(o, c) + wickSpread
-                val l = max(1e-6, min(o, c) - wickSpread)
+                // Honest flat carry-forward bar for quiet seconds with zero fabricated movement
+                val flatClose = if (offset == 0) safePrice else runningPrevClose
+                val flatOpen = runningPrevClose
+                val h = max(flatOpen, flatClose)
+                val l = min(flatOpen, flatClose).coerceAtLeast(1e-6)
                 result.add(
                     Candle(
                         timestampMillis = secBucket * 1_000L,
                         label = label,
-                        open = o,
+                        open = flatOpen,
                         high = h,
                         low = l,
-                        close = c,
-                        volume = 1L
+                        close = flatClose,
+                        volume = 0L
                     )
                 )
-                runningPrevClose = c
+                runningPrevClose = flatClose
             }
         }
         return result
@@ -262,11 +259,13 @@ object PerSecondCandlestickEngine {
             ?: baseCandles.lastOrNull()?.close?.takeIf { it.isFinite() && it > 0.0 }
             ?: 100.0
 
+        val isMarketLive = sessionMode != LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
         val secondBars = buildOneSecondCandles(
             baseCandles = baseCandles,
             ticks = ticks,
             currentPrice = currentPrice,
-            nowMillis = nowMillis
+            nowMillis = nowMillis,
+            sessionMode = sessionMode
         )
         val liveSecBar = secondBars.last()
         val atrBar = estimateAtr(baseCandles, currentPrice)
@@ -347,14 +346,15 @@ object PerSecondCandlestickEngine {
             .coerceAtMost(max(atrBar * 0.45, currentPrice * 0.008))
 
         // Multi-horizon velocity (v_t) and 2nd-order tick acceleration (a_t = dv/dt)
-        val secSpanPriceDelta = if (recentTicks.size >= 2) {
+        // Computed strictly from real ticks (zero fake slope when no real tick delta exists or market is closed)
+        val secSpanPriceDelta = if (isMarketLive && recentTicks.size >= 2) {
             val dtSec = max(1.0, (recentTicks.last().timestampMillis - recentTicks.first().timestampMillis) / 1000.0)
             (recentTicks.last().price - recentTicks.first().price) / dtSec
         } else {
-            (liveSecBar.close - secondBars.first().open) / max(1, secondBars.size).toDouble()
+            0.0
         }
 
-        val (vFast, vSlow) = if (recentTicks.size >= 4) {
+        val (vFast, vSlow) = if (isMarketLive && recentTicks.size >= 4) {
             val midIdx = recentTicks.size / 2
             val dtSlow = max(0.5, (recentTicks[midIdx].timestampMillis - recentTicks.first().timestampMillis) / 1000.0)
             val dtFast = max(0.5, (recentTicks.last().timestampMillis - recentTicks[midIdx].timestampMillis) / 1000.0)
@@ -362,12 +362,9 @@ object PerSecondCandlestickEngine {
             val fastVel = (recentTicks.last().price - recentTicks[midIdx].price) / dtFast
             fastVel to slowVel
         } else {
-            val midBar = secondBars[secondBars.size / 2]
-            val slowVel = (midBar.close - secondBars.first().open) / max(1, secondBars.size / 2).toDouble()
-            val fastVel = (liveSecBar.close - midBar.close) / max(1, secondBars.size - secondBars.size / 2).toDouble()
-            fastVel to slowVel
+            0.0 to 0.0
         }
-        val tickAccelPerSec2 = vFast - vSlow
+        val tickAccelPerSec2 = if (isMarketLive) vFast - vSlow else 0.0
         val accelZ = (tickAccelPerSec2 / max(microSigma1s, 1e-6)).coerceIn(-1.8, 1.8)
         val velocityZ = (secSpanPriceDelta / max(microSigma1s, 1e-6)).coerceIn(-2.2, 2.2)
         val tickVelocityBps = (secSpanPriceDelta / max(currentPrice, 1e-6)) * 10_000.0
@@ -650,7 +647,7 @@ object PerSecondCandlestickEngine {
             native1sPattern != null && abs(native1sPattern.signedStrength) >= 0.42 -> native1sPattern
             else -> htfPattern ?: native1sPattern
         }
-        val entryPlan = buildEntryPlan(
+        val rawEntryPlan = buildEntryPlan(
             selectedDuration = selectedDuration,
             recommendedDuration = recommendedDuration,
             direction = direction,
@@ -666,6 +663,22 @@ object PerSecondCandlestickEngine {
             decimals = decimals,
             isId = isId
         )
+        val entryPlan = if (isMarketLive) {
+            rawEntryPlan
+        } else {
+            rawEntryPlan.copy(
+                verdict = EntryTimingVerdict.WAIT_CONFIRMATION,
+                shouldEnterNow = false,
+                preferredSide = "NETRAL",
+                estimatedWaitSeconds = 0,
+                entryDecisionBadgeId = "PASAR TUTUP · DIBEKUKAN",
+                entryDecisionBadgeEn = "MARKET CLOSED · FROZEN",
+                actionAdviceId = "Bursa sedang tutup — feed per detik dibekukan di harga penutupan resmi terakhir tanpa simulasi tick palsu.",
+                actionAdviceEn = "Market is closed — per-second feed is frozen at the last official close with zero simulated ticks.",
+                secondBySecondIdeaId = "Pasar sedang tutup — eksekusi per detik dibekukan hingga sesi bursa dibuka kembali.",
+                secondBySecondIdeaEn = "Market is closed — per-second execution is frozen until the next session opens."
+            )
+        }
 
         val native1sNameId = native1sPattern?.patternNameId?.takeIf {
             !it.contains("Netral", ignoreCase = true) && !it.contains("Transisi", ignoreCase = true)
@@ -731,16 +744,26 @@ object PerSecondCandlestickEngine {
             if (isId) microLabelId else microLabelEn
         }
 
-        val liveScoreboard = AdvancedStochasticSignatureEngine.verifyAndRecordLivePrediction(
-            symbolKey = symbol.ifBlank { baseCandles.lastOrNull()?.label ?: "LIVE_1S" },
-            nowMillis = nowMillis,
-            currentPrice = currentPrice,
-            predictedStep1Close = ghosts.firstOrNull()?.close ?: currentPrice,
-            predictedBullProb = bullProbDouble,
-            stepHorizonSeconds = stepSec
-        )
+        val liveScoreboard = if (isMarketLive) {
+            AdvancedStochasticSignatureEngine.verifyAndRecordLivePrediction(
+                symbolKey = symbol.ifBlank { baseCandles.lastOrNull()?.label ?: "LIVE_1S" },
+                nowMillis = nowMillis,
+                currentPrice = currentPrice,
+                predictedStep1Close = ghosts.firstOrNull()?.close ?: currentPrice,
+                predictedBullProb = bullProbDouble,
+                stepHorizonSeconds = stepSec
+            )
+        } else {
+            AdvancedStochasticSignatureEngine.getLiveScoreboard()
+        }
 
-        val reasoning = if (isId) {
+        val reasoning = if (!isMarketLive) {
+            if (isId) {
+                "Pasar sedang tutup: pergerakan per detik dibekukan pada harga penutupan resmi terakhir (${secondBars.lastOrNull()?.close ?: currentPrice}). Proyeksi mengacu pada model penutupan HTF & risiko gap pembukaan sesi berikutnya."
+            } else {
+                "Market closed: per-second stream is frozen at the last official close. Projections reflect higher-timeframe closing structure & next-session gap risk."
+            }
+        } else if (isId) {
             "Analisis penuh mikrostruktur per detik (100% aktif, durasi ${selectedDuration.shortLabelId}): kecepatan tick ${String.format(Locale.US, "%+.2f", tickVelocityBps)} bps/dtk " +
                 "(akselerasi ${String.format(Locale.US, "%+.2f", tickAccelerationBpsPerSec2)} bps/dtk²), " +
                 "order-flow Hawkes ${if (orderFlowImbalancePct >= 0) "+" else ""}$orderFlowImbalancePct%, volatilitas bipower Roll ${String.format(Locale.US, "%.2f", microVolatilityBps)} bps, " +
@@ -754,10 +777,16 @@ object PerSecondCandlestickEngine {
                 "${stochasticSig.summaryEn} (Live Accuracy ${liveScoreboard.hitRatePct}%)."
         }
 
-        val liveNote = if (isId) {
-            "Mode Per Detik memperbarui proyeksi ${selectedDuration.formatStepLabel(1, true)}, ${selectedDuration.formatStepLabel(2, true)}, dan ${selectedDuration.formatStepLabel(3, true)} secara real-time tiap detik."
+        val liveNote = if (!isMarketLive) {
+            if (isId) {
+                "Pasar tutup: feed per detik dibekukan tanpa pergerakan buatan sampai bursa buka kembali."
+            } else {
+                "Market closed: per-second feed is frozen with zero synthetic motion until trading resumes."
+            }
+        } else if (isId) {
+            "Mode Per Detik memperbarui proyeksi ${selectedDuration.formatStepLabel(1, true)}, ${selectedDuration.formatStepLabel(2, true)}, dan ${selectedDuration.formatStepLabel(3, true)} dari kutipan harga asli tiap detik."
         } else {
-            "Per-Second Mode updates ${selectedDuration.formatStepLabel(1, false)}, ${selectedDuration.formatStepLabel(2, false)}, and ${selectedDuration.formatStepLabel(3, false)} projections live every second."
+            "Per-Second Mode updates ${selectedDuration.formatStepLabel(1, false)}, ${selectedDuration.formatStepLabel(2, false)}, and ${selectedDuration.formatStepLabel(3, false)} projections from live market quotes."
         }
 
         val secondForecast = baseForecast.copy(

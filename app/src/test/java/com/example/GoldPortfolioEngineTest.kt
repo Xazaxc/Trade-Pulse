@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.AssetCategory
@@ -23,6 +26,7 @@ import com.example.data.local.TradePulseDatabase
 import com.example.domain.AdvancedPortfolioOptimizerEngine
 import com.example.domain.AntamGoldPriceQuote
 import com.example.domain.Candle
+import com.example.domain.GoldPlatformProvider
 import com.example.domain.GoldPortfolioEngine
 import com.example.domain.GoldProductCategory
 import com.example.domain.StrategyMode
@@ -35,6 +39,7 @@ import com.example.domain.candlestick.MicroTickSample
 import com.example.domain.candlestick.PerSecondCandlestickEngine
 import com.example.domain.candlestick.TimeSeriesForecastEnsemble
 import com.example.domain.candlestick.TradeWindowDuration
+import com.example.ui.components.CandlestickForecastCard
 import com.example.ui.components.GoldPortfolioStudioSection
 import com.example.ui.components.PortfolioQuantRiskCard
 import com.example.ui.components.TradingJournalSectionCard
@@ -46,6 +51,7 @@ import kotlinx.coroutines.runBlocking
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -80,7 +86,7 @@ class GoldPortfolioEngineTest {
     }
 
     @Test
-    fun digitalPluangGold_convertsSpotXauUsdTimesUsdIdrPerGram_andAppliesExact2PercentBuybackSpread() {
+    fun digitalGold_convertsSpotXauUsdTimesUsdIdrPerGram_andAppliesExact2PercentBuybackSpread() {
         val spotXauUsd = 2650.00
         val usdToIdr = 15850.00
 
@@ -124,7 +130,8 @@ class GoldPortfolioEngineTest {
         // Position valuation for 12.5 grams bought at Rp 1,200,000 / gram
         val entity = GoldHoldingEntity(
             productType = GoldProductCategory.DIGITAL_PLUANG.storageKey,
-            label = "Emas Digital Pluang",
+            providerId = GoldPlatformProvider.DIGITAL_SPOT_GENERAL.providerKey,
+            label = "Emas Digital Spot",
             grams = 12.5,
             avgBuyPricePerGramIdr = 1_200_000.0
         )
@@ -173,7 +180,8 @@ class GoldPortfolioEngineTest {
             GoldHoldingEntity(
                 id = 1L,
                 productType = GoldProductCategory.DIGITAL_PLUANG.storageKey,
-                label = "Tabungan Emas Pluang",
+                providerId = GoldPlatformProvider.PEGADAIAN_DIGITAL.providerKey,
+                label = "Tabungan Emas Pegadaian",
                 grams = 10.0,
                 avgBuyPricePerGramIdr = 1_250_000.0
             ),
@@ -214,18 +222,90 @@ class GoldPortfolioEngineTest {
 
         val rowId = repo.upsertGoldHolding(
             category = GoldProductCategory.DIGITAL_PLUANG,
-            label = "Pluang Auto-DCA",
+            label = "Treasury Auto-DCA",
             grams = 3.75,
             avgBuyPricePerGramIdr = 1_310_000.0,
-            notes = "Rutinan bulanan"
+            notes = "Rutinan bulanan",
+            providerId = GoldPlatformProvider.TREASURY.providerKey
         )
         assertTrue(rowId > 0L)
 
         val allHoldings = repo.allGoldHoldings.first()
         assertEquals(1, allHoldings.size)
-        assertEquals("Pluang Auto-DCA", allHoldings.first().label)
+        assertEquals("Treasury Auto-DCA", allHoldings.first().label)
+        assertEquals(GoldPlatformProvider.TREASURY.providerKey, allHoldings.first().providerId)
         assertEquals(3.75, allHoldings.first().grams, 0.0001)
         assertEquals(1_310_000.0, allHoldings.first().avgBuyPricePerGramIdr, 0.01)
+    }
+
+    @Test
+    fun multiPlatformGoldProviders_computePlatformSpecificQuotesAndUseLiveOverrides() {
+        val spotXauUsd = 2680.0
+        val usdToIdr = 15900.0
+        val goldAsset = SymbolResolver.POPULAR_ASSETS_INDEX.first { it.symbol == "XAUUSD" }
+        val snapMap = mapOf(
+            "OANDA:XAUUSD" to MarketAssetSnapshot(
+                asset = goldAsset,
+                lastPrice = spotXauUsd,
+                previousClose = spotXauUsd - 10.0,
+                changePercent = 0.37,
+                sparklineCloses = listOf(spotXauUsd),
+                dailyCandles = emptyList()
+            )
+        )
+        val liveQuote = AntamGoldPriceQuote(
+            retailPricePerGramIdr = 1_550_000.0,
+            buybackPricePerGramIdr = 1_405_000.0,
+            sourceLabel = "LOGAM_MULIA_ANTAM",
+            isOfficialLiveFeed = true,
+            fetchedAtMillis = System.currentTimeMillis(),
+            pegadaianBuyPerGramIdr = 1_435_000.0,
+            pegadaianBuybackPerGramIdr = 1_392_000.0,
+            galeri24RetailPerGramIdr = 1_505_000.0,
+            galeri24BuybackPerGramIdr = 1_415_000.0,
+            ubsRetailPerGramIdr = 1_512_000.0,
+            ubsBuybackPerGramIdr = 1_418_000.0
+        )
+
+        val feed = GoldPortfolioEngine.buildPricingFeed(
+            snapshots = snapMap,
+            usdToIdrRate = usdToIdr,
+            antamQuote = liveQuote
+        )
+
+        // All 9 Indonesian Digital & Physical platforms should have distinct consistent quotes
+        assertEquals(GoldPlatformProvider.entries.size, feed.platformQuotes.size)
+        feed.platformQuotes.forEach { quote ->
+            assertTrue(quote.buyPricePerGramIdr > 0.0)
+            assertTrue(quote.buybackPricePerGramIdr > 0.0)
+            assertTrue(quote.buybackPricePerGramIdr <= quote.buyPricePerGramIdr)
+        }
+
+        val pegadaian = feed.quoteForPlatform(GoldPlatformProvider.PEGADAIAN_DIGITAL)
+        assertEquals(1_435_000.0, pegadaian.buyPricePerGramIdr, 0.01)
+        assertEquals(1_392_000.0, pegadaian.buybackPricePerGramIdr, 0.01)
+        assertTrue(pegadaian.isDirectLiveFeed)
+
+        val galeri24 = feed.quoteForPlatform(GoldPlatformProvider.GALERI_24)
+        assertEquals(1_505_000.0, galeri24.buyPricePerGramIdr, 0.01)
+        assertEquals(1_415_000.0, galeri24.buybackPricePerGramIdr, 0.01)
+        assertTrue(galeri24.isDirectLiveFeed)
+
+        val treasury = feed.quoteForPlatform(GoldPlatformProvider.TREASURY)
+        assertTrue(treasury.buyPricePerGramIdr > feed.digitalSpotPerGramIdr)
+
+        val treasuryHolding = GoldHoldingEntity(
+            id = 10L,
+            productType = GoldProductCategory.DIGITAL_PLUANG.storageKey,
+            providerId = GoldPlatformProvider.TREASURY.providerKey,
+            label = "Emas Treasury",
+            grams = 4.0,
+            avgBuyPricePerGramIdr = 1_300_000.0
+        )
+        val valued = GoldPortfolioEngine.evaluatePosition(treasuryHolding, feed)
+        assertEquals(GoldPlatformProvider.TREASURY, valued.provider)
+        assertEquals(treasury.buyPricePerGramIdr, valued.currentReferencePricePerGramIdr, 0.01)
+        assertEquals(treasury.buybackPricePerGramIdr, valued.estimatedBuybackPricePerGramIdr, 0.01)
     }
 
     @Test
@@ -324,13 +404,15 @@ class GoldPortfolioEngineTest {
                 GoldHoldingEntity(
                     id = 1L,
                     productType = GoldProductCategory.DIGITAL_PLUANG.storageKey,
-                    label = "Emas Digital Pluang",
+                    providerId = GoldPlatformProvider.PEGADAIAN_DIGITAL.providerKey,
+                    label = "Tabungan Emas Pegadaian",
                     grams = 4.5,
                     avgBuyPricePerGramIdr = 1_280_000.0
                 ),
                 GoldHoldingEntity(
                     id = 2L,
                     productType = GoldProductCategory.ANTAM_FISIK.storageKey,
+                    providerId = GoldPlatformProvider.ANTAM_LOGAM_MULIA.providerKey,
                     label = "Emas Fisik Antam",
                     grams = 2.0,
                     avgBuyPricePerGramIdr = 1_420_000.0
@@ -381,6 +463,8 @@ class GoldPortfolioEngineTest {
         val journalAnalytics = TradingJournalAnalyticsEngine.evaluate(emptyList())
 
         val showSection = mutableStateOf("GOLD")
+        var capturedUpsertProviderId = ""
+        var capturedUpsertCategory: GoldProductCategory? = null
 
         composeTestRule.setContent {
             TradePulseTheme(darkTheme = true) {
@@ -393,7 +477,10 @@ class GoldPortfolioEngineTest {
                             GoldPortfolioStudioSection(
                                 summary = summary,
                                 language = AppLanguage.ID,
-                                onUpsertGoldHolding = { _, _, _, _, _, _ -> },
+                                onUpsertGoldHolding = { _, cat, _, _, _, _, providerId ->
+                                    capturedUpsertCategory = cat
+                                    capturedUpsertProviderId = providerId
+                                },
                                 onDeleteGoldHolding = {},
                                 onRefreshAntamPrices = {},
                                 onSetManualAntamOverride = { _, _ -> }
@@ -423,18 +510,15 @@ class GoldPortfolioEngineTest {
             }
         }
 
-        // Verify Gold Studio & DedicatedGoldTrackerCard render Digital Gold & Physical Antam sections + inline inputs
+        // Verify redundant quick tracker card is permanently removed, while multi-platform comparison strip is shown
         composeTestRule.onNodeWithTag("gold_portfolio_studio_section").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("gold_dedicated_tracker_card").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("gold_tracker_digital_section").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("gold_tracker_antam_section").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("gold_digital_current_value").assertExists()
-        composeTestRule.onNodeWithTag("gold_digital_unrealized_pnl").assertExists()
-        composeTestRule.onNodeWithTag("gold_antam_current_value").assertExists()
-        composeTestRule.onNodeWithTag("gold_antam_unrealized_pnl").assertExists()
-        composeTestRule.onNodeWithTag("gold_digital_save_inline_button").performScrollTo().performClick()
-        composeTestRule.onNodeWithTag("gold_antam_save_inline_button").performScrollTo().performClick()
-        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("gold_dedicated_tracker_card").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("gold_multi_platform_rates_row").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("gold_platform_chip_PEGADAIAN_DIGITAL").assertExists()
+        composeTestRule.onNodeWithTag("gold_platform_chip_TREASURY").assertExists()
+        composeTestRule.onNodeWithTag("gold_multi_platform_rates_row")
+            .performScrollToNode(hasTestTag("gold_platform_chip_GALERI_24"))
+        composeTestRule.onNodeWithTag("gold_platform_chip_GALERI_24").assertExists()
 
         // Verify unified segmented card switches cleanly between Positions list & Gold Quant Analysis
         composeTestRule.onNodeWithTag("gold_unified_detail_card").performScrollTo().assertIsDisplayed()
@@ -445,12 +529,17 @@ class GoldPortfolioEngineTest {
         composeTestRule.onNodeWithTag("gold_positions_tab_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
+        // Open + Digital dialog, choose Treasury platform, enter position, and save
         composeTestRule.onNodeWithTag("gold_add_digital_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("gold_dialog_provider_TREASURY").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("gold_dialog_grams_input").performScrollTo().performTextInput("2.5")
-        composeTestRule.onNodeWithTag("gold_dialog_avg_buy_input").performScrollTo().performTextInput("1350000")
+        composeTestRule.onNodeWithTag("gold_dialog_avg_buy_input").performScrollTo().performTextReplacement("1350000")
         composeTestRule.onNodeWithTag("gold_dialog_save_button").performClick()
         composeTestRule.waitForIdle()
+        assertEquals(GoldProductCategory.DIGITAL_PLUANG, capturedUpsertCategory)
+        assertEquals(GoldPlatformProvider.TREASURY.providerKey, capturedUpsertProviderId)
 
         // Switch to Quant Risk and test the adaptive '?' explainer toggle
         composeTestRule.runOnIdle { showSection.value = "QUANT_AND_JOURNAL" }
@@ -598,5 +687,81 @@ class GoldPortfolioEngineTest {
         composeTestRule.onNodeWithTag("first_stock_chart_popup_overlay").assertDoesNotExist()
         composeTestRule.onNodeWithTag("first_stock_chart_tutorial_card").assertDoesNotExist()
     }
+
+    @Test
+    fun closedMarketPerSecondMode_freezesMovementVelocitiesAndTradeTimers() {
+        val baseTime = 1_710_000_000_000L
+        val candles = (0 until 40).map { idx ->
+            val close = 2500.0 + idx * 1.1
+            Candle(
+                timestampMillis = baseTime + idx * 60_000L,
+                label = "B$idx",
+                open = close - 0.5,
+                high = close + 0.6,
+                low = close - 0.7,
+                close = close,
+                volume = 2000L + idx * 25L
+            )
+        }
+        val analysis = TechnicalEngine.analyzeTechnicals(
+            symbol = "BBCA",
+            candles = candles,
+            mode = StrategyMode.TRADING,
+            category = AssetCategory.IDX_STOCK,
+            language = AppLanguage.ID
+        )!!
+        val baseForecast = analysis.candlestickForecast!!
+        val officialClose = candles.last().close
+
+        // 1. Engine level: closed market must freeze velocity/acceleration, forbid entry timers, and keep quiet seconds flat
+        val staticTick = listOf(MicroTickSample(timestampMillis = candles.last().timestampMillis, price = officialClose))
+        val closedSnapshot = PerSecondCandlestickEngine.computePerSecondProjection(
+            baseCandles = candles,
+            baseForecast = baseForecast,
+            ticks = staticTick,
+            livePrice = officialClose,
+            sessionMode = LiveSessionMode.MARKET_CLOSED_NEXT_OPEN,
+            language = AppLanguage.ID,
+            nowMillis = baseTime + 99_000_000L,
+            selectedDuration = TradeWindowDuration.SEC_3,
+            symbol = "IDX:BBCA"
+        )
+        assertFalse(closedSnapshot.entryPlan.shouldEnterNow)
+        assertEquals(0.0, closedSnapshot.tickVelocityBps, 0.0001)
+        assertEquals(0.0, closedSnapshot.tickAccelerationBpsPerSec2, 0.0001)
+        assertEquals("TUTUP", closedSnapshot.recentSecondCandles.last().label)
+        closedSnapshot.recentSecondCandles.forEach { bar ->
+            assertEquals("Quiet seconds must not fabricate wicks or slopes when market is closed", officialClose, bar.open, 0.0001)
+            assertEquals("Quiet seconds must not fabricate wicks or slopes when market is closed", officialClose, bar.close, 0.0001)
+            assertEquals(officialClose, bar.high, 0.0001)
+            assertEquals(officialClose, bar.low, 0.0001)
+        }
+
+        // 2. UI level: closed market in Per Detik tab displays closed-market notice and hides live BUY/SELL timer buttons
+        composeTestRule.setContent {
+            TradePulseTheme(darkTheme = true) {
+                androidx.compose.foundation.layout.Column(
+                    modifier = androidx.compose.ui.Modifier
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                ) {
+                    CandlestickForecastCard(
+                        symbol = "IDX:BBCA",
+                        candles = candles,
+                        forecast = baseForecast,
+                        language = AppLanguage.ID,
+                        formatPrice = { "Rp ${it.toInt()}" },
+                        livePrice = officialClose,
+                        sessionMode = LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
+                    )
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag("mode_per_second").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("per_second_market_closed_notice").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("per_second_start_buy_btn").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("per_second_start_sell_btn").assertDoesNotExist()
+    }
 }
+
 

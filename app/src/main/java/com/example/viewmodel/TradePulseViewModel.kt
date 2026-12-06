@@ -4536,7 +4536,8 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         label: String,
         grams: Double,
         avgBuyPricePerGramIdr: Double,
-        notes: String? = null
+        notes: String? = null,
+        providerId: String = ""
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
@@ -4546,7 +4547,8 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                     label = label,
                     grams = grams,
                     avgBuyPricePerGramIdr = avgBuyPricePerGramIdr,
-                    notes = notes
+                    notes = notes,
+                    providerId = providerId
                 )
             }.onSuccess {
                 triggerAutoCloudBackupSilently(reason = "GoldHoldingUpsert", delayMs = 600L)

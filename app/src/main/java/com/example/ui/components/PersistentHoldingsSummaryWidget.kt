@@ -713,7 +713,7 @@ private fun GoldMiniSummaryRow(
             }
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
-                    text = if (isId) "Emas (Pluang & Antam)" else "Gold (Digital & Antam)",
+                    text = if (isId) "Emas (Digital & Fisik)" else "Gold (Digital & Physical)",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = tpColors.textPrimary

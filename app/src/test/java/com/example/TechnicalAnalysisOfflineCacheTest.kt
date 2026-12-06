@@ -374,7 +374,8 @@ class TechnicalAnalysisOfflineCacheTest {
                 TradePulseDatabase.MIGRATION_3_4,
                 TradePulseDatabase.MIGRATION_4_5,
                 TradePulseDatabase.MIGRATION_5_6,
-                TradePulseDatabase.MIGRATION_6_7
+                TradePulseDatabase.MIGRATION_6_7,
+                TradePulseDatabase.MIGRATION_7_8
             )
             .allowMainThreadQueries()
             .build()

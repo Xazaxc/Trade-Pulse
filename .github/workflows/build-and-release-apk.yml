@@ -1,0 +1,116 @@
+name: Build & Auto-Release Trade Pulse APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'releases/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build & Publish Latest Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore consistent debug signing keystore & env defaults
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+          chmod +x gradlew
+
+      - name: Compute monotonic app version
+        id: version
+        run: |
+          COMMIT_COUNT=$(git rev-list --count HEAD 2>/dev/null || echo "1")
+          VERSION_CODE=$(( COMMIT_COUNT + 2 ))
+          VERSION_NAME="1.1.${{ github.run_number }}"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Building Trade Pulse v${VERSION_NAME} (versionCode=${VERSION_CODE})"
+
+      - name: Build signed APK
+        run: |
+          ./gradlew :app:assembleDebug \
+            -PappVersionCode="${{ steps.version.outputs.code }}" \
+            -PappVersionName="${{ steps.version.outputs.name }}" \
+            --no-daemon
+
+      - name: Package release APK assets
+        run: |
+          mkdir -p build-release-apks
+          cp app/build/outputs/apk/debug/app-debug.apk "build-release-apks/TradePulse-latest.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk"
+          (cd build-release-apks && sha256sum "TradePulse-latest.apk" "TradePulse-v${{ steps.version.outputs.name }}.apk" > "TradePulse-SHA256.txt")
+          ls -lh build-release-apks
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TradePulse-v${{ steps.version.outputs.name }}-APK
+          path: build-release-apks/*.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release with auto-updated APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.version.outputs.name }}"
+          TITLE="Trade Pulse ${TAG} (Build #${{ steps.version.outputs.code }})"
+          COMMIT_MSG=$(git log -1 --pretty=%B | head -n 5)
+
+          cat <<EOF > release-notes.md
+          ### Trade Pulse Android — ${TAG}
+          - **Version Code:** \`${{ steps.version.outputs.code }}\`
+          - **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`
+          - **Commit:** \`${GITHUB_SHA::7}\` — ${COMMIT_MSG}
+
+          #### Cara Install / Update di Android
+          1. Unduh **\`TradePulse-latest.apk\`** di bawah ini langsung dari HP Android Anda.
+          2. Buka file APK lalu pilih **Install / Update** (menggunakan signing key konsisten sehingga update langsung menimpa versi sebelumnya tanpa kehilangan data lokal).
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "build-release-apks/TradePulse-latest.apk" \
+              "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk" \
+              "build-release-apks/TradePulse-SHA256.txt" \
+              --clobber
+          else
+            gh release create "${TAG}" \
+              "build-release-apks/TradePulse-latest.apk" \
+              "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk" \
+              "build-release-apks/TradePulse-SHA256.txt" \
+              --title "${TITLE}" \
+              --notes-file release-notes.md \
+              --target "${GITHUB_SHA}" \
+              --latest
+          fi
+          rm -f release-notes.md

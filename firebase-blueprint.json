@@ -289,7 +289,7 @@
     },
     "GoldHolding": {
       "title": "GoldHolding",
-      "description": "User gold asset holding (Pluang Digital Gold or Antam Physical Gold) synced across devices.",
+      "description": "User gold asset holding (Multi-Platform Digital Gold or Physical Gold bar) synced across devices.",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
@@ -297,7 +297,11 @@
         "productType": {
           "type": "string",
           "enum": ["DIGITAL_PLUANG", "ANTAM_FISIK"],
-          "description": "Gold valuation mode."
+          "description": "Gold valuation mode (Digital Gold or Physical Bullion)."
+        },
+        "providerId": {
+          "type": "string",
+          "description": "Optional app/issuer identifier (e.g., PEGADAIAN_DIGITAL, TREASURY, TOKOPEDIA_EMAS, LAKUEMAS, INDOGOLD, DIGITAL_SPOT, ANTAM_LM, GALERI_24, UBS_GOLD)."
         },
         "label": { "type": "string", "description": "Display label for this gold position." },
         "grams": { "type": "number", "description": "Gold weight in grams." },
@@ -325,7 +329,7 @@
     },
     "/users/{userId}/goldHoldings/{goldId}": {
       "schema": { "$ref": "#/entities/GoldHolding" },
-      "description": "User-owned digital & physical Antam gold holdings isolated under their UID."
+      "description": "User-owned multi-platform digital & physical gold holdings isolated under their UID."
     },
     "/users/{userId}/watchlist/{watchId}": {
       "schema": { "$ref": "#/entities/WatchlistItem" },

@@ -717,14 +717,14 @@ fun TradePulseApp(
                                         requestedTab = requestedPortfolioTab,
                                         onRequestedTabConsumed = { requestedPortfolioTab = null },
                                         goldSummary = goldSummary,
-                                        onUpsertGoldHolding = { id, cat, label, grams, avgBuy, notes ->
+                                        onUpsertGoldHolding = { id, cat, label, grams, avgBuy, notes, providerId ->
                                             com.example.domain.AutonomousFeatureSynthesizerEngine.recordTapAction(
-                                                actionId = "gold_upsert_${cat.name}",
+                                                actionId = "gold_upsert_${cat.name}_${providerId.ifBlank { "default" }}",
                                                 labelId = "Update Emas ${cat.name}",
                                                 labelEn = "Update Gold ${cat.name}",
                                                 category = "PORTFOLIO_GOLD"
                                             )
-                                            tradePulseVm.upsertGoldHolding(id, cat, label, grams, avgBuy, notes)
+                                            tradePulseVm.upsertGoldHolding(id, cat, label, grams, avgBuy, notes, providerId)
                                         },
                                         onDeleteGoldHolding = { id ->
                                             tradePulseVm.deleteGoldHolding(id)

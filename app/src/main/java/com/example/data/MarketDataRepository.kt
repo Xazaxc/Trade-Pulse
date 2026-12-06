@@ -2295,6 +2295,11 @@ class MarketDataRepository(
             val buybackHtml = fetchHtmlText("https://www.logammulia.com/id/sell-gold")
             val parsedRetail = parseAntam1GramRetailFromHtml(retailHtml)
             val parsedBuyback = parseAntamBuybackFromHtml(buybackHtml, retailHtml, parsedRetail)
+            val galeriHtml = runCatching { fetchHtmlText("https://galeri24.co.id/harga-emas") }.getOrNull()
+            val galeriRetail = parseIssuer1GramRetailFromHtml(galeriHtml, listOf("galeri\\s*24", "galeri24"))
+            val ubsRetail = parseIssuer1GramRetailFromHtml(galeriHtml, listOf("ubs"))
+            val pegadaianPair = parsePegadaianDigitalRatesFromHtml(galeriHtml)
+
             if (parsedRetail != null && parsedRetail in 500_000.0..25_000_000.0) {
                 val resolvedBuyback = parsedBuyback?.takeIf {
                     it in 400_000.0..parsedRetail && it >= parsedRetail * 0.78
@@ -2305,7 +2310,13 @@ class MarketDataRepository(
                     sourceLabel = "LOGAM_MULIA_ANTAM",
                     isOfficialLiveFeed = true,
                     isManualOverride = false,
-                    fetchedAtMillis = System.currentTimeMillis()
+                    fetchedAtMillis = System.currentTimeMillis(),
+                    pegadaianBuyPerGramIdr = pegadaianPair?.first,
+                    pegadaianBuybackPerGramIdr = pegadaianPair?.second,
+                    galeri24RetailPerGramIdr = galeriRetail,
+                    galeri24BuybackPerGramIdr = galeriRetail?.let { kotlin.math.round((it * 0.94) / 1000.0) * 1000.0 },
+                    ubsRetailPerGramIdr = ubsRetail,
+                    ubsBuybackPerGramIdr = ubsRetail?.let { kotlin.math.round((it * 0.938) / 1000.0) * 1000.0 }
                 )
             }
 
@@ -2313,6 +2324,9 @@ class MarketDataRepository(
             val hargaEmasHtml = fetchHtmlText("https://www.harga-emas.org/")
             val secondaryRetail = parseAntam1GramRetailFromHtml(hargaEmasHtml)
             val secondaryBuyback = parseAntamBuybackFromHtml(hargaEmasHtml, retailHtml, secondaryRetail)
+            val secondaryGaleri = galeriRetail ?: parseIssuer1GramRetailFromHtml(hargaEmasHtml, listOf("galeri\\s*24", "galeri24"))
+            val secondaryUbs = ubsRetail ?: parseIssuer1GramRetailFromHtml(hargaEmasHtml, listOf("ubs"))
+            val secondaryPegadaian = pegadaianPair ?: parsePegadaianDigitalRatesFromHtml(hargaEmasHtml)
             if (secondaryRetail != null && secondaryRetail in 500_000.0..25_000_000.0) {
                 val resolvedBuyback = secondaryBuyback?.takeIf {
                     it in 400_000.0..secondaryRetail && it >= secondaryRetail * 0.78
@@ -2323,13 +2337,18 @@ class MarketDataRepository(
                     sourceLabel = "HARGA_EMAS_ANTAM",
                     isOfficialLiveFeed = true,
                     isManualOverride = false,
-                    fetchedAtMillis = System.currentTimeMillis()
+                    fetchedAtMillis = System.currentTimeMillis(),
+                    pegadaianBuyPerGramIdr = secondaryPegadaian?.first,
+                    pegadaianBuybackPerGramIdr = secondaryPegadaian?.second,
+                    galeri24RetailPerGramIdr = secondaryGaleri,
+                    galeri24BuybackPerGramIdr = secondaryGaleri?.let { kotlin.math.round((it * 0.94) / 1000.0) * 1000.0 },
+                    ubsRetailPerGramIdr = secondaryUbs,
+                    ubsBuybackPerGramIdr = secondaryUbs?.let { kotlin.math.round((it * 0.938) / 1000.0) * 1000.0 }
                 )
             }
 
             // Tertiary Pegadaian/Galeri24 Antam reference page
-            val galeriHtml = fetchHtmlText("https://galeri24.co.id/harga-emas")
-            val tertiaryRetail = parseAntam1GramRetailFromHtml(galeriHtml)
+            val tertiaryRetail = parseAntam1GramRetailFromHtml(galeriHtml) ?: galeriRetail
             val tertiaryBuyback = parseAntamBuybackFromHtml(galeriHtml, retailHtml, tertiaryRetail)
             if (tertiaryRetail != null && tertiaryRetail in 500_000.0..25_000_000.0) {
                 val resolvedBuyback = tertiaryBuyback?.takeIf {
@@ -2341,7 +2360,13 @@ class MarketDataRepository(
                     sourceLabel = "GALERI24_ANTAM",
                     isOfficialLiveFeed = true,
                     isManualOverride = false,
-                    fetchedAtMillis = System.currentTimeMillis()
+                    fetchedAtMillis = System.currentTimeMillis(),
+                    pegadaianBuyPerGramIdr = pegadaianPair?.first,
+                    pegadaianBuybackPerGramIdr = pegadaianPair?.second,
+                    galeri24RetailPerGramIdr = galeriRetail,
+                    galeri24BuybackPerGramIdr = galeriRetail?.let { kotlin.math.round((it * 0.94) / 1000.0) * 1000.0 },
+                    ubsRetailPerGramIdr = ubsRetail,
+                    ubsBuybackPerGramIdr = ubsRetail?.let { kotlin.math.round((it * 0.938) / 1000.0) * 1000.0 }
                 )
             }
         } catch (_: Exception) {
@@ -2378,6 +2403,42 @@ class MarketDataRepository(
             .replace("&nbsp;", " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+    }
+
+    internal fun parseIssuer1GramRetailFromHtml(html: String?, issuerPatterns: List<String>): Double? {
+        val clean = stripHtmlToCleanText(html)
+        if (clean.isBlank()) return null
+        val issuerGroup = issuerPatterns.joinToString("|")
+        val regex = Regex(
+            """(?:$issuerGroup)[\s\S]{0,180}?(?:1(?:[.,]0+)?\s*(?:gr(?:am)?|g)\b[\s\S]{0,120}?)?(?:Rp\.?\s*)?([1-9]\d?\.\d{3}\.\d{3}|[1-9]\d?,\d{3},\d{3})""",
+            RegexOption.IGNORE_CASE
+        )
+        val rawNum = regex.find(clean)?.groupValues?.getOrNull(1) ?: return null
+        val parsed = rawNum.replace(".", "").replace(",", "").toDoubleOrNull() ?: return null
+        return parsed.takeIf { it in 500_000.0..25_000_000.0 }
+    }
+
+    internal fun parsePegadaianDigitalRatesFromHtml(html: String?): Pair<Double, Double>? {
+        val clean = stripHtmlToCleanText(html)
+        if (clean.isBlank()) return null
+        val buyRegex = Regex(
+            """(?:tabungan\s*emas|pegadaian)[\s\S]{0,160}?(?:beli|jual\s*pegadaian)[\s\S]{0,80}?(?:Rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{6,8})""",
+            RegexOption.IGNORE_CASE
+        )
+        val sellRegex = Regex(
+            """(?:tabungan\s*emas|pegadaian)[\s\S]{0,180}?(?:jual|buyback)[\s\S]{0,80}?(?:Rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{6,8})""",
+            RegexOption.IGNORE_CASE
+        )
+        val rawBuy = buyRegex.find(clean)?.groupValues?.getOrNull(1)?.replace(".", "")?.replace(",", "")?.toDoubleOrNull()
+        val rawSell = sellRegex.find(clean)?.groupValues?.getOrNull(1)?.replace(".", "")?.replace(",", "")?.toDoubleOrNull()
+        if (rawBuy == null) return null
+        // Pegadaian sometimes quotes per 0.01 gram (e.g., Rp 17.500 -> multiply by 100 for 1g)
+        val buyPerGram = if (rawBuy in 5_000.0..200_000.0) rawBuy * 100.0 else rawBuy
+        val sellPerGram = rawSell?.let { if (it in 5_000.0..200_000.0) it * 100.0 else it }
+            ?: (kotlin.math.round((buyPerGram * 0.97) / 100.0) * 100.0)
+        return if (buyPerGram in 500_000.0..25_000_000.0 && sellPerGram in 400_000.0..buyPerGram) {
+            buyPerGram to sellPerGram
+        } else null
     }
 
     internal fun parseAntam1GramRetailFromHtml(html: String?): Double? {

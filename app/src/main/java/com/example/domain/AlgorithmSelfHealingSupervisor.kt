@@ -205,6 +205,7 @@ object AlgorithmSelfHealingSupervisor {
         AppWideTrafficAndLagSelfHealer.resetForTest()
         com.example.domain.candlestick.AdvancedStochasticSignatureEngine.resetForTest()
         AutonomousUiLayoutSolverEngine.resetForTest()
+        AutonomousUiSelfHealingEngine.resetForTest()
         SupremeGoverningOrchestrator.resetForTest()
         FalseCodeSelfRepairAndEquilibriumEngine.resetForTest()
         LiveCrashAndStagedSelfHealEngine.resetForTest()

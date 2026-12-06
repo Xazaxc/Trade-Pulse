@@ -197,7 +197,7 @@ fun PortfolioScreen(
     requestedTab: Int? = null,
     onRequestedTabConsumed: () -> Unit = {},
     goldSummary: com.example.domain.GoldPortfolioSummary = com.example.domain.GoldPortfolioEngine.emptySummary(usdToIdrRate),
-    onUpsertGoldHolding: (Long, com.example.domain.GoldProductCategory, String, Double, Double, String?) -> Unit = { _, _, _, _, _, _ -> },
+    onUpsertGoldHolding: (Long, com.example.domain.GoldProductCategory, String, Double, Double, String?, String) -> Unit = { _, _, _, _, _, _, _ -> },
     onDeleteGoldHolding: (Long) -> Unit = {},
     onRefreshAntamPrices: () -> Unit = {},
     onSetManualAntamOverride: (Double?, Double?) -> Unit = { _, _ -> },
@@ -321,7 +321,7 @@ fun PortfolioScreen(
         }
     }
 
-    // Compute real-time portfolio valuation strictly in selected display currency (including Pluang/Antam Gold holdings)
+    // Compute real-time portfolio valuation strictly in selected display currency (including Multi-Platform Digital & Physical Gold holdings)
     var totalValueUsd = 0.0
     var totalCostUsd = 0.0
     holdings.forEach { h ->
@@ -963,12 +963,12 @@ fun PortfolioScreen(
                             listOf(
                                 "• Tambah & Edit Aset: Ketuk tombol 'Tambah Aset' di atas untuk mencatat saham IDX/AS atau kripto beserta modal beli.",
                                 "• Kurva Pertumbuhan: Pilih rentang waktu (1M, 3M, 6M, 1Y) untuk melihat grafik histori nilai portofolio Anda.",
-                                "• Pintasan Emas: Ketuk kartu Emas Pluang & Antam di bawah untuk berpindah ke kalkulator & pelacak emas."
+                                "• Pintasan Emas: Ketuk kartu Emas Digital & Fisik di bawah untuk berpindah ke pelacak emas lintas aplikasi."
                             ),
                             listOf(
                                 "• Add & Edit Assets: Tap 'Add Asset' above to record IDX/US stocks or crypto holdings with cost basis.",
                                 "• Growth Curve: Switch time ranges (1M, 3M, 6M, 1Y) to inspect your portfolio performance trajectory.",
-                                "• Gold Shortcut: Tap the Pluang & Antam Gold banner below to open the dedicated gold tracker."
+                                "• Gold Shortcut: Tap the Digital & Physical Gold banner below to open the multi-platform gold tracker."
                             )
                         )
                     } else {
@@ -1010,7 +1010,7 @@ fun PortfolioScreen(
                 }
             }
 
-            // Compartment 0: Growth & Performance Card-Stack + Pluang/Antam Gold Banner + 2-Column Holdings Bento Grid
+            // Compartment 0: Growth & Performance Card-Stack + Multi-Platform Gold Banner + 2-Column Holdings Bento Grid
             if (selectedPortfolioTab == 0) {
                 item(key = "portfolio_gold_compact_banner") {
                     com.example.ui.components.GoldPortfolioCompactBannerCard(
@@ -1526,7 +1526,7 @@ fun PortfolioScreen(
                 }
             }
 
-            // Compartment 5: Pluang Digital Gold (Spot XAU/IDR + 2% Spread) & Antam Physical Gold Studio
+            // Compartment 5: Multi-Platform Digital Gold & Physical Gold Studio (Antam / Galeri 24 / UBS)
             if (selectedPortfolioTab == 5) {
                 item(key = "portfolio_gold_studio_section") {
                     com.example.ui.components.GoldPortfolioStudioSection(

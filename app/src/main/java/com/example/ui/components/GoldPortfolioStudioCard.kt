@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Analytics
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.HelpOutline
@@ -33,7 +36,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,7 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -67,18 +67,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.GoldHoldingEntity
+import com.example.domain.GoldPlatformProvider
+import com.example.domain.GoldPlatformQuote
 import com.example.domain.GoldPortfolioEngine
 import com.example.domain.GoldPortfolioSummary
 import com.example.domain.GoldProductCategory
 import com.example.domain.PortfolioHoldingMathEngine
 import com.example.domain.ValuedGoldPosition
 import com.example.ui.theme.AppleRed
-import com.example.ui.theme.AppleSystemBlue
 import com.example.ui.theme.ConcentricTokens
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
 import com.example.util.AppLanguage
-import com.example.util.PriceFormatter
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -120,7 +120,7 @@ private fun formatGramsExact(grams: Double): String {
 
 /**
  * Compact clickable banner shown in Tab 0 ("Kurva") of PortfolioScreen so users immediately
- * see their Pluang Digital & Antam Gold summary or can jump straight to the dedicated Emas tab.
+ * see their Multi-Platform Digital & Physical Gold summary or can jump straight to the Emas tab.
  */
 @Composable
 fun GoldPortfolioCompactBannerCard(
@@ -171,7 +171,7 @@ fun GoldPortfolioCompactBannerCard(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Savings,
-                            contentDescription = if (isId) "Portofolio Emas Pluang & Antam" else "Pluang & Antam Gold Portfolio",
+                            contentDescription = if (isId) "Portofolio Emas Digital & Fisik" else "Digital & Physical Gold Portfolio",
                             tint = goldAccentInk,
                             modifier = Modifier.size(18.dp)
                         )
@@ -188,9 +188,9 @@ fun GoldPortfolioCompactBannerCard(
                         )
                         Text(
                             text = if (isId) {
-                                "Emas Digital Pluang (Spot XAU/IDR • Spread 2%) & Fisik Antam"
+                                "Emas Digital (Pegadaian, Treasury, dll.) & Fisik (Antam, Galeri 24, UBS)"
                             } else {
-                                "Pluang Digital Gold (Spot XAU/IDR • 2% Spread) & Antam Physical"
+                                "Digital Gold Apps (Pegadaian, Treasury, etc.) & Physical (Antam, Galeri 24, UBS)"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = tpColors.textSecondary
@@ -226,7 +226,7 @@ fun GoldPortfolioCompactBannerCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 GoldMiniRateTile(
-                    title = if (isId) "Digital Pluang (Spot)" else "Pluang Digital (Spot)",
+                    title = if (isId) "Emas Digital (Spot)" else "Digital Gold (Spot)",
                     primaryValue = "${formatIdrExact(summary.pricingFeed.digitalSpotPerGramIdr)}/gr",
                     subValue = "Buyback -2%: ${formatIdrExact(summary.pricingFeed.digitalBuybackPerGramIdr)}/gr",
                     accentInk = goldAccentInk,
@@ -328,17 +328,16 @@ private fun GoldMiniRateTile(
 }
 
 /**
- * Streamlined, Apple HIG-styled Gold Portfolio Studio for the "Emas" tab of PortfolioScreen.
- * Consolidated from 5 lengthy redundant cards into 3 clean, compact, zero-duplication blocks:
- * 1. Unified Summary & Live Reference Header Card (Total Value, Buyback, P/L, XAU/IDR & Antam live rates, actions)
- * 2. Compact Dedicated Gold Tracker Card (Digital Gold + Physical Antam inline inputs & instant valuation)
- * 3. Unified Segmented Detail Card (Switches cleanly between Saved Positions list & Gold Quant Analysis)
+ * Streamlined, Apple HIG-styled Gold Portfolio Studio for the "Emas" tab of PortfolioScreen:
+ * 1. Unified Summary, Multi-App Benchmark & Action Header Card (Total Value, Buyback, P/L,
+ *    app-specific rates across Pegadaian/Treasury/Tokopedia/Lakuemas/IndoGold/Antam/Galeri24/UBS, + Digital / + Fisik)
+ * 2. Unified Segmented Detail Card (Daftar Posisi & Analisis Emas)
  */
 @Composable
 fun GoldPortfolioStudioSection(
     summary: GoldPortfolioSummary,
     language: AppLanguage,
-    onUpsertGoldHolding: (Long, GoldProductCategory, String, Double, Double, String?) -> Unit,
+    onUpsertGoldHolding: (Long, GoldProductCategory, String, Double, Double, String?, String) -> Unit,
     onDeleteGoldHolding: (Long) -> Unit,
     onRefreshAntamPrices: () -> Unit,
     onSetManualAntamOverride: (Double?, Double?) -> Unit,
@@ -354,10 +353,11 @@ fun GoldPortfolioStudioSection(
     var showAddOrEditDialog by remember { mutableStateOf(false) }
     var editingPosition by remember { mutableStateOf<ValuedGoldPosition?>(null) }
     var defaultDialogCategory by remember { mutableStateOf(GoldProductCategory.DIGITAL_PLUANG) }
+    var defaultDialogProvider by remember { mutableStateOf<GoldPlatformProvider?>(null) }
     var showAntamCalibrateDialog by remember { mutableStateOf(false) }
     var showFormulaExplainer by remember { mutableStateOf(false) }
 
-    // Segmented sub-tab inside Card 3: 0 = Daftar Posisi, 1 = Analisis Emas
+    // Segmented sub-tab inside Detail Card: 0 = Daftar Posisi, 1 = Analisis Emas
     var detailSegment by remember { mutableIntStateOf(0) }
 
     val feed = summary.pricingFeed
@@ -509,12 +509,12 @@ fun GoldPortfolioStudioSection(
                     ) {
                         Text(
                             text = if (isId) {
-                                "• Emas Digital Pluang: Spot XAU/IDR = (XAU/USD × Kurs USD/IDR) ÷ 31,1035 gr. Estimasi buyback memakai simulasi spread jual 2%.\n" +
-                                    "• Fisik Antam: Mengacu harga ritel & buyback resmi Logam Mulia (bisa dikalibrasi manual lewat ikon pengaturan).\n" +
+                                "• Emas Digital: Spot XAU/IDR = (XAU/USD × Kurs USD/IDR) ÷ 31,1035 gr, dikalibrasi mengikuti tarif beli & spread buyback aplikasi pilihan Anda (Pegadaian Digital, Treasury, Tokopedia, Lakuemas, IndoGold, atau Spot Umum).\n" +
+                                    "• Emas Fisik: Mengacu harga ritel & buyback resmi Logam Mulia Antam, Galeri 24, atau UBS Gold (bisa dikalibrasi manual).\n" +
                                     "• P/L menampilkan selisih nilai pasar/ritel saat ini sekaligus estimasi cair bersih (buyback)."
                             } else {
-                                "• Pluang Digital Gold: Spot XAU/IDR = (XAU/USD × USD/IDR) ÷ 31.1035g. Estimated buyback simulates a 2% sell spread.\n" +
-                                    "• Antam Physical: Tracks official Logam Mulia 1g retail & buyback (supports manual calibration).\n" +
+                                "• Digital Gold: Spot XAU/IDR = (XAU/USD × USD/IDR) ÷ 31.1035g, calibrated to your selected app's buy & buyback spread (Pegadaian Digital, Treasury, Tokopedia, Lakuemas, IndoGold, or Spot Rate).\n" +
+                                    "• Physical Gold: Tracks official Logam Mulia Antam, Galeri 24, or UBS Gold retail & buyback prices (supports manual calibration).\n" +
                                     "• P/L displays both current market/retail valuation and net buyback liquidation value."
                             },
                             style = MaterialTheme.typography.bodySmall.copy(
@@ -682,7 +682,7 @@ fun GoldPortfolioStudioSection(
                     }
                 }
 
-                // Compact Live Benchmark Rates (Merged here instead of a separate giant card!)
+                // Compact Live Benchmark Rates + Multi-Platform App & Issuer Comparison Strip
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -690,7 +690,7 @@ fun GoldPortfolioStudioSection(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     GoldMiniRateTile(
-                        title = if (isId) "Digital Pluang (Spot)" else "Pluang Digital (Spot)",
+                        title = if (isId) "Emas Digital (Spot)" else "Digital Gold (Spot)",
                         primaryValue = "${formatIdrExact(feed.digitalSpotPerGramIdr)}/gr",
                         subValue = "Buyback -2%: ${formatIdrExact(feed.digitalBuybackPerGramIdr)}",
                         accentInk = if (tpColors.isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
@@ -699,7 +699,7 @@ fun GoldPortfolioStudioSection(
                             .testTag("gold_benchmark_digital")
                     )
                     GoldMiniRateTile(
-                        title = if (isId) "Antam Resmi (Ritel)" else "Official Antam (Retail)",
+                        title = if (isId) "Fisik Antam (Ritel)" else "Official Antam (Retail)",
                         primaryValue = "${formatIdrExact(feed.antamRetailPerGramIdr)}/gr",
                         subValue = "Buyback: ${formatIdrExact(feed.antamBuybackPerGramIdr)}",
                         accentInk = goldAccentInk,
@@ -709,7 +709,42 @@ fun GoldPortfolioStudioSection(
                     )
                 }
 
-                // Slim Primary Actions Row: + Digital, + Antam, & XAU Chart
+                if (feed.platformQuotes.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = if (isId) "Harga Aplikasi & Penerbit (Ketuk untuk Catat)" else "App & Issuer Quotes (Tap to Add)",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.textSecondary
+                            )
+                        )
+                        LazyRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("gold_multi_platform_rates_row"),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(
+                                items = feed.platformQuotes,
+                                key = { it.provider.providerKey }
+                            ) { quote ->
+                                GoldPlatformQuoteChip(
+                                    quote = quote,
+                                    isId = isId,
+                                    onClick = {
+                                        editingPosition = null
+                                        defaultDialogCategory = quote.provider.category
+                                        defaultDialogProvider = quote.provider
+                                        showAddOrEditDialog = true
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Slim Primary Actions Row: + Digital, + Fisik, & XAU Chart
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -719,6 +754,7 @@ fun GoldPortfolioStudioSection(
                         onClick = {
                             editingPosition = null
                             defaultDialogCategory = GoldProductCategory.DIGITAL_PLUANG
+                            defaultDialogProvider = GoldPlatformProvider.PEGADAIAN_DIGITAL
                             showAddOrEditDialog = true
                         },
                         shape = CircleShape,
@@ -740,7 +776,7 @@ fun GoldPortfolioStudioSection(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = if (isId) "Digital" else "Digital",
+                            text = "Digital",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             maxLines = 1
                         )
@@ -750,6 +786,7 @@ fun GoldPortfolioStudioSection(
                         onClick = {
                             editingPosition = null
                             defaultDialogCategory = GoldProductCategory.ANTAM_FISIK
+                            defaultDialogProvider = GoldPlatformProvider.ANTAM_LOGAM_MULIA
                             showAddOrEditDialog = true
                         },
                         shape = CircleShape,
@@ -771,7 +808,7 @@ fun GoldPortfolioStudioSection(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = if (isId) "Antam" else "Antam",
+                            text = if (isId) "Fisik" else "Physical",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             maxLines = 1
                         )
@@ -813,16 +850,7 @@ fun GoldPortfolioStudioSection(
         }
 
         // =========================================================================================
-        // 2. COMPACT DEDICATED GOLD TRACKER CARD: Digital Gold & Physical Antam (Inline Inputs)
-        // =========================================================================================
-        DedicatedGoldTrackerCard(
-            summary = summary,
-            language = language,
-            onUpsertGoldHolding = onUpsertGoldHolding
-        )
-
-        // =========================================================================================
-        // 3. UNIFIED SEGMENTED CARD: Riwayat Posisi Emas & Analisis Kuantitatif (1 Card, 2 Tabs)
+        // 2. UNIFIED SEGMENTED CARD: Riwayat Posisi Emas & Analisis Kuantitatif (1 Card, 2 Tabs)
         // =========================================================================================
         Ios3DCard(
             modifier = Modifier
@@ -901,9 +929,9 @@ fun GoldPortfolioStudioSection(
                             ) {
                                 Text(
                                     text = if (isId) {
-                                        "Belum ada posisi tersimpan. Isi saldo gram & harga beli di kartu pelacak di atas atau tekan tombol + Digital / + Antam."
+                                        "Belum ada posisi tersimpan. Tekan tombol + Digital atau + Fisik di atas untuk mencatat posisi emas & memilih aplikasinya."
                                     } else {
-                                        "No saved gold lots yet. Enter gram weight & average cost in the tracker above or tap + Digital / + Antam."
+                                        "No saved gold lots yet. Tap + Digital or + Physical above to log a position and choose its platform."
                                     },
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         color = tpColors.textSecondary,
@@ -923,6 +951,7 @@ fun GoldPortfolioStudioSection(
                                     onEdit = {
                                         editingPosition = position
                                         defaultDialogCategory = position.category
+                                        defaultDialogProvider = position.provider
                                         showAddOrEditDialog = true
                                     },
                                     onDelete = { onDeleteGoldHolding(position.entity.id) }
@@ -945,16 +974,19 @@ fun GoldPortfolioStudioSection(
         GoldHoldingFormDialog(
             editingPosition = editingPosition,
             initialCategory = editingPosition?.category ?: defaultDialogCategory,
+            initialProvider = editingPosition?.provider ?: defaultDialogProvider,
             summary = summary,
             language = language,
             onDismiss = {
                 showAddOrEditDialog = false
                 editingPosition = null
+                defaultDialogProvider = null
             },
-            onConfirm = { id, cat, label, grams, avgBuy, notes ->
-                onUpsertGoldHolding(id, cat, label, grams, avgBuy, notes)
+            onConfirm = { id, cat, label, grams, avgBuy, notes, providerId ->
+                onUpsertGoldHolding(id, cat, label, grams, avgBuy, notes, providerId)
                 showAddOrEditDialog = false
                 editingPosition = null
+                defaultDialogProvider = null
             }
         )
     }
@@ -1025,7 +1057,7 @@ private fun CompactGoldPositionRow(
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (isId) position.category.shortBadgeId else position.category.shortBadgeEn,
+                            text = position.provider.shortBadge,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -1240,601 +1272,93 @@ private fun CompactGoldQuantitativeAnalysisBody(
     }
 }
 
-/**
- * Compact Dedicated Gold Tracker Card with two clean inset sections:
- * 'Digital Gold' (Emas Digital Pluang — Spot XAU/IDR with 2% buyback spread) and
- * 'Physical Antam' (Emas Fisik Antam — Logam Mulia official retail & buyback).
- * Displays current value, estimated buyback, unrealized P/L (Rp & %), and inline manual inputs
- * for gram weight and average cost per gram without redundant rate tiles or bloated nested cards.
- */
 @Composable
-fun DedicatedGoldTrackerCard(
-    summary: GoldPortfolioSummary,
-    language: AppLanguage,
-    onUpsertGoldHolding: (
-        id: Long,
-        category: GoldProductCategory,
-        label: String,
-        grams: Double,
-        averageBuyPriceIdrPerGram: Double,
-        notes: String?
-    ) -> Unit,
-    modifier: Modifier = Modifier
+private fun GoldPlatformQuoteChip(
+    quote: GoldPlatformQuote,
+    isId: Boolean,
+    onClick: () -> Unit
 ) {
-    val isId = language == AppLanguage.ID
     val tpColors = TradePulseTheme.colors
-    val cardBgBrush = if (tpColors.isDark) {
-        Brush.verticalGradient(listOf(Color(0xFF161C28), Color(0xFF101520)))
+    val isDigital = quote.provider.category == GoldProductCategory.DIGITAL_PLUANG
+    val accent = if (isDigital) {
+        if (tpColors.isDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
     } else {
-        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF7F9FC)))
+        if (tpColors.isDark) Color(0xFFFDE68A) else Color(0xFF92400E)
     }
-
-    val digitalPositions = remember(summary.positions) {
-        summary.positions.filter { it.category == GoldProductCategory.DIGITAL_PLUANG }
-    }
-    val antamPositions = remember(summary.positions) {
-        summary.positions.filter { it.category == GoldProductCategory.ANTAM_FISIK }
-    }
-    val digitalExisting = digitalPositions.firstOrNull()
-    val antamExisting = antamPositions.firstOrNull()
-
-    val digitalCostBasisIdr = remember(digitalPositions) {
-        digitalPositions.sumOf { it.totalCostBasisIdr }
-    }
-    val digitalMarketPnlIdr = summary.digitalCurrentValueIdr - digitalCostBasisIdr
-    val digitalMarketPnlPct = if (digitalCostBasisIdr > 0.0) (digitalMarketPnlIdr / digitalCostBasisIdr) * 100.0 else 0.0
-    val digitalBuybackPnlIdr = summary.digitalBuybackValueIdr - digitalCostBasisIdr
-    val digitalBuybackPnlPct = if (digitalCostBasisIdr > 0.0) (digitalBuybackPnlIdr / digitalCostBasisIdr) * 100.0 else 0.0
-
-    val antamCostBasisIdr = remember(antamPositions) {
-        antamPositions.sumOf { it.totalCostBasisIdr }
-    }
-    val antamMarketPnlIdr = summary.antamCurrentValueIdr - antamCostBasisIdr
-    val antamMarketPnlPct = if (antamCostBasisIdr > 0.0) (antamMarketPnlIdr / antamCostBasisIdr) * 100.0 else 0.0
-    val antamBuybackPnlIdr = summary.antamBuybackValueIdr - antamCostBasisIdr
-    val antamBuybackPnlPct = if (antamCostBasisIdr > 0.0) (antamBuybackPnlIdr / antamCostBasisIdr) * 100.0 else 0.0
+    val bg = if (tpColors.isDark) Color(0xFF141A24) else Color(0xFFF6F8FC)
+    val border = if (tpColors.isDark) Color(0xFF283244) else Color(0xFFDCE2EC)
 
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("gold_dedicated_tracker_card"),
-        shape = RoundedCornerShape(ConcentricTokens.CardRadius),
-        color = Color.Transparent,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (tpColors.isDark) Color(0xFF2D3748) else Color(0xFFDCE2EC)
-        )
+        shape = RoundedCornerShape(11.dp),
+        color = bg,
+        border = BorderStroke(0.85.dp, border),
+        modifier = Modifier
+            .width(156.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .clickable { onClick() }
+            .testTag("gold_platform_chip_${quote.provider.providerKey}")
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(cardBgBrush)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            // Compact Card Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.WorkspacePremium,
-                    contentDescription = null,
-                    tint = if (tpColors.isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
-                    modifier = Modifier.size(19.dp)
-                )
                 Text(
-                    text = if (isId) "Pelacak Cepat • Digital Gold & Physical Antam" else "Quick Tracker • Digital Gold & Physical Antam",
-                    style = MaterialTheme.typography.titleSmall.copy(
+                    text = quote.provider.shortBadge,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = tpColors.textPrimary
+                        color = accent
                     ),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            // Section 1: Digital Gold (Compact)
-            CompactGoldTrackerSubSection(
-                sectionTag = "gold_tracker_digital_section",
-                gramsInputTag = "gold_digital_grams_input",
-                avgCostInputTag = "gold_digital_avg_cost_input",
-                fillBenchmarkTag = "gold_digital_fill_spot_button",
-                saveButtonTag = "gold_digital_save_inline_button",
-                currentValueTag = "gold_digital_current_value",
-                buybackValueTag = "gold_digital_buyback_value",
-                unrealizedPnlTag = "gold_digital_unrealized_pnl",
-                badgeLabel = "DIGITAL GOLD",
-                rateHint = if (isId) {
-                    "Spot ${formatIdrExact(summary.pricingFeed.digitalSpotPerGramIdr)}/gr • Buyback -2%"
-                } else {
-                    "Spot ${formatIdrExact(summary.pricingFeed.digitalSpotPerGramIdr)}/gr • -2% Spread"
-                },
-                accentColor = if (tpColors.isDark) Color(0xFF38BDF8) else Color(0xFF0284C7),
-                softSurfaceColor = if (tpColors.isDark) Color(0xFF0E1D30) else Color(0xFFF2F8FF),
-                softBorderColor = if (tpColors.isDark) Color(0xFF1E3A5F) else Color(0xFFCCE6FF),
-                category = GoldProductCategory.DIGITAL_PLUANG,
-                defaultLabel = if (isId) "Tabungan Emas Digital Pluang" else "Pluang Digital Gold",
-                referencePricePerGramIdr = summary.pricingFeed.digitalSpotPerGramIdr,
-                buybackPricePerGramIdr = summary.pricingFeed.digitalBuybackPerGramIdr,
-                fillButtonText = if (isId) "Isi Spot" else "Use Spot",
-                saveButtonText = if (isId) "Simpan" else "Save",
-                existingId = digitalExisting?.entity?.id ?: 0L,
-                existingLabel = digitalExisting?.entity?.label,
-                existingNotes = digitalExisting?.entity?.notes,
-                totalGrams = summary.digitalGrams,
-                existingAvgBuyIdrPerGram = if (summary.digitalGrams > 0.0) {
-                    digitalCostBasisIdr / summary.digitalGrams
-                } else {
-                    summary.pricingFeed.digitalSpotPerGramIdr
-                },
-                currentValueIdr = summary.digitalCurrentValueIdr,
-                buybackValueIdr = summary.digitalBuybackValueIdr,
-                unrealizedPnlIdr = digitalMarketPnlIdr,
-                unrealizedPnlPct = digitalMarketPnlPct,
-                buybackNetPnlIdr = digitalBuybackPnlIdr,
-                buybackNetPnlPct = digitalBuybackPnlPct,
-                isId = isId,
-                onUpsertGoldHolding = onUpsertGoldHolding
-            )
-
-            // Section 2: Physical Antam (Compact)
-            CompactGoldTrackerSubSection(
-                sectionTag = "gold_tracker_antam_section",
-                gramsInputTag = "gold_antam_grams_input",
-                avgCostInputTag = "gold_antam_avg_cost_input",
-                fillBenchmarkTag = "gold_antam_fill_retail_button",
-                saveButtonTag = "gold_antam_save_inline_button",
-                currentValueTag = "gold_antam_current_value",
-                buybackValueTag = "gold_antam_buyback_value",
-                unrealizedPnlTag = "gold_antam_unrealized_pnl",
-                badgeLabel = "PHYSICAL ANTAM",
-                rateHint = if (isId) {
-                    "Ritel ${formatIdrExact(summary.pricingFeed.antamRetailPerGramIdr)}/gr • Buyback Resmi"
-                } else {
-                    "Retail ${formatIdrExact(summary.pricingFeed.antamRetailPerGramIdr)}/gr • Official Buyback"
-                },
-                accentColor = if (tpColors.isDark) Color(0xFFFBBF24) else Color(0xFFB45309),
-                softSurfaceColor = if (tpColors.isDark) Color(0xFF211A0E) else Color(0xFFFFFBF0),
-                softBorderColor = if (tpColors.isDark) Color(0xFF4B381A) else Color(0xFFF3E2B8),
-                category = GoldProductCategory.ANTAM_FISIK,
-                defaultLabel = if (isId) "Emas Batangan Antam CertiEye" else "Physical Antam Gold Bar",
-                referencePricePerGramIdr = summary.pricingFeed.antamRetailPerGramIdr,
-                buybackPricePerGramIdr = summary.pricingFeed.antamBuybackPerGramIdr,
-                fillButtonText = if (isId) "Isi Ritel" else "Use Retail",
-                saveButtonText = if (isId) "Simpan" else "Save",
-                existingId = antamExisting?.entity?.id ?: 0L,
-                existingLabel = antamExisting?.entity?.label,
-                existingNotes = antamExisting?.entity?.notes,
-                totalGrams = summary.antamGrams,
-                existingAvgBuyIdrPerGram = if (summary.antamGrams > 0.0) {
-                    antamCostBasisIdr / summary.antamGrams
-                } else {
-                    summary.pricingFeed.antamRetailPerGramIdr
-                },
-                currentValueIdr = summary.antamCurrentValueIdr,
-                buybackValueIdr = summary.antamBuybackValueIdr,
-                unrealizedPnlIdr = antamMarketPnlIdr,
-                unrealizedPnlPct = antamMarketPnlPct,
-                buybackNetPnlIdr = antamBuybackPnlIdr,
-                buybackNetPnlPct = antamBuybackPnlPct,
-                isId = isId,
-                onUpsertGoldHolding = onUpsertGoldHolding
-            )
-        }
-    }
-}
-
-@Composable
-private fun CompactGoldTrackerSubSection(
-    sectionTag: String,
-    gramsInputTag: String,
-    avgCostInputTag: String,
-    fillBenchmarkTag: String,
-    saveButtonTag: String,
-    currentValueTag: String,
-    buybackValueTag: String,
-    unrealizedPnlTag: String,
-    badgeLabel: String,
-    rateHint: String,
-    accentColor: Color,
-    softSurfaceColor: Color,
-    softBorderColor: Color,
-    category: GoldProductCategory,
-    defaultLabel: String,
-    referencePricePerGramIdr: Double,
-    buybackPricePerGramIdr: Double,
-    fillButtonText: String,
-    saveButtonText: String,
-    existingId: Long,
-    existingLabel: String?,
-    existingNotes: String?,
-    totalGrams: Double,
-    existingAvgBuyIdrPerGram: Double,
-    currentValueIdr: Double,
-    buybackValueIdr: Double,
-    unrealizedPnlIdr: Double,
-    unrealizedPnlPct: Double,
-    buybackNetPnlIdr: Double,
-    buybackNetPnlPct: Double,
-    isId: Boolean,
-    onUpsertGoldHolding: (
-        id: Long,
-        category: GoldProductCategory,
-        label: String,
-        grams: Double,
-        averageBuyPriceIdrPerGram: Double,
-        notes: String?
-    ) -> Unit
-) {
-    val tpColors = TradePulseTheme.colors
-    var gramsText by remember(totalGrams) {
-        mutableStateOf(
-            if (totalGrams > 0.0) {
-                String.format(Locale.US, "%.4f", totalGrams).trimEnd('0').trimEnd('.')
-            } else {
-                ""
-            }
-        )
-    }
-    var avgCostText by remember(totalGrams, existingAvgBuyIdrPerGram) {
-        mutableStateOf(
-            if (existingAvgBuyIdrPerGram > 0.0) {
-                kotlin.math.round(existingAvgBuyIdrPerGram).toLong().toString()
-            } else {
-                ""
-            }
-        )
-    }
-    var inlineFeedback by remember { mutableStateOf<String?>(null) }
-    var isFeedbackError by remember { mutableStateOf(false) }
-
-    val parsedGrams = PortfolioHoldingMathEngine.parseLocaleNumber(gramsText)
-    val parsedAvgCost = PortfolioHoldingMathEngine.parseLocaleNumber(avgCostText)
-    val effectiveGrams = if (parsedGrams != null && parsedGrams >= 0.0) parsedGrams else totalGrams
-    val effectiveAvgCost = if (parsedAvgCost != null && parsedAvgCost > 0.0) parsedAvgCost else existingAvgBuyIdrPerGram
-
-    val liveCostBasisIdr = effectiveGrams * effectiveAvgCost
-    val liveCurrentValueIdr = if (parsedGrams != null && parsedGrams >= 0.0) {
-        parsedGrams * referencePricePerGramIdr
-    } else {
-        currentValueIdr
-    }
-    val liveBuybackValueIdr = if (parsedGrams != null && parsedGrams >= 0.0) {
-        parsedGrams * buybackPricePerGramIdr
-    } else {
-        buybackValueIdr
-    }
-    val liveUnrealizedPnlIdr = if (parsedGrams != null && parsedGrams >= 0.0 && parsedAvgCost != null && parsedAvgCost > 0.0) {
-        liveCurrentValueIdr - liveCostBasisIdr
-    } else {
-        unrealizedPnlIdr
-    }
-    val liveUnrealizedPnlPct = if (liveCostBasisIdr > 0.0 && parsedGrams != null && parsedAvgCost != null) {
-        (liveUnrealizedPnlIdr / liveCostBasisIdr) * 100.0
-    } else {
-        unrealizedPnlPct
-    }
-    val liveBuybackPnlIdr = if (parsedGrams != null && parsedGrams >= 0.0 && parsedAvgCost != null && parsedAvgCost > 0.0) {
-        liveBuybackValueIdr - liveCostBasisIdr
-    } else {
-        buybackNetPnlIdr
-    }
-    val liveBuybackPnlPct = if (liveCostBasisIdr > 0.0 && parsedGrams != null && parsedAvgCost != null) {
-        (liveBuybackPnlIdr / liveCostBasisIdr) * 100.0
-    } else {
-        buybackNetPnlPct
-    }
-
-    val isProfit = liveUnrealizedPnlIdr >= 0.0
-    val isBuybackProfit = liveBuybackPnlIdr >= 0.0
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(sectionTag),
-        shape = RoundedCornerShape(14.dp),
-        color = softSurfaceColor,
-        border = BorderStroke(1.dp, softBorderColor)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(11.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // 1. Single-Line Header: Badge + Live Rate Hint + Total Grams
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = accentColor.copy(alpha = if (tpColors.isDark) 0.22f else 0.14f)
-                    ) {
-                        Text(
-                            text = badgeLabel,
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = accentColor
-                            ),
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                        )
-                    }
-                    Text(
-                        text = rateHint,
-                        style = TabularMonoTextStyle.copy(
-                            fontSize = 10.sp,
-                            color = tpColors.textSecondary
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                )
                 Text(
-                    text = String.format(Locale.US, "%.2f gr", effectiveGrams),
+                    text = "-${String.format(Locale.US, "%.1f", quote.spreadPct)}%",
                     style = TabularMonoTextStyle.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = tpColors.textPrimary
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = tpColors.textMuted
                     )
                 )
             }
-
-            // 2. Single Compact Valuation & Unrealized P/L Bar
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
-                color = if (tpColors.isDark) Color(0xFF111722) else Color.White,
-                border = BorderStroke(0.75.dp, tpColors.cardBorder)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag(currentValueTag),
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
-                    ) {
-                        Text(
-                            text = if (isId) "Nilai Saat Ini" else "Current Value",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
-                                color = tpColors.textMuted
-                            )
-                        )
-                        Text(
-                            text = PriceFormatter.formatIdr(liveCurrentValueIdr, compact = false),
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = tpColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Buyback ${PriceFormatter.formatIdr(liveBuybackValueIdr, compact = false)}",
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 9.5.sp,
-                                color = tpColors.textSecondary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.testTag(buybackValueTag)
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag(unrealizedPnlTag),
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
-                    ) {
-                        Text(
-                            text = if (isId) "Unrealized P/L" else "Unrealized P/L",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
-                                color = tpColors.textMuted
-                            )
-                        )
-                        val sign = if (isProfit) "+" else ""
-                        Text(
-                            text = "$sign${PriceFormatter.formatIdr(liveUnrealizedPnlIdr, compact = true)} (${PriceFormatter.formatPercent(liveUnrealizedPnlPct)})",
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (isProfit) tpColors.greenText else tpColors.redText
-                            ),
-                            maxLines = 1
-                        )
-                        val bSign = if (isBuybackProfit) "+" else ""
-                        Text(
-                            text = "Cair $bSign${PriceFormatter.formatIdr(liveBuybackPnlIdr, compact = true)} (${PriceFormatter.formatPercent(liveBuybackPnlPct)})",
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 9.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isBuybackProfit) tpColors.greenText else tpColors.redText
-                            ),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            // 3. Direct Manual Input Row (Gram Weight & Average Cost)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = gramsText,
-                    onValueChange = {
-                        gramsText = it
-                        inlineFeedback = null
-                    },
-                    label = {
-                        Text(
-                            text = if (isId) "Gram (gr)" else "Grams (g)",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    },
-                    placeholder = { Text("10.5") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = if (tpColors.isDark) Color(0xFF141B26) else Color.White,
-                        unfocusedContainerColor = if (tpColors.isDark) Color(0xFF141B26) else Color.White,
-                        focusedBorderColor = accentColor,
-                        unfocusedBorderColor = tpColors.cardBorder
-                    ),
-                    modifier = Modifier
-                        .weight(0.85f)
-                        .testTag(gramsInputTag)
-                )
-
-                OutlinedTextField(
-                    value = avgCostText,
-                    onValueChange = {
-                        avgCostText = it
-                        inlineFeedback = null
-                    },
-                    label = {
-                        Text(
-                            text = if (isId) "Harga Beli (Rp/gr)" else "Avg Cost (IDR/g)",
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    },
-                    placeholder = {
-                        Text(kotlin.math.round(referencePricePerGramIdr).toLong().toString())
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = if (tpColors.isDark) Color(0xFF141B26) else Color.White,
-                        unfocusedContainerColor = if (tpColors.isDark) Color(0xFF141B26) else Color.White,
-                        focusedBorderColor = accentColor,
-                        unfocusedBorderColor = tpColors.cardBorder
-                    ),
-                    modifier = Modifier
-                        .weight(1.25f)
-                        .testTag(avgCostInputTag)
-                )
-            }
-
-            // 4. Compact Action Row: Fill Benchmark + Save Button
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = {
-                        avgCostText = kotlin.math.round(referencePricePerGramIdr).toLong().toString()
-                        inlineFeedback = null
-                    },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag(fillBenchmarkTag)
-                ) {
-                    Text(
-                        text = fillButtonText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor
-                        )
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        val g = PortfolioHoldingMathEngine.parseLocaleNumber(gramsText)
-                        val avg = PortfolioHoldingMathEngine.parseLocaleNumber(avgCostText)
-                        if (g == null || g <= 0.0) {
-                            isFeedbackError = true
-                            inlineFeedback = if (isId) "Masukkan berat gram > 0." else "Enter gram weight > 0."
-                            return@Button
-                        }
-                        if (avg == null || avg < 100_000.0) {
-                            isFeedbackError = true
-                            inlineFeedback = if (isId) "Masukkan harga beli (Rp/gr) yang valid." else "Enter a valid average buy cost (IDR/g)."
-                            return@Button
-                        }
-                        onUpsertGoldHolding(
-                            existingId,
-                            category,
-                            existingLabel ?: defaultLabel,
-                            g,
-                            avg,
-                            existingNotes
-                        )
-                        isFeedbackError = false
-                        inlineFeedback = if (isId) {
-                            "Tersimpan: ${String.format(Locale.US, "%.2f", g)} gr @ ${PriceFormatter.formatIdr(avg, compact = false)}/gr"
-                        } else {
-                            "Saved: ${String.format(Locale.US, "%.2f", g)} gr @ ${PriceFormatter.formatIdr(avg, compact = false)}/gr"
-                        }
-                    },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = accentColor,
-                        contentColor = Color.White
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag(saveButtonTag)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        text = saveButtonText,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                }
-            }
-
-            inlineFeedback?.let { msg ->
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isFeedbackError) tpColors.redText else tpColors.greenText
-                    )
-                )
-            }
+            Text(
+                text = "${formatIdrExact(quote.buyPricePerGramIdr)}/gr",
+                style = TabularMonoTextStyle.copy(
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = tpColors.textPrimary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (isId) {
+                    "Cair ${formatIdrExact(quote.buybackPricePerGramIdr)}"
+                } else {
+                    "Sell ${formatIdrExact(quote.buybackPricePerGramIdr)}"
+                },
+                style = TabularMonoTextStyle.copy(
+                    fontSize = 9.5.sp,
+                    color = tpColors.textSecondary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
 
 /**
- * Dialog for manual input of Gold gram balance (`grams`) and average buy price (`avgBuyPricePerGramIdr`)
- * with instant live calculation preview before saving.
+ * Dialog for manual input of Gold platform/issuer (`providerId`), gram balance (`grams`),
+ * and average buy price (`avgBuyPricePerGramIdr`) with instant platform-calibrated live calculation preview.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GoldHoldingFormDialog(
     editingPosition: ValuedGoldPosition?,
@@ -1842,7 +1366,8 @@ fun GoldHoldingFormDialog(
     summary: GoldPortfolioSummary,
     language: AppLanguage,
     onDismiss: () -> Unit,
-    onConfirm: (Long, GoldProductCategory, String, Double, Double, String?) -> Unit
+    onConfirm: (Long, GoldProductCategory, String, Double, Double, String?, String) -> Unit,
+    initialProvider: GoldPlatformProvider? = null
 ) {
     val isId = language == AppLanguage.ID
     val tpColors = TradePulseTheme.colors
@@ -1851,20 +1376,21 @@ fun GoldHoldingFormDialog(
     var selectedCategory by remember(editingPosition, initialCategory) {
         mutableStateOf(editingPosition?.category ?: initialCategory)
     }
-    val defaultPriceForCategory = remember(selectedCategory, feed) {
-        val ref = when (selectedCategory) {
-            GoldProductCategory.DIGITAL_PLUANG -> feed.digitalSpotPerGramIdr
-            GoldProductCategory.ANTAM_FISIK -> feed.antamRetailPerGramIdr
-        }
-        kotlin.math.round(ref).toLong().toString()
+    var selectedProvider by remember(editingPosition, initialCategory, initialProvider) {
+        mutableStateOf(
+            editingPosition?.provider
+                ?: initialProvider?.takeIf { it.category == (editingPosition?.category ?: initialCategory) }
+                ?: GoldPlatformProvider.defaultFor(editingPosition?.category ?: initialCategory)
+        )
+    }
+    val selectedPlatformQuote = remember(selectedProvider, feed) {
+        feed.quoteForPlatform(selectedProvider)
     }
 
     var labelInput by remember(editingPosition, selectedCategory) {
         mutableStateOf(
-            editingPosition?.entity?.label ?: when (selectedCategory) {
-                GoldProductCategory.DIGITAL_PLUANG -> if (isId) "Emas Digital Pluang" else "Pluang Digital Gold"
-                GoldProductCategory.ANTAM_FISIK -> if (isId) "Emas Fisik Antam" else "Antam Physical Gold"
-            }
+            editingPosition?.entity?.label
+                ?: if (isId) selectedProvider.displayNameId else selectedProvider.displayNameEn
         )
     }
     var gramsInput by remember(editingPosition) {
@@ -1875,7 +1401,7 @@ fun GoldHoldingFormDialog(
     var avgBuyInput by remember(editingPosition, selectedCategory) {
         mutableStateOf(
             editingPosition?.avgBuyPricePerGramIdr?.let { kotlin.math.round(it).toLong().toString() }
-                ?: defaultPriceForCategory
+                ?: kotlin.math.round(selectedPlatformQuote.buyPricePerGramIdr).toLong().toString()
         )
     }
     var notesInput by remember(editingPosition) {
@@ -1886,12 +1412,13 @@ fun GoldHoldingFormDialog(
     val parsedGrams = PortfolioHoldingMathEngine.parseLocaleNumber(gramsInput)
     val parsedAvgBuy = PortfolioHoldingMathEngine.parseLocaleNumber(avgBuyInput)
 
-    val livePreviewPosition = remember(selectedCategory, parsedGrams, parsedAvgBuy, feed) {
+    val livePreviewPosition = remember(selectedCategory, selectedProvider, parsedGrams, parsedAvgBuy, feed) {
         if (parsedGrams != null && parsedGrams > 0.0 && parsedAvgBuy != null && parsedAvgBuy > 0.0) {
             GoldPortfolioEngine.evaluatePosition(
                 entity = GoldHoldingEntity(
                     id = editingPosition?.entity?.id ?: 0L,
                     productType = selectedCategory.storageKey,
+                    providerId = selectedProvider.providerKey,
                     label = labelInput,
                     grams = parsedGrams,
                     avgBuyPricePerGramIdr = parsedAvgBuy
@@ -1936,16 +1463,16 @@ fun GoldHoldingFormDialog(
                                 .background(pillBg)
                                 .clickable {
                                     selectedCategory = cat
+                                    val nextProvider = if (editingPosition != null && editingPosition.provider.category == cat) {
+                                        editingPosition.provider
+                                    } else {
+                                        GoldPlatformProvider.defaultFor(cat)
+                                    }
+                                    selectedProvider = nextProvider
                                     if (editingPosition == null) {
-                                        labelInput = when (cat) {
-                                            GoldProductCategory.DIGITAL_PLUANG -> if (isId) "Emas Digital Pluang" else "Pluang Digital Gold"
-                                            GoldProductCategory.ANTAM_FISIK -> if (isId) "Emas Fisik Antam" else "Antam Physical Gold"
-                                        }
-                                        val ref = when (cat) {
-                                            GoldProductCategory.DIGITAL_PLUANG -> feed.digitalSpotPerGramIdr
-                                            GoldProductCategory.ANTAM_FISIK -> feed.antamRetailPerGramIdr
-                                        }
-                                        avgBuyInput = kotlin.math.round(ref).toLong().toString()
+                                        labelInput = if (isId) nextProvider.displayNameId else nextProvider.displayNameEn
+                                        val nextQuote = feed.quoteForPlatform(nextProvider)
+                                        avgBuyInput = kotlin.math.round(nextQuote.buyPricePerGramIdr).toLong().toString()
                                     }
                                 }
                                 .padding(horizontal = 10.dp, vertical = 8.dp)
@@ -1963,6 +1490,80 @@ fun GoldHoldingFormDialog(
                             )
                         }
                     }
+                }
+
+                // Multi-Platform App / Issuer Selector
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (isId) "Aplikasi / Penerbit Emas" else "Gold App / Issuer",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.textSecondary
+                        )
+                    )
+                    val providers = remember(selectedCategory) {
+                        GoldPlatformProvider.providersFor(selectedCategory)
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        providers.forEach { provider ->
+                            val isSelected = selectedProvider == provider
+                            val chipBg = if (isSelected) {
+                                if (selectedCategory == GoldProductCategory.DIGITAL_PLUANG) Color(0xFF0284C7) else Color(0xFFB45309)
+                            } else {
+                                tpColors.subtleSurface
+                            }
+                            val chipInk = if (isSelected) Color.White else tpColors.textPrimary
+                            Surface(
+                                shape = CircleShape,
+                                color = chipBg,
+                                border = if (isSelected) null else BorderStroke(0.75.dp, tpColors.cardBorder),
+                                modifier = Modifier
+                                    .heightIn(min = 38.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        val prevDefaultNameId = selectedProvider.displayNameId
+                                        val prevDefaultNameEn = selectedProvider.displayNameEn
+                                        selectedProvider = provider
+                                        if (editingPosition == null && (labelInput.isBlank() || labelInput == prevDefaultNameId || labelInput == prevDefaultNameEn)) {
+                                            labelInput = if (isId) provider.displayNameId else provider.displayNameEn
+                                        }
+                                        if (editingPosition == null) {
+                                            val q = feed.quoteForPlatform(provider)
+                                            avgBuyInput = kotlin.math.round(q.buyPricePerGramIdr).toLong().toString()
+                                        }
+                                    }
+                                    .testTag("gold_dialog_provider_${provider.providerKey}")
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = provider.shortBadge,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = chipInk
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        text = if (isId) {
+                            "${selectedProvider.displayNameId}: Beli ${formatIdrExact(selectedPlatformQuote.buyPricePerGramIdr)}/gr • Buyback ${formatIdrExact(selectedPlatformQuote.buybackPricePerGramIdr)}/gr (-${String.format(Locale.US, "%.1f", selectedPlatformQuote.spreadPct)}%)"
+                        } else {
+                            "${selectedProvider.displayNameEn}: Buy ${formatIdrExact(selectedPlatformQuote.buyPricePerGramIdr)}/g • Buyback ${formatIdrExact(selectedPlatformQuote.buybackPricePerGramIdr)}/g (-${String.format(Locale.US, "%.1f", selectedPlatformQuote.spreadPct)}%)"
+                        },
+                        style = TabularMonoTextStyle.copy(
+                            fontSize = 10.sp,
+                            color = tpColors.textSecondary
+                        )
+                    )
                 }
 
                 OutlinedTextField(
@@ -2007,10 +1608,7 @@ fun GoldHoldingFormDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    val currentRef = when (selectedCategory) {
-                        GoldProductCategory.DIGITAL_PLUANG -> feed.digitalSpotPerGramIdr
-                        GoldProductCategory.ANTAM_FISIK -> feed.antamRetailPerGramIdr
-                    }
+                    val currentRef = selectedPlatformQuote.buyPricePerGramIdr
                     TextButton(
                         onClick = {
                             avgBuyInput = kotlin.math.round(currentRef).toLong().toString()
@@ -2019,9 +1617,9 @@ fun GoldHoldingFormDialog(
                     ) {
                         Text(
                             text = if (isId) {
-                                "Gunakan Harga Saat Ini (${formatIdrExact(currentRef)}/gr)"
+                                "Gunakan Harga ${selectedProvider.shortBadge} (${formatIdrExact(currentRef)}/gr)"
                             } else {
-                                "Use Current Rate (${formatIdrExact(currentRef)}/gr)"
+                                "Use ${selectedProvider.shortBadge} Rate (${formatIdrExact(currentRef)}/gr)"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
                         )
@@ -2054,7 +1652,7 @@ fun GoldHoldingFormDialog(
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = if (isId) "Nilai Saat Ini: ${formatIdrExact(livePreviewPosition.currentPortfolioValueIdr)}" else "Current Value: ${formatIdrExact(livePreviewPosition.currentPortfolioValueIdr)}",
+                                text = if (isId) "Nilai Saat Ini (${selectedProvider.shortBadge}): ${formatIdrExact(livePreviewPosition.currentPortfolioValueIdr)}" else "Current Value (${selectedProvider.shortBadge}): ${formatIdrExact(livePreviewPosition.currentPortfolioValueIdr)}",
                                 style = TabularMonoTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = tpColors.textPrimary)
                             )
                             Text(
@@ -2101,7 +1699,8 @@ fun GoldHoldingFormDialog(
                         labelInput,
                         g,
                         avg,
-                        notesInput
+                        notesInput,
+                        selectedProvider.providerKey
                     )
                 },
                 modifier = Modifier.testTag("gold_dialog_save_button")

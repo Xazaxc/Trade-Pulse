@@ -704,7 +704,7 @@ private fun SynthesizedFeatureModuleTile(
                                         "Antam Buyback: ${PriceFormatter.formatIdr(antamBuyback, compact = false)} • ${String.format(Locale.US, "%.2f", totalGrams)} g"
                                     }
                                 } else {
-                                    if (isId) "Pantau spread 2% Pluang & buyback resmi Logam Mulia" else "Track 2% digital spread & official Antam buyback"
+                                    if (isId) "Pantau harga aplikasi Emas Digital & buyback resmi Logam Mulia" else "Track digital gold app prices & official Antam buyback"
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.5.sp,

@@ -89,7 +89,8 @@ class CloudPortfolioSyncTest {
             id = 1L,
             externalId = "gold_antam_1",
             productType = "ANTAM_FISIK",
-            label = "Antam 5g",
+            providerId = "GALERI_24",
+            label = "Galeri 24 5g",
             grams = 5.0,
             avgBuyPricePerGramIdr = 2_150_000.0,
             notes = "   "
@@ -99,18 +100,20 @@ class CloudPortfolioSyncTest {
         assertEquals("uid_123", goldCreatePayload["userId"])
         assertEquals("gold_antam_1", goldCreatePayload["externalId"])
         assertEquals("ANTAM_FISIK", goldCreatePayload["productType"])
+        assertEquals("GALERI_24", goldCreatePayload["providerId"])
         assertEquals(
-            setOf("userId", "externalId", "productType", "label", "grams", "avgBuyPricePerGramIdr", "createdAt", "updatedAt"),
+            setOf("userId", "externalId", "productType", "providerId", "label", "grams", "avgBuyPricePerGramIdr", "createdAt", "updatedAt"),
             goldCreatePayload.keys
         )
 
         val goldUpdatePayload = com.example.data.CloudBackupRepository.buildUpdateGoldHoldingPayload(
-            holding = goldHolding.copy(notes = "Brankas LM"),
+            holding = goldHolding.copy(notes = "Brankas LM", providerId = "ANTAM_LM"),
             deleteNotesIfBlank = true
         )
         assertEquals("Brankas LM", goldUpdatePayload["notes"])
+        assertEquals("ANTAM_LM", goldUpdatePayload["providerId"])
         assertEquals(
-            setOf("label", "grams", "avgBuyPricePerGramIdr", "notes", "updatedAt"),
+            setOf("providerId", "label", "grams", "avgBuyPricePerGramIdr", "notes", "updatedAt"),
             goldUpdatePayload.keys
         )
         val goldClearNotesPayload = com.example.data.CloudBackupRepository.buildUpdateGoldHoldingPayload(

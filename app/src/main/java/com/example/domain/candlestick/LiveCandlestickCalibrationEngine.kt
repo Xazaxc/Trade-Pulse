@@ -212,7 +212,7 @@ object LiveCandlestickCalibrationEngine {
         var verifiedFeedbackPayload: Triple<DoubleArray, Double, Double>? = null
         var elevatedSurpriseScore = 0.0
         val (snapChecks, snapEwmaBrier, snapEwmaResidual) = synchronized(tracker) {
-            if (recordOnlineTelemetry && tracker.lastAnchorClose > 0.0 && tracker.lastPredictedStep1Close > 0.0) {
+            if (recordOnlineTelemetry && isMarketLive && tracker.lastAnchorClose > 0.0 && tracker.lastPredictedStep1Close > 0.0) {
                 val deltaFromAnchor = liveBar.close - tracker.lastAnchorClose
                 val minCheckMove = max(safeAtr * 0.06, tracker.lastAnchorClose * 0.0005)
                 if (abs(deltaFromAnchor) >= minCheckMove) {
@@ -466,7 +466,7 @@ object LiveCandlestickCalibrationEngine {
         }
 
         // Save latest prediction anchor + causal feature vector into online tracker for subsequent live verification
-        if (recordOnlineTelemetry && calibratedGhosts.isNotEmpty()) {
+        if (recordOnlineTelemetry && isMarketLive && calibratedGhosts.isNotEmpty()) {
             synchronized(tracker) {
                 tracker.lastAnchorClose = liveBar.close
                 tracker.lastPredictedStep1Close = calibratedGhosts.first().close

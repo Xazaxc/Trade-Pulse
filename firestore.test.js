@@ -622,7 +622,8 @@ function validGoldHoldingPayload(uid, externalId = "gold_DIGITAL_PLUANG_abc123",
     userId: uid,
     externalId,
     productType: "DIGITAL_PLUANG",
-    label: "Tabungan Emas Pluang",
+    providerId: "PEGADAIAN_DIGITAL",
+    label: "Tabungan Emas Digital",
     grams: 10.5,
     avgBuyPricePerGramIdr: 1625000,
     notes: "DCA bulanan",
@@ -654,10 +655,11 @@ test("Gold holdings: owner CRUD & backup goldHoldingsCount succeed; unauthentica
     aliceDb.collection("users").doc(ALICE_UID).collection("goldHoldings").get()
   );
 
-  // Valid partial update
+  // Valid partial update including providerId
   await assertSucceeds(
     goldRef.update({
-      label: "Emas Pluang DCA",
+      providerId: "TREASURY",
+      label: "Emas Treasury DCA",
       grams: 12.25,
       avgBuyPricePerGramIdr: 1680000,
       notes: "Tambah 1.75 gr",
@@ -696,11 +698,17 @@ test("Gold holdings: owner CRUD & backup goldHoldingsCount succeed; unauthentica
     bobDb.collection("users").doc(ALICE_UID).collection("goldHoldings").doc("gold_DIGITAL_PLUANG_abc123").delete()
   );
 
-  // Invalid productType, grams <= 0, below min IDR/gr, shadow field rejected
+  // Invalid productType, oversize providerId, grams <= 0, below min IDR/gr, shadow field rejected
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).collection("goldHoldings").doc("bad_type").set({
       ...validGoldHoldingPayload(ALICE_UID, "bad_type", created),
       productType: "SILVER_BAR",
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("goldHoldings").doc("bad_provider").set({
+      ...validGoldHoldingPayload(ALICE_UID, "bad_provider", created),
+      providerId: "X".repeat(60),
     })
   );
   await assertFails(

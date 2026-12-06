@@ -339,7 +339,7 @@ interface UserHoldingDao {
 }
 
 /**
- * DAO interface for persistent Room [GoldHoldingEntity] records (Digital Pluang & Antam Physical gold).
+ * DAO interface for persistent Room [GoldHoldingEntity] records (Multi-Platform Digital & Physical Gold).
  */
 @Dao
 interface GoldHoldingDao {

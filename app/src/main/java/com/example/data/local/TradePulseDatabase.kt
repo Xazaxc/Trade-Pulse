@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         UserHoldingEntity::class,
         GoldHoldingEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class TradePulseDatabase : RoomDatabase() {
@@ -145,6 +145,12 @@ abstract class TradePulseDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `gold_holdings` ADD COLUMN `providerId` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: TradePulseDatabase? = null
 
@@ -155,7 +161,7 @@ abstract class TradePulseDatabase : RoomDatabase() {
                     TradePulseDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

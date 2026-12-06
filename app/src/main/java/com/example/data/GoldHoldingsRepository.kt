@@ -5,6 +5,7 @@ import com.example.data.local.GoldHoldingDao
 import com.example.data.local.GoldHoldingEntity
 import com.example.data.local.TradePulseDatabase
 import com.example.domain.AntamGoldPriceQuote
+import com.example.domain.GoldPlatformProvider
 import com.example.domain.GoldPortfolioEngine
 import com.example.domain.GoldPortfolioSummary
 import com.example.domain.GoldProductCategory
@@ -19,8 +20,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 /**
- * Offline-first Room + SharedPreferences repository for Pluang Gold Asset Tracking & Analysis
- * (Emas Digital Pluang via XAU/USD × USD/IDR & Emas Fisik Antam via Logam Mulia retail/buyback).
+ * Offline-first Room + SharedPreferences repository for Multi-Platform Digital Gold
+ * (Pegadaian Digital, Treasury, Tokopedia, Lakuemas, IndoGold, Spot XAU/IDR) &
+ * Physical Gold (Antam Logam Mulia, Galeri 24, UBS).
  */
 class GoldHoldingsRepository(
     context: Context,
@@ -63,16 +65,13 @@ class GoldHoldingsRepository(
         label: String,
         grams: Double,
         avgBuyPricePerGramIdr: Double,
-        notes: String? = null
+        notes: String? = null,
+        providerId: String = ""
     ): Long = withContext(Dispatchers.IO) {
         val safeGrams = grams.coerceAtLeast(0.0001)
         val safeAvg = avgBuyPricePerGramIdr.coerceAtLeast(1.0)
-        val cleanLabel = label.trim().ifBlank {
-            when (category) {
-                GoldProductCategory.DIGITAL_PLUANG -> "Emas Digital Pluang"
-                GoldProductCategory.ANTAM_FISIK -> "Emas Fisik Antam"
-            }
-        }
+        val resolvedProvider = GoldPlatformProvider.fromKey(providerId, category)
+        val cleanLabel = label.trim().ifBlank { resolvedProvider.displayNameId }
         val safeId = id.coerceAtLeast(0L)
         val existing = if (safeId > 0L) goldDao.getGoldHoldingById(safeId) else null
         val externalId = existing?.externalId?.takeIf { it.isNotBlank() }
@@ -81,6 +80,7 @@ class GoldHoldingsRepository(
             id = safeId,
             externalId = externalId,
             productType = category.storageKey,
+            providerId = resolvedProvider.providerKey,
             label = cleanLabel,
             grams = safeGrams,
             avgBuyPricePerGramIdr = safeAvg,

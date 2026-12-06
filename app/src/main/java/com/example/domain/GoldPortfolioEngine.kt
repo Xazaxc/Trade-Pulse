@@ -8,10 +8,9 @@ import java.math.RoundingMode
 import kotlin.math.abs
 
 /**
- * Pluang Gold product categories supported in the Portfolio Gold Tracking & Analysis module:
- * 1. [DIGITAL_PLUANG]: Pluang Digital Gold referencing global spot XAU/IDR per gram
- *    via real-time XAU/USD × USD/IDR conversion, with a 2.0% sell spread simulation for buyback.
- * 2. [ANTAM_FISIK]: Logam Mulia Antam Physical Gold referencing official Antam retail & buyback prices per gram.
+ * Gold product categories supported in the Portfolio Gold Tracking & Analysis module:
+ * 1. [DIGITAL_PLUANG]: Digital Gold across Indonesian apps (Pegadaian Digital, Treasury, Tokopedia Emas, Lakuemas, IndoGold, or Spot XAU/IDR).
+ * 2. [ANTAM_FISIK]: Physical Gold bars (Antam Logam Mulia, Galeri 24 Pegadaian, UBS Gold).
  */
 enum class GoldProductCategory(
     val storageKey: String,
@@ -22,17 +21,17 @@ enum class GoldProductCategory(
 ) {
     DIGITAL_PLUANG(
         storageKey = "DIGITAL_PLUANG",
-        titleId = "Emas Digital Pluang (Spot XAU/IDR)",
-        titleEn = "Pluang Digital Gold (Spot XAU/IDR)",
+        titleId = "Emas Digital (Multi-Aplikasi)",
+        titleEn = "Digital Gold (Multi-Platform)",
         shortBadgeId = "Emas Digital",
         shortBadgeEn = "Digital Gold"
     ),
     ANTAM_FISIK(
         storageKey = "ANTAM_FISIK",
-        titleId = "Emas Fisik Antam (Logam Mulia)",
-        titleEn = "Antam Physical Gold (Logam Mulia)",
-        shortBadgeId = "Fisik Antam",
-        shortBadgeEn = "Antam Physical"
+        titleId = "Emas Fisik (Antam / Galeri 24 / UBS)",
+        titleEn = "Physical Gold (Antam / Galeri 24 / UBS)",
+        shortBadgeId = "Fisik / Antam",
+        shortBadgeEn = "Physical Gold"
     );
 
     companion object {
@@ -44,7 +43,135 @@ enum class GoldProductCategory(
 }
 
 /**
- * Official or spot-calibrated Logam Mulia Antam 1-gram retail & buyback price quote in IDR.
+ * Indonesian Digital Gold apps and Physical bullion issuers with platform-calibrated
+ * retail/buy markup and buyback spread characteristics.
+ */
+enum class GoldPlatformProvider(
+    val providerKey: String,
+    val category: GoldProductCategory,
+    val displayNameId: String,
+    val displayNameEn: String,
+    val shortBadge: String,
+    val buyOverSpotPct: Double,
+    val buybackSpreadPct: Double
+) {
+    PEGADAIAN_DIGITAL(
+        providerKey = "PEGADAIAN_DIGITAL",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "Pegadaian Digital",
+        displayNameEn = "Pegadaian Digital",
+        shortBadge = "Pegadaian",
+        buyOverSpotPct = 3.0,
+        buybackSpreadPct = 3.0
+    ),
+    TREASURY(
+        providerKey = "TREASURY",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "Treasury",
+        displayNameEn = "Treasury",
+        shortBadge = "Treasury",
+        buyOverSpotPct = 1.5,
+        buybackSpreadPct = 2.0
+    ),
+    TOKOPEDIA_EMAS(
+        providerKey = "TOKOPEDIA_EMAS",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "Tokopedia Emas",
+        displayNameEn = "Tokopedia Emas",
+        shortBadge = "Tokopedia",
+        buyOverSpotPct = 2.0,
+        buybackSpreadPct = 2.8
+    ),
+    LAKUEMAS(
+        providerKey = "LAKUEMAS",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "Lakuemas",
+        displayNameEn = "Lakuemas",
+        shortBadge = "Lakuemas",
+        buyOverSpotPct = 1.8,
+        buybackSpreadPct = 2.5
+    ),
+    INDOGOLD(
+        providerKey = "INDOGOLD",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "IndoGold",
+        displayNameEn = "IndoGold",
+        shortBadge = "IndoGold",
+        buyOverSpotPct = 1.9,
+        buybackSpreadPct = 2.5
+    ),
+    DIGITAL_SPOT_GENERAL(
+        providerKey = "DIGITAL_SPOT",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "Emas Digital (Spot Umum)",
+        displayNameEn = "Digital Gold (Spot Rate)",
+        shortBadge = "Emas Digital",
+        buyOverSpotPct = 0.0,
+        buybackSpreadPct = 2.0
+    ),
+    ANTAM_LOGAM_MULIA(
+        providerKey = "ANTAM_LM",
+        category = GoldProductCategory.ANTAM_FISIK,
+        displayNameId = "Antam (Logam Mulia)",
+        displayNameEn = "Antam (Logam Mulia)",
+        shortBadge = "Antam LM",
+        buyOverSpotPct = 8.2,
+        buybackSpreadPct = 6.8
+    ),
+    GALERI_24(
+        providerKey = "GALERI_24",
+        category = GoldProductCategory.ANTAM_FISIK,
+        displayNameId = "Galeri 24 (Pegadaian)",
+        displayNameEn = "Galeri 24 (Pegadaian)",
+        shortBadge = "Galeri 24",
+        buyOverSpotPct = 5.0,
+        buybackSpreadPct = 6.0
+    ),
+    UBS_GOLD(
+        providerKey = "UBS_GOLD",
+        category = GoldProductCategory.ANTAM_FISIK,
+        displayNameId = "UBS Gold",
+        displayNameEn = "UBS Gold",
+        shortBadge = "UBS Gold",
+        buyOverSpotPct = 5.5,
+        buybackSpreadPct = 6.2
+    );
+
+    companion object {
+        fun defaultFor(category: GoldProductCategory): GoldPlatformProvider = when (category) {
+            GoldProductCategory.DIGITAL_PLUANG -> DIGITAL_SPOT_GENERAL
+            GoldProductCategory.ANTAM_FISIK -> ANTAM_LOGAM_MULIA
+        }
+
+        fun providersFor(category: GoldProductCategory): List<GoldPlatformProvider> {
+            return entries.filter { it.category == category }
+        }
+
+        fun fromKey(key: String?, fallbackCategory: GoldProductCategory): GoldPlatformProvider {
+            val clean = key?.trim().orEmpty()
+            if (clean.isBlank()) return defaultFor(fallbackCategory)
+            return entries.firstOrNull {
+                it.providerKey.equals(clean, ignoreCase = true) ||
+                    it.name.equals(clean, ignoreCase = true)
+            } ?: defaultFor(fallbackCategory)
+        }
+    }
+}
+
+/**
+ * Platform-specific 1-gram buy/retail & buyback quote in IDR.
+ */
+data class GoldPlatformQuote(
+    val provider: GoldPlatformProvider,
+    val buyPricePerGramIdr: Double,
+    val buybackPricePerGramIdr: Double,
+    val spreadPct: Double,
+    val isDirectLiveFeed: Boolean = false
+)
+
+/**
+ * Official or spot-calibrated Logam Mulia Antam 1-gram retail & buyback price quote in IDR,
+ * optionally enriched with live Pegadaian Digital, Galeri 24, and UBS quotes.
  */
 data class AntamGoldPriceQuote(
     val retailPricePerGramIdr: Double,
@@ -53,12 +180,18 @@ data class AntamGoldPriceQuote(
     val isOfficialLiveFeed: Boolean = false,
     val isManualOverride: Boolean = false,
     val fetchedAtMillis: Long = System.currentTimeMillis(),
-    val dailyChangeIdr: Double = 0.0
+    val dailyChangeIdr: Double = 0.0,
+    val pegadaianBuyPerGramIdr: Double? = null,
+    val pegadaianBuybackPerGramIdr: Double? = null,
+    val galeri24RetailPerGramIdr: Double? = null,
+    val galeri24BuybackPerGramIdr: Double? = null,
+    val ubsRetailPerGramIdr: Double? = null,
+    val ubsBuybackPerGramIdr: Double? = null
 )
 
 /**
- * Real-time dual-product Gold pricing feed combining global XAU/USD × USD/IDR spot conversion
- * with Logam Mulia Antam retail & buyback rates.
+ * Real-time multi-platform Gold pricing feed combining global XAU/USD × USD/IDR spot conversion
+ * with Logam Mulia Antam and Indonesian platform/issuer pricing models.
  */
 data class GoldPricingFeed(
     val xauUsdSpotPerOz: Double,
@@ -74,15 +207,27 @@ data class GoldPricingFeed(
     val isAntamOfficialLive: Boolean,
     val isAntamManualOverride: Boolean,
     val isSpotLiveFeed: Boolean,
-    val lastUpdatedMillis: Long
-)
+    val lastUpdatedMillis: Long,
+    val platformQuotes: List<GoldPlatformQuote> = emptyList()
+) {
+    fun quoteForPlatform(provider: GoldPlatformProvider): GoldPlatformQuote {
+        platformQuotes.firstOrNull { it.provider == provider }?.let { return it }
+        return GoldPortfolioEngine.computePlatformQuote(
+            provider = provider,
+            digitalSpotPerGramIdr = digitalSpotPerGramIdr,
+            antamRetailPerGramIdr = antamRetailPerGramIdr,
+            antamBuybackPerGramIdr = antamBuybackPerGramIdr
+        )
+    }
+}
 
 /**
- * Precision-calculated valuation for a single user Gold holding (Digital Pluang or Antam Physical).
+ * Precision-calculated valuation for a single user Gold holding (Digital or Physical).
  */
 data class ValuedGoldPosition(
     val entity: GoldHoldingEntity,
     val category: GoldProductCategory,
+    val provider: GoldPlatformProvider,
     val grams: Double,
     val avgBuyPricePerGramIdr: Double,
     val totalCostBasisIdr: Double,
@@ -119,7 +264,7 @@ data class GoldAnalysisMetrics(
 )
 
 /**
- * Complete reactive summary of the user's Pluang Digital & Antam Physical Gold portfolio.
+ * Complete reactive summary of the user's Digital & Physical Gold portfolio.
  */
 data class GoldPortfolioSummary(
     val pricingFeed: GoldPricingFeed,
@@ -142,17 +287,15 @@ data class GoldPortfolioSummary(
 )
 
 /**
- * High-precision [BigDecimal] financial engine for Pluang Digital Gold & Antam Physical Gold.
+ * High-precision [BigDecimal] financial engine for Multi-Platform Digital Gold & Physical Gold.
  *
  * Core formulas:
  * - 1 Troy Ounce = `31.1034768` grams
- * - Digital Pluang Spot (`Rp/gr`) = `(XAU/USD × USD/IDR) / 31.1034768`
- * - Digital Pluang Estimated Buyback (`Rp/gr`, 2% sell spread) = `DigitalSpot × (1 - 0.02) = DigitalSpot × 0.98`
- * - Antam Physical (`Rp/gr`): Official Logam Mulia retail price (`Harga Dasar Ritel`) & official buyback price (`Harga Buyback`).
+ * - Base Global Spot (`Rp/gr`) = `(XAU/USD × USD/IDR) / 31.1034768`
+ * - Platform Digital Quote: App-specific retail markup & buyback spread (Pegadaian Digital, Treasury, Tokopedia Emas, Lakuemas, IndoGold, or Spot 2% spread).
+ * - Physical Gold (`Rp/gr`): Official Logam Mulia Antam, Galeri 24 (Pegadaian), or UBS retail & buyback rates.
  * - Current Portfolio Value (`Rp`) = `grams × currentReferencePricePerGramIdr`
  * - Estimated Buyback Value (`Rp`) = `grams × estimatedBuybackPricePerGramIdr`
- * - Unrealized Market P/L (`Rp` & `%`) = `currentPortfolioValueIdr - totalCostBasisIdr`
- * - Unrealized Buyback / Liquidation P/L (`Rp` & `%`) = `estimatedBuybackValueIdr - totalCostBasisIdr`
  */
 object GoldPortfolioEngine {
 
@@ -194,8 +337,8 @@ object GoldPortfolioEngine {
     }
 
     /**
-     * Applies the 2.0% sell spread simulation for Pluang Digital Gold to compute
-     * the estimated buyback price per gram (`spotPerGramIdr * 0.98`).
+     * Applies sell spread simulation for Digital Gold to compute
+     * the estimated buyback price per gram (`spotPerGramIdr * (1 - spread)`).
      */
     fun computeDigitalBuybackPerGramIdr(
         digitalSpotPerGramIdr: Double,
@@ -212,6 +355,97 @@ object GoldPortfolioEngine {
             .multiply(factor, MC)
             .setScale(4, RoundingMode.HALF_UP)
             .toDouble()
+    }
+
+    /**
+     * Computes live 1-gram buy & buyback price quote calibrated for any Indonesian Gold app/issuer.
+     */
+    fun computePlatformQuote(
+        provider: GoldPlatformProvider,
+        digitalSpotPerGramIdr: Double,
+        antamRetailPerGramIdr: Double,
+        antamBuybackPerGramIdr: Double,
+        antamQuote: AntamGoldPriceQuote? = null
+    ): GoldPlatformQuote {
+        val safeSpot = digitalSpotPerGramIdr.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+        return when (provider) {
+            GoldPlatformProvider.DIGITAL_SPOT_GENERAL -> {
+                val buyback = computeDigitalBuybackPerGramIdr(safeSpot, DIGITAL_SELL_SPREAD_FRACTION)
+                GoldPlatformQuote(
+                    provider = provider,
+                    buyPricePerGramIdr = safeSpot,
+                    buybackPricePerGramIdr = buyback,
+                    spreadPct = DIGITAL_SELL_SPREAD_PCT,
+                    isDirectLiveFeed = false
+                )
+            }
+            GoldPlatformProvider.PEGADAIAN_DIGITAL -> {
+                val liveBuy = antamQuote?.pegadaianBuyPerGramIdr?.takeIf { it > 200_000.0 }
+                val liveSell = antamQuote?.pegadaianBuybackPerGramIdr?.takeIf { it > 150_000.0 }
+                if (liveBuy != null && liveSell != null && liveSell <= liveBuy) {
+                    val spread = (((liveBuy - liveSell) / liveBuy) * 100.0).coerceIn(0.5, 15.0)
+                    GoldPlatformQuote(provider, liveBuy, liveSell, kotlin.math.round(spread * 100.0) / 100.0, true)
+                } else {
+                    val buy = kotlin.math.round((safeSpot * (1.0 + provider.buyOverSpotPct / 100.0)) / 100.0) * 100.0
+                    val buyback = kotlin.math.round((buy * (1.0 - provider.buybackSpreadPct / 100.0)) / 100.0) * 100.0
+                    GoldPlatformQuote(provider, buy, buyback.coerceAtMost(buy), provider.buybackSpreadPct, false)
+                }
+            }
+            GoldPlatformProvider.TREASURY,
+            GoldPlatformProvider.TOKOPEDIA_EMAS,
+            GoldPlatformProvider.LAKUEMAS,
+            GoldPlatformProvider.INDOGOLD -> {
+                val buy = kotlin.math.round((safeSpot * (1.0 + provider.buyOverSpotPct / 100.0)) / 100.0) * 100.0
+                val buyback = kotlin.math.round((buy * (1.0 - provider.buybackSpreadPct / 100.0)) / 100.0) * 100.0
+                GoldPlatformQuote(
+                    provider = provider,
+                    buyPricePerGramIdr = buy,
+                    buybackPricePerGramIdr = buyback.coerceAtMost(buy),
+                    spreadPct = provider.buybackSpreadPct,
+                    isDirectLiveFeed = false
+                )
+            }
+            GoldPlatformProvider.ANTAM_LOGAM_MULIA -> {
+                val retail = antamRetailPerGramIdr.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
+                val buyback = antamBuybackPerGramIdr.takeIf { it.isFinite() && it > 0.0 }?.coerceAtMost(retail) ?: 0.0
+                val spread = if (retail > 0.0) {
+                    kotlin.math.round((((retail - buyback) / retail) * 100.0).coerceAtLeast(0.0) * 100.0) / 100.0
+                } else provider.buybackSpreadPct
+                GoldPlatformQuote(
+                    provider = provider,
+                    buyPricePerGramIdr = retail,
+                    buybackPricePerGramIdr = buyback,
+                    spreadPct = spread,
+                    isDirectLiveFeed = antamQuote?.isOfficialLiveFeed == true
+                )
+            }
+            GoldPlatformProvider.GALERI_24 -> {
+                val liveRetail = antamQuote?.galeri24RetailPerGramIdr?.takeIf { it > 200_000.0 }
+                val liveBuyback = antamQuote?.galeri24BuybackPerGramIdr?.takeIf { it > 150_000.0 }
+                if (liveRetail != null && liveBuyback != null && liveBuyback <= liveRetail) {
+                    val spread = (((liveRetail - liveBuyback) / liveRetail) * 100.0).coerceIn(1.0, 20.0)
+                    GoldPlatformQuote(provider, liveRetail, liveBuyback, kotlin.math.round(spread * 100.0) / 100.0, true)
+                } else {
+                    val base = if (antamRetailPerGramIdr > 200_000.0) antamRetailPerGramIdr * 0.970 else safeSpot * 1.050
+                    val retail = (kotlin.math.round(base / 1000.0) * 1000.0).coerceAtLeast(100_000.0)
+                    val buyback = (kotlin.math.round((retail * 0.940) / 1000.0) * 1000.0).coerceAtMost(retail)
+                    GoldPlatformQuote(provider, retail, buyback, 6.0, false)
+                }
+            }
+            GoldPlatformProvider.UBS_GOLD -> {
+                val liveRetail = antamQuote?.ubsRetailPerGramIdr?.takeIf { it > 200_000.0 }
+                val liveBuyback = antamQuote?.ubsBuybackPerGramIdr?.takeIf { it > 150_000.0 }
+                if (liveRetail != null && liveBuyback != null && liveBuyback <= liveRetail) {
+                    val spread = (((liveRetail - liveBuyback) / liveRetail) * 100.0).coerceIn(1.0, 20.0)
+                    GoldPlatformQuote(provider, liveRetail, liveBuyback, kotlin.math.round(spread * 100.0) / 100.0, true)
+                } else {
+                    val base = if (antamRetailPerGramIdr > 200_000.0) antamRetailPerGramIdr * 0.975 else safeSpot * 1.055
+                    val retail = (kotlin.math.round(base / 1000.0) * 1000.0).coerceAtLeast(100_000.0)
+                    val buyback = (kotlin.math.round((retail * 0.938) / 1000.0) * 1000.0).coerceAtMost(retail)
+                    GoldPlatformQuote(provider, retail, buyback, 6.2, false)
+                }
+            }
+        }
     }
 
     /**
@@ -246,7 +480,7 @@ object GoldPortfolioEngine {
 
     /**
      * Builds the unified [GoldPricingFeed] from live market snapshots, USD/IDR exchange rate,
-     * and the latest Antam quote (or optional manual user calibration).
+     * and the latest Antam + platform quotes.
      */
     fun buildPricingFeed(
         snapshots: Map<String, MarketAssetSnapshot>,
@@ -293,6 +527,16 @@ object GoldPortfolioEngine {
             0.0
         }
 
+        val platformQuotes = GoldPlatformProvider.entries.map { provider ->
+            computePlatformQuote(
+                provider = provider,
+                digitalSpotPerGramIdr = digitalSpotIdr,
+                antamRetailPerGramIdr = antamRetail,
+                antamBuybackPerGramIdr = antamBuyback,
+                antamQuote = resolvedAntam
+            )
+        }
+
         return GoldPricingFeed(
             xauUsdSpotPerOz = liveSpotUsd,
             usdToIdrRate = safeUsdIdr,
@@ -307,12 +551,14 @@ object GoldPortfolioEngine {
             isAntamOfficialLive = resolvedAntam.isOfficialLiveFeed,
             isAntamManualOverride = resolvedAntam.isManualOverride,
             isSpotLiveFeed = isSpotLive,
-            lastUpdatedMillis = maxOf(goldSnap?.lastUpdatedMillis ?: 0L, resolvedAntam.fetchedAtMillis)
+            lastUpdatedMillis = maxOf(goldSnap?.lastUpdatedMillis ?: 0L, resolvedAntam.fetchedAtMillis),
+            platformQuotes = platformQuotes
         )
     }
 
     /**
-     * Evaluates a single [GoldHoldingEntity] against [pricingFeed] with exact [BigDecimal] math.
+     * Evaluates a single [GoldHoldingEntity] against [pricingFeed] with exact [BigDecimal] math
+     * calibrated to its chosen [GoldPlatformProvider].
      */
     fun evaluatePosition(
         entity: GoldHoldingEntity,
@@ -320,6 +566,7 @@ object GoldPortfolioEngine {
         totalPortfolioValueIdr: Double = 0.0
     ): ValuedGoldPosition {
         val category = GoldProductCategory.fromStorageKey(entity.productType)
+        val provider = GoldPlatformProvider.fromKey(entity.providerId, category)
         val safeGrams = if (entity.grams.isFinite() && entity.grams > 0.0) entity.grams else 0.0
         val safeAvgBuy = if (entity.avgBuyPricePerGramIdr.isFinite() && entity.avgBuyPricePerGramIdr > 0.0) {
             entity.avgBuyPricePerGramIdr
@@ -327,18 +574,10 @@ object GoldPortfolioEngine {
             0.0
         }
 
-        val currentRefPerGram = when (category) {
-            GoldProductCategory.DIGITAL_PLUANG -> pricingFeed.digitalSpotPerGramIdr
-            GoldProductCategory.ANTAM_FISIK -> pricingFeed.antamRetailPerGramIdr
-        }
-        val buybackRefPerGram = when (category) {
-            GoldProductCategory.DIGITAL_PLUANG -> pricingFeed.digitalBuybackPerGramIdr
-            GoldProductCategory.ANTAM_FISIK -> pricingFeed.antamBuybackPerGramIdr
-        }
-        val effectiveSpreadPct = when (category) {
-            GoldProductCategory.DIGITAL_PLUANG -> pricingFeed.digitalSpreadPct
-            GoldProductCategory.ANTAM_FISIK -> pricingFeed.antamSpreadPct
-        }
+        val quote = pricingFeed.quoteForPlatform(provider)
+        val currentRefPerGram = quote.buyPricePerGramIdr
+        val buybackRefPerGram = quote.buybackPricePerGramIdr
+        val effectiveSpreadPct = quote.spreadPct
 
         val bdGrams = bd(safeGrams)
         val bdAvgBuy = bd(safeAvgBuy)
@@ -371,24 +610,19 @@ object GoldPortfolioEngine {
         }
 
         // Break-even reference price needed so that buyback value >= cost basis:
-        // For Digital (2% spread): spot * 0.98 = avgBuy -> spot = avgBuy / 0.98
-        // For Antam: retail price needed assuming current buyback-to-retail ratio
-        val breakEvenBuybackRef = when (category) {
-            GoldProductCategory.DIGITAL_PLUANG -> {
-                if (safeAvgBuy > 0.0) {
-                    bdAvgBuy.divide(BD_DIGITAL_BUYBACK_FACTOR, 2, RoundingMode.HALF_UP).toDouble()
-                } else 0.0
+        val breakEvenBuybackRef = if (provider == GoldPlatformProvider.DIGITAL_SPOT_GENERAL) {
+            if (safeAvgBuy > 0.0) {
+                bdAvgBuy.divide(BD_DIGITAL_BUYBACK_FACTOR, 2, RoundingMode.HALF_UP).toDouble()
+            } else 0.0
+        } else {
+            val ratio = if (currentRefPerGram > 0.0 && buybackRefPerGram > 0.0) {
+                (buybackRefPerGram / currentRefPerGram).coerceIn(0.70, 1.0)
+            } else {
+                (1.0 - provider.buybackSpreadPct / 100.0).coerceIn(0.70, 1.0)
             }
-            GoldProductCategory.ANTAM_FISIK -> {
-                val ratio = if (currentRefPerGram > 0.0 && buybackRefPerGram > 0.0) {
-                    (buybackRefPerGram / currentRefPerGram).coerceIn(0.70, 1.0)
-                } else {
-                    ANTAM_BUYBACK_RETAIL_MULTIPLIER
-                }
-                if (safeAvgBuy > 0.0 && ratio > 0.0) {
-                    bdAvgBuy.divide(bd(ratio), 2, RoundingMode.HALF_UP).toDouble()
-                } else 0.0
-            }
+            if (safeAvgBuy > 0.0 && ratio > 0.0) {
+                bdAvgBuy.divide(bd(ratio), 2, RoundingMode.HALF_UP).toDouble()
+            } else 0.0
         }
 
         val currentValDouble = bdCurrentVal.setScale(2, RoundingMode.HALF_UP).toDouble()
@@ -401,6 +635,7 @@ object GoldPortfolioEngine {
         return ValuedGoldPosition(
             entity = entity,
             category = category,
+            provider = provider,
             grams = safeGrams,
             avgBuyPricePerGramIdr = safeAvgBuy,
             totalCostBasisIdr = bdCostBasis.setScale(2, RoundingMode.HALF_UP).toDouble(),
@@ -571,27 +806,27 @@ object GoldPortfolioEngine {
 
         val recId = buildString {
             append(
-                "Spread Emas Digital Pluang (2,00%) lebih efisien ${String.format(java.util.Locale.US, "%.2f", spreadAdvantagePct)}% " +
+                "Spread rata-rata Emas Digital (sekitar 2,00%–2,50%, tergantung aplikasi) lebih efisien ~${String.format(java.util.Locale.US, "%.2f", spreadAdvantagePct)}% " +
                     "dibanding spread fisik Antam (${String.format(java.util.Locale.US, "%.2f", feed.antamSpreadPct)}%). "
             )
             when {
-                totalGrams <= 0.0 -> append("Tambahkan saldo gram Emas Digital atau Antam untuk memantau nilai portofolio, estimasi buyback bersih, dan titik impas otomatis.")
+                totalGrams <= 0.0 -> append("Tambahkan posisi via + Digital atau + Fisik dan pilih aplikasi/penerbit Anda (Pegadaian, Treasury, Tokopedia, Lakuemas, IndoGold, Antam, Galeri 24, UBS) untuk memantau buyback & titik impas otomatis.")
                 totalBuybackPnlPct >= 5.0 -> append("Posisi emas Anda sudah profit bersih di atas spread buyback. Pertimbangkan trailing profit atau lanjutkan DCA bertahap.")
                 totalBuybackPnlPct < 0.0 -> append("Nilai buyback bersih masih di bawah modal rata-rata karena faktor spread; tahan untuk horizon menengah-panjang atau akumulasi saat RSI XAU/USD koreksi.")
-                else -> append("Posisi emas berada di zona impas pasca-spread. Emas Digital cocok untuk swing/DCA taktis, sedangkan Antam Fisik optimal untuk lindung nilai jangka panjang.")
+                else -> append("Posisi emas berada di zona impas pasca-spread. Emas Digital cocok untuk swing/DCA taktis, sedangkan Emas Fisik (Antam/Galeri 24/UBS) optimal untuk lindung nilai jangka panjang.")
             }
         }
 
         val recEn = buildString {
             append(
-                "Pluang Digital Gold spread (2.00%) is ${String.format(java.util.Locale.US, "%.2f", spreadAdvantagePct)}% tighter " +
+                "Digital Gold spread (~2.00%–2.50%, depending on platform) is ~${String.format(java.util.Locale.US, "%.2f", spreadAdvantagePct)}% tighter " +
                     "than physical Antam spread (${String.format(java.util.Locale.US, "%.2f", feed.antamSpreadPct)}%). "
             )
             when {
-                totalGrams <= 0.0 -> append("Add your Digital or Antam gram balance to track live portfolio value, net buyback cashout, and break-even levels.")
+                totalGrams <= 0.0 -> append("Add holdings via + Digital or + Physical and choose your app/issuer (Pegadaian, Treasury, Tokopedia, Lakuemas, IndoGold, Antam, Galeri 24, UBS) to track net buyback & break-even levels.")
                 totalBuybackPnlPct >= 5.0 -> append("Your gold position is profitably above the buyback spread hurdle. Consider holding core allocation or scaling on dips.")
                 totalBuybackPnlPct < 0.0 -> append("Net buyback value is currently below average cost basis due to spread; holding medium-to-long term or DCA on XAU/USD pullbacks is optimal.")
-                else -> append("Your position is near post-spread break-even. Digital Gold suits tactical DCA/swing, while Antam Physical suits long-horizon wealth preservation.")
+                else -> append("Your position is near post-spread break-even. Digital Gold suits tactical DCA/swing, while Physical Gold (Antam/Galeri 24/UBS) suits long-horizon wealth preservation.")
             }
         }
 

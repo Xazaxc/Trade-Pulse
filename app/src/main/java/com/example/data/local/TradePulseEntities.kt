@@ -352,9 +352,9 @@ data class UserHoldingEntity(
 }
 
 /**
- * Dedicated Room entity storing user Gold holdings for Pluang product categories:
- * - DIGITAL_PLUANG (Global spot XAU/IDR per gram via XAU/USD * USD/IDR with 2% sell spread simulation)
- * - ANTAM_FISIK (Official Logam Mulia Antam retail & buyback price per gram)
+ * Dedicated Room entity storing user Gold holdings for Digital & Physical Gold categories:
+ * - DIGITAL_PLUANG (Digital Gold synced across apps such as Pegadaian Digital, Treasury, Tokopedia Emas, Lakuemas, IndoGold, or Spot XAU/IDR)
+ * - ANTAM_FISIK (Physical Gold bars synced across issuers such as Antam Logam Mulia, Galeri 24, and UBS)
  */
 @Entity(
     tableName = "gold_holdings",
@@ -367,6 +367,7 @@ data class GoldHoldingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val externalId: String = "gold_${java.util.UUID.randomUUID().toString().replace("-", "").take(16)}",
     val productType: String, // "DIGITAL_PLUANG" | "ANTAM_FISIK"
+    val providerId: String = "", // Platform/issuer ID (e.g., "PEGADAIAN_DIGITAL", "TREASURY", "ANTAM_LM", "GALERI_24", "UBS_GOLD")
     val label: String,
     val grams: Double,
     val avgBuyPricePerGramIdr: Double,

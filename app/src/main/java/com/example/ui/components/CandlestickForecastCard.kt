@@ -171,9 +171,16 @@ fun CandlestickForecastCard(
     var tradeDurationSec by remember(symbol) { mutableIntStateOf(3) }
     var settledExitPrice by remember(symbol) { mutableStateOf<Double?>(null) }
 
-    // Isolated 1-second tick buffer & ticker (runs ONLY when Per Detik mode is active -> zero global lag!)
+    val isMarketLive = sessionMode != LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
+
+    // Isolated 1-second tick buffer & ticker (runs ONLY when Per Detik mode AND market is open; ZERO fake oscillation)
     val tickBuffer = remember(symbol) { mutableStateListOf<MicroTickSample>() }
-    var secondPulseMillis by remember(symbol) { mutableLongStateOf(System.currentTimeMillis()) }
+    var secondPulseMillis by remember(symbol) {
+        mutableLongStateOf(
+            if (isMarketLive) System.currentTimeMillis()
+            else candles.lastOrNull()?.timestampMillis?.takeIf { it > 0L } ?: System.currentTimeMillis()
+        )
+    }
     var latestMicroLivePrice by remember(symbol) {
         mutableDoubleStateOf(
             livePrice?.takeIf { it.isFinite() && it > 0.0 }
@@ -187,11 +194,24 @@ fun CandlestickForecastCard(
         ?: 0.0
     val currentSpotPrice = latestMicroLivePrice.takeIf { it.isFinite() && it > 0.0 } ?: baseSpotPrice
 
-    LaunchedEffect(symbol, livePrice) {
+    LaunchedEffect(symbol, livePrice, isMarketLive) {
         val p = livePrice?.takeIf { it.isFinite() && it > 0.0 }
             ?: candles.lastOrNull()?.close?.takeIf { it.isFinite() && it > 0.0 }
             ?: return@LaunchedEffect
         latestMicroLivePrice = p
+        if (!isMarketLive) {
+            // Market closed: freeze active timers & keep only official static price without synthesizing ticks
+            activeTradeIsBuy = null
+            tradeStartEpochMs = 0L
+            tradeEndEpochMs = 0L
+            settledExitPrice = null
+            val officialTs = candles.lastOrNull()?.timestampMillis?.takeIf { it > 0L } ?: secondPulseMillis
+            secondPulseMillis = officialTs
+            if (tickBuffer.isEmpty()) {
+                tickBuffer.add(MicroTickSample(timestampMillis = officialTs, price = p))
+            }
+            return@LaunchedEffect
+        }
         val now = System.currentTimeMillis()
         val last = tickBuffer.lastOrNull()
         if (last == null || abs(last.price - p) > 1e-9 || (now - last.timestampMillis) >= 950L) {
@@ -202,7 +222,13 @@ fun CandlestickForecastCard(
         }
     }
 
-    LaunchedEffect(symbol, projectionMode, activeTradeIsBuy != null && settledExitPrice == null) {
+    LaunchedEffect(symbol, projectionMode, isMarketLive, activeTradeIsBuy != null && settledExitPrice == null) {
+        if (!isMarketLive) {
+            // Strictly freeze per-second loop whenever market is closed
+            val officialTs = candles.lastOrNull()?.timestampMillis?.takeIf { it > 0L }
+            if (officialTs != null) secondPulseMillis = officialTs
+            return@LaunchedEffect
+        }
         if (projectionMode == ProjectionHorizonMode.PER_SECOND_1S) {
             var lastSampleAppendMs = 0L
             while (true) {
@@ -212,37 +238,16 @@ fun CandlestickForecastCard(
                     ?: candles.lastOrNull()?.close?.takeIf { it.isFinite() && it > 0.0 }
                 if (anchorP != null) {
                     val last = tickBuffer.lastOrNull()
-                    if (last == null || (now - lastSampleAppendMs) >= 900L) {
+                    val priceChanged = last == null || abs(anchorP - last.price) > anchorP * 1e-9
+                    if (priceChanged || (now - lastSampleAppendMs) >= 1_000L) {
                         lastSampleAppendMs = now
-                        // If upstream WebSocket quote hasn't changed over the past second, synthesize a realistic
-                        // microstructure sub-basis-point diffusion step anchored to the real candle drift & ATR
-                        // so 1-second candlesticks and active BUY/SELL trade PnL reflect live microstructure dynamics.
-                        val lastTickP = last?.price ?: anchorP
-                        val effectivePrice = if (abs(anchorP - lastTickP) > anchorP * 1e-8) {
-                            anchorP
-                        } else {
-                            val lastBar = candles.lastOrNull()
-                            val prevBar = candles.getOrNull(candles.lastIndex - 1)
-                            val barRange = if (lastBar != null && lastBar.high > lastBar.low) {
-                                (lastBar.high - lastBar.low)
-                            } else anchorP * 0.004
-                            val microStepSigma = max(barRange / 95.0, anchorP * 0.00014)
-                            val trendBias = when {
-                                lastBar != null && prevBar != null && lastBar.close > prevBar.close -> 0.22
-                                lastBar != null && prevBar != null && lastBar.close < prevBar.close -> -0.22
-                                else -> 0.0
+                        // Strictly record the real upstream price without injecting artificial sin/cos fluctuations
+                        latestMicroLivePrice = anchorP
+                        if (priceChanged || tickBuffer.isEmpty()) {
+                            tickBuffer.add(MicroTickSample(timestampMillis = now, price = anchorP))
+                            if (tickBuffer.size > 48) {
+                                tickBuffer.removeAt(0)
                             }
-                            val secPhase = ((now / 950L) % 17L).toInt()
-                            val wave = kotlin.math.sin(secPhase * 1.15 + symbol.hashCode() * 0.13) +
-                                0.45 * kotlin.math.cos(secPhase * 1.93)
-                            val meanRevertToAnchor = ((anchorP - lastTickP) / max(microStepSigma * 3.0, 1e-8)).coerceIn(-0.9, 0.9)
-                            val delta = microStepSigma * (0.62 * wave + trendBias - 0.35 * meanRevertToAnchor)
-                            (lastTickP + delta).coerceIn(anchorP * 0.992, anchorP * 1.008)
-                        }
-                        latestMicroLivePrice = effectivePrice
-                        tickBuffer.add(MicroTickSample(timestampMillis = now, price = effectivePrice))
-                        if (tickBuffer.size > 48) {
-                            tickBuffer.removeAt(0)
                         }
                     }
                 }
@@ -317,7 +322,6 @@ fun CandlestickForecastCard(
     val displayCandles = secSnapshot?.recentSecondCandles
         ?: calibration.liveSyncedCandles.ifEmpty { candles }.takeLast(6)
     val liveShape = calibration.liveCandleShape
-    val isMarketLive = sessionMode != LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
 
     val accentColor = when (activeForecast.direction) {
         CandlestickForecastDirection.BULLISH -> tpColors.greenAccent
@@ -340,7 +344,7 @@ fun CandlestickForecastCard(
         CandlestickForecastDirection.CONSOLIDATION -> Icons.Rounded.TrendingFlat
     }
 
-    val liveDotAlpha = if (prefersReducedMotion || (!isMarketLive && !isPerSecond)) {
+    val liveDotAlpha = if (prefersReducedMotion || !isMarketLive) {
         1f
     } else {
         val pulseTransition = rememberInfiniteTransition(label = "live_session_dot")
@@ -406,15 +410,22 @@ fun CandlestickForecastCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         val subtitleText = if (secSnapshot != null) {
-                            if (isId) {
+                            if (!isMarketLive) {
+                                if (isId) {
+                                    "Pasar Tutup · Data Terakhir Resmi ($symbol)"
+                                } else {
+                                    "Market Closed · Last Official Close ($symbol)"
+                                }
+                            } else if (isId) {
                                 "Analisis 100% · Update 1 dtk · OFI ${if (secSnapshot.orderFlowImbalancePct >= 0) "+" else ""}${secSnapshot.orderFlowImbalancePct}%"
                             } else {
                                 "100% Analysis · 1s Live · OFI ${if (secSnapshot.orderFlowImbalancePct >= 0) "+" else ""}${secSnapshot.orderFlowImbalancePct}%"
                             }
                         } else {
                             val tfSuffix = timeframeLabel?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                            val closedSuffix = if (!isMarketLive) (if (isId) " · Tutup" else " · Closed") else ""
                             val patternShort = activeForecast.expectedPatternTitle
-                            if (isId) "$patternShort$tfSuffix ($symbol)" else "$patternShort$tfSuffix ($symbol)"
+                            "$patternShort$tfSuffix$closedSuffix ($symbol)"
                         }
                         Text(
                             text = subtitleText,
@@ -473,7 +484,11 @@ fun CandlestickForecastCard(
             ) {
                 val modes = listOf(
                     ProjectionHorizonMode.STANDARD_BAR to (if (isId) "Standar (Bar)" else "Standard (Bar)"),
-                    ProjectionHorizonMode.PER_SECOND_1S to (if (isId) "Per Detik · 100% Live" else "Per Second · 100% Live")
+                    ProjectionHorizonMode.PER_SECOND_1S to if (!isMarketLive) {
+                        if (isId) "Per Detik · Pasar Tutup" else "Per Second · Closed"
+                    } else {
+                        if (isId) "Per Detik · 100% Live" else "Per Second · 100% Live"
+                    }
                 )
                 modes.forEach { (mode, label) ->
                     val selected = projectionMode == mode
@@ -492,9 +507,15 @@ fun CandlestickForecastCard(
                             Box(
                                 modifier = Modifier
                                     .size(6.dp)
-                                    .alpha(if (selected) liveDotAlpha else 0.55f)
+                                    .alpha(if (!isMarketLive) 0.75f else if (selected) liveDotAlpha else 0.55f)
                                     .clip(CircleShape)
-                                    .background(if (selected) tpColors.greenAccent else tpColors.textSubtle)
+                                    .background(
+                                        when {
+                                            !isMarketLive -> tpColors.amberAccent
+                                            selected -> tpColors.greenAccent
+                                            else -> tpColors.textSubtle
+                                        }
+                                    )
                             )
                             Spacer(Modifier.width(5.dp))
                         }
@@ -627,8 +648,12 @@ fun CandlestickForecastCard(
                             modifier = Modifier.weight(1f)
                         ) {
                             CanvasLegendDot(
-                                color = if (liveShape.isBullishNow) tpColors.greenAccent else tpColors.redAccent,
-                                label = "LIVE"
+                                color = when {
+                                    !isMarketLive -> tpColors.amberAccent
+                                    liveShape.isBullishNow -> tpColors.greenAccent
+                                    else -> tpColors.redAccent
+                                },
+                                label = if (isMarketLive) "LIVE" else if (isId) "TUTUP" else "CLOSED"
                             )
                             CanvasLegendDot(
                                 color = accentColor.copy(alpha = 0.78f),
@@ -676,8 +701,9 @@ fun CandlestickForecastCard(
                         axisLabelColor = tpColors.textMuted,
                         liveLabelBg = tpColors.cardBorder,
                         liveLabelText = tpColors.textPrimary,
-                        isMarketLive = isMarketLive || isPerSecond,
+                        isMarketLive = isMarketLive,
                         isPerSecondMode = isPerSecond,
+                        isId = isId,
                         stepLabels = axisStepLabels,
                         formatPrice = formatPrice,
                         modifier = Modifier
@@ -838,9 +864,11 @@ fun CandlestickForecastCard(
                     totalDurationSeconds = tradeDurationSec,
                     elapsedProgressFraction = elapsedFraction,
                     settledExitPrice = settledExitPrice,
+                    isMarketLive = isMarketLive,
                     isId = isId,
                     formatPrice = formatPrice,
                     onStartTrade = { isBuy ->
+                        if (!isMarketLive) return@PerSecondTradeTimingPanel
                         haptics.tap()
                         val nowMs = System.currentTimeMillis()
                         val entryP = currentSpotPrice.takeIf { it > 0.0 } ?: perSecondSnapshot.entryPlan.idealEntryPrice
@@ -1330,6 +1358,7 @@ private fun FutureCandlestickGhostCanvas(
     liveLabelText: Color,
     isMarketLive: Boolean,
     isPerSecondMode: Boolean,
+    isId: Boolean = true,
     stepLabels: List<String> = emptyList(),
     formatPrice: (Double) -> String,
     modifier: Modifier = Modifier
@@ -1352,7 +1381,7 @@ private fun FutureCandlestickGhostCanvas(
         color = liveLabelText
     )
 
-    val pulseAlpha = if (prefersReducedMotion) {
+    val pulseAlpha = if (prefersReducedMotion || !isMarketLive) {
         0.86f
     } else {
         val transition = rememberInfiniteTransition(label = "ghost_candle_pulse")
@@ -1545,7 +1574,8 @@ private fun FutureCandlestickGhostCanvas(
             )
 
             if (isLiveBar) {
-                val liveLbl = textMeasurer.measure("LIVE", style = stepTextStyle.copy(color = color), maxLines = 1)
+                val barTagText = if (isMarketLive) "LIVE" else if (isId) "TUTUP" else "CLOSED"
+                val liveLbl = textMeasurer.measure(barTagText, style = stepTextStyle.copy(color = color), maxLines = 1)
                 val maxLiveY = (size.height - liveLbl.size.height).coerceAtLeast(0f)
                 drawText(
                     textLayoutResult = liveLbl,
@@ -1711,6 +1741,7 @@ private fun PerSecondTradeTimingPanel(
     totalDurationSeconds: Int,
     elapsedProgressFraction: Float = 0f,
     settledExitPrice: Double?,
+    isMarketLive: Boolean = true,
     isId: Boolean,
     formatPrice: (Double) -> String,
     onStartTrade: (Boolean) -> Unit,
@@ -1892,6 +1923,39 @@ private fun PerSecondTradeTimingPanel(
 
             // Interactive Trade Entry & Live Countdown State Machine
             when {
+                !isMarketLive -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(tpColors.amberSoft.copy(alpha = 0.72f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("per_second_market_closed_notice"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Timer,
+                            contentDescription = null,
+                            tint = tpColors.amberText,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (isId) {
+                                "Pasar Tutup · Feed per detik dibekukan di harga penutupan resmi (tanpa simulasi tick)."
+                            } else {
+                                "Market Closed · Per-second feed frozen at official close (no simulated ticks)."
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = tpColors.amberText,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp
+                            )
+                        )
+                    }
+                }
+
                 activeTradeIsBuy == null -> {
                     val preferBuy = entryPlan.verdict == EntryTimingVerdict.READY_BUY ||
                         (entryPlan.verdict != EntryTimingVerdict.READY_SELL &&

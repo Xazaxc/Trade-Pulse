@@ -294,6 +294,14 @@ class GoldPortfolioEngineTest {
         val treasury = feed.quoteForPlatform(GoldPlatformProvider.TREASURY)
         assertTrue(treasury.buyPricePerGramIdr > feed.digitalSpotPerGramIdr)
 
+        val pluang = feed.quoteForPlatform(GoldPlatformProvider.PLUANG)
+        assertEquals("Pluang", pluang.provider.shortBadge)
+        assertTrue(pluang.buyPricePerGramIdr > feed.digitalSpotPerGramIdr)
+        assertEquals(
+            GoldPlatformProvider.DIGITAL_SPOT_GENERAL,
+            GoldPlatformProvider.fromKey("TOKOPEDIA_EMAS", GoldProductCategory.DIGITAL_PLUANG)
+        )
+
         val treasuryHolding = GoldHoldingEntity(
             id = 10L,
             productType = GoldProductCategory.DIGITAL_PLUANG.storageKey,
@@ -515,6 +523,13 @@ class GoldPortfolioEngineTest {
         composeTestRule.onNodeWithTag("gold_dedicated_tracker_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("gold_multi_platform_rates_row").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("gold_platform_chip_PEGADAIAN_DIGITAL").assertExists()
+        composeTestRule.onNodeWithTag("gold_platform_chip_LAKUEMAS").assertExists()
+        composeTestRule.onNodeWithTag("gold_platform_chip_TOKOPEDIA_EMAS").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("gold_multi_platform_rates_row")
+            .performScrollToNode(hasTestTag("gold_platform_chip_PLUANG"))
+        composeTestRule.onNodeWithTag("gold_platform_chip_PLUANG").assertExists()
+        composeTestRule.onNodeWithTag("gold_multi_platform_rates_row")
+            .performScrollToNode(hasTestTag("gold_platform_chip_TREASURY"))
         composeTestRule.onNodeWithTag("gold_platform_chip_TREASURY").assertExists()
         composeTestRule.onNodeWithTag("gold_multi_platform_rates_row")
             .performScrollToNode(hasTestTag("gold_platform_chip_GALERI_24"))

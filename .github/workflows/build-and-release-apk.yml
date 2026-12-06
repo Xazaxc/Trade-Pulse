@@ -33,6 +33,15 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses & install API 36.1
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-36.1" "build-tools;36.0.0" || \
+            sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -50,7 +59,7 @@ jobs:
         id: version
         run: |
           COMMIT_COUNT=$(git rev-list --count HEAD 2>/dev/null || echo "1")
-          VERSION_CODE=$(( COMMIT_COUNT + 2 ))
+          VERSION_CODE=$(( COMMIT_COUNT + 3 ))
           VERSION_NAME="1.1.${{ github.run_number }}"
           echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
@@ -61,13 +70,16 @@ jobs:
           ./gradlew :app:assembleDebug \
             -PappVersionCode="${{ steps.version.outputs.code }}" \
             -PappVersionName="${{ steps.version.outputs.name }}" \
-            --no-daemon
+            --no-daemon \
+            --stacktrace
 
-      - name: Package release APK assets
+      - name: Package & verify release APK assets
         run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_PATH"
           mkdir -p build-release-apks
-          cp app/build/outputs/apk/debug/app-debug.apk "build-release-apks/TradePulse-latest.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk"
+          cp "$APK_PATH" "build-release-apks/TradePulse-latest.apk"
+          cp "$APK_PATH" "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk"
           (cd build-release-apks && sha256sum "TradePulse-latest.apk" "TradePulse-v${{ steps.version.outputs.name }}.apk" > "TradePulse-SHA256.txt")
           ls -lh build-release-apks
 
@@ -114,3 +126,9 @@ jobs:
               --latest
           fi
           rm -f release-notes.md
+
+          {
+            echo "## Trade Pulse APK Build Selesai"
+            echo "- Versi: \`${TAG}\` (Build #${{ steps.version.outputs.code }})"
+            echo "- Direct Install APK: https://github.com/${{ github.repository }}/releases/latest/download/TradePulse-latest.apk"
+          } >> "$GITHUB_STEP_SUMMARY"

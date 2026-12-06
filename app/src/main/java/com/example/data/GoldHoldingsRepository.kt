@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Offline-first Room + SharedPreferences repository for Multi-Platform Digital Gold
- * (Pegadaian Digital, Treasury, Tokopedia, Lakuemas, IndoGold, Spot XAU/IDR) &
+ * (Pegadaian Digital, Lakuemas, IndoGold, Pluang, Treasury, Spot XAU/IDR) &
  * Physical Gold (Antam Logam Mulia, Galeri 24, UBS).
  */
 class GoldHoldingsRepository(

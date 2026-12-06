@@ -9,7 +9,7 @@ import kotlin.math.abs
 
 /**
  * Gold product categories supported in the Portfolio Gold Tracking & Analysis module:
- * 1. [DIGITAL_PLUANG]: Digital Gold across Indonesian apps (Pegadaian Digital, Treasury, Tokopedia Emas, Lakuemas, IndoGold, or Spot XAU/IDR).
+ * 1. [DIGITAL_PLUANG]: Digital Gold across Indonesian apps (Pegadaian Digital, Lakuemas, IndoGold, Pluang, Treasury, or Spot XAU/IDR).
  * 2. [ANTAM_FISIK]: Physical Gold bars (Antam Logam Mulia, Galeri 24 Pegadaian, UBS Gold).
  */
 enum class GoldProductCategory(
@@ -64,24 +64,6 @@ enum class GoldPlatformProvider(
         buyOverSpotPct = 3.0,
         buybackSpreadPct = 3.0
     ),
-    TREASURY(
-        providerKey = "TREASURY",
-        category = GoldProductCategory.DIGITAL_PLUANG,
-        displayNameId = "Treasury",
-        displayNameEn = "Treasury",
-        shortBadge = "Treasury",
-        buyOverSpotPct = 1.5,
-        buybackSpreadPct = 2.0
-    ),
-    TOKOPEDIA_EMAS(
-        providerKey = "TOKOPEDIA_EMAS",
-        category = GoldProductCategory.DIGITAL_PLUANG,
-        displayNameId = "Tokopedia Emas",
-        displayNameEn = "Tokopedia Emas",
-        shortBadge = "Tokopedia",
-        buyOverSpotPct = 2.0,
-        buybackSpreadPct = 2.8
-    ),
     LAKUEMAS(
         providerKey = "LAKUEMAS",
         category = GoldProductCategory.DIGITAL_PLUANG,
@@ -100,12 +82,30 @@ enum class GoldPlatformProvider(
         buyOverSpotPct = 1.9,
         buybackSpreadPct = 2.5
     ),
+    PLUANG(
+        providerKey = "PLUANG",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "Pluang",
+        displayNameEn = "Pluang",
+        shortBadge = "Pluang",
+        buyOverSpotPct = 0.8,
+        buybackSpreadPct = 2.8
+    ),
+    TREASURY(
+        providerKey = "TREASURY",
+        category = GoldProductCategory.DIGITAL_PLUANG,
+        displayNameId = "Treasury",
+        displayNameEn = "Treasury",
+        shortBadge = "Treasury",
+        buyOverSpotPct = 1.5,
+        buybackSpreadPct = 2.0
+    ),
     DIGITAL_SPOT_GENERAL(
         providerKey = "DIGITAL_SPOT",
         category = GoldProductCategory.DIGITAL_PLUANG,
         displayNameId = "Emas Digital (Spot Umum)",
         displayNameEn = "Digital Gold (Spot Rate)",
-        shortBadge = "Emas Digital",
+        shortBadge = "Spot XAU",
         buyOverSpotPct = 0.0,
         buybackSpreadPct = 2.0
     ),
@@ -150,6 +150,9 @@ enum class GoldPlatformProvider(
         fun fromKey(key: String?, fallbackCategory: GoldProductCategory): GoldPlatformProvider {
             val clean = key?.trim().orEmpty()
             if (clean.isBlank()) return defaultFor(fallbackCategory)
+            if (clean.equals("TOKOPEDIA_EMAS", ignoreCase = true)) {
+                return DIGITAL_SPOT_GENERAL
+            }
             return entries.firstOrNull {
                 it.providerKey.equals(clean, ignoreCase = true) ||
                     it.name.equals(clean, ignoreCase = true)
@@ -292,7 +295,7 @@ data class GoldPortfolioSummary(
  * Core formulas:
  * - 1 Troy Ounce = `31.1034768` grams
  * - Base Global Spot (`Rp/gr`) = `(XAU/USD × USD/IDR) / 31.1034768`
- * - Platform Digital Quote: App-specific retail markup & buyback spread (Pegadaian Digital, Treasury, Tokopedia Emas, Lakuemas, IndoGold, or Spot 2% spread).
+ * - Platform Digital Quote: App-specific retail markup & buyback spread (Pegadaian Digital, Lakuemas, IndoGold, Pluang, Treasury, or Spot 2% spread).
  * - Physical Gold (`Rp/gr`): Official Logam Mulia Antam, Galeri 24 (Pegadaian), or UBS retail & buyback rates.
  * - Current Portfolio Value (`Rp`) = `grams × currentReferencePricePerGramIdr`
  * - Estimated Buyback Value (`Rp`) = `grams × estimatedBuybackPricePerGramIdr`
@@ -391,10 +394,10 @@ object GoldPortfolioEngine {
                     GoldPlatformQuote(provider, buy, buyback.coerceAtMost(buy), provider.buybackSpreadPct, false)
                 }
             }
-            GoldPlatformProvider.TREASURY,
-            GoldPlatformProvider.TOKOPEDIA_EMAS,
             GoldPlatformProvider.LAKUEMAS,
-            GoldPlatformProvider.INDOGOLD -> {
+            GoldPlatformProvider.INDOGOLD,
+            GoldPlatformProvider.PLUANG,
+            GoldPlatformProvider.TREASURY -> {
                 val buy = kotlin.math.round((safeSpot * (1.0 + provider.buyOverSpotPct / 100.0)) / 100.0) * 100.0
                 val buyback = kotlin.math.round((buy * (1.0 - provider.buybackSpreadPct / 100.0)) / 100.0) * 100.0
                 GoldPlatformQuote(
@@ -810,7 +813,7 @@ object GoldPortfolioEngine {
                     "dibanding spread fisik Antam (${String.format(java.util.Locale.US, "%.2f", feed.antamSpreadPct)}%). "
             )
             when {
-                totalGrams <= 0.0 -> append("Tambahkan posisi via + Digital atau + Fisik dan pilih aplikasi/penerbit Anda (Pegadaian, Treasury, Tokopedia, Lakuemas, IndoGold, Antam, Galeri 24, UBS) untuk memantau buyback & titik impas otomatis.")
+                totalGrams <= 0.0 -> append("Tambahkan posisi via + Digital atau + Fisik dan pilih aplikasi/penerbit Anda (Pegadaian, Lakuemas, IndoGold, Pluang, Treasury, Antam, Galeri 24, UBS) untuk memantau buyback & titik impas otomatis.")
                 totalBuybackPnlPct >= 5.0 -> append("Posisi emas Anda sudah profit bersih di atas spread buyback. Pertimbangkan trailing profit atau lanjutkan DCA bertahap.")
                 totalBuybackPnlPct < 0.0 -> append("Nilai buyback bersih masih di bawah modal rata-rata karena faktor spread; tahan untuk horizon menengah-panjang atau akumulasi saat RSI XAU/USD koreksi.")
                 else -> append("Posisi emas berada di zona impas pasca-spread. Emas Digital cocok untuk swing/DCA taktis, sedangkan Emas Fisik (Antam/Galeri 24/UBS) optimal untuk lindung nilai jangka panjang.")
@@ -823,7 +826,7 @@ object GoldPortfolioEngine {
                     "than physical Antam spread (${String.format(java.util.Locale.US, "%.2f", feed.antamSpreadPct)}%). "
             )
             when {
-                totalGrams <= 0.0 -> append("Add holdings via + Digital or + Physical and choose your app/issuer (Pegadaian, Treasury, Tokopedia, Lakuemas, IndoGold, Antam, Galeri 24, UBS) to track net buyback & break-even levels.")
+                totalGrams <= 0.0 -> append("Add holdings via + Digital or + Physical and choose your app/issuer (Pegadaian, Lakuemas, IndoGold, Pluang, Treasury, Antam, Galeri 24, UBS) to track net buyback & break-even levels.")
                 totalBuybackPnlPct >= 5.0 -> append("Your gold position is profitably above the buyback spread hurdle. Consider holding core allocation or scaling on dips.")
                 totalBuybackPnlPct < 0.0 -> append("Net buyback value is currently below average cost basis due to spread; holding medium-to-long term or DCA on XAU/USD pullbacks is optimal.")
                 else -> append("Your position is near post-spread break-even. Digital Gold suits tactical DCA/swing, while Physical Gold (Antam/Galeri 24/UBS) suits long-horizon wealth preservation.")

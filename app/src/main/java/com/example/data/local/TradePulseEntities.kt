@@ -353,7 +353,7 @@ data class UserHoldingEntity(
 
 /**
  * Dedicated Room entity storing user Gold holdings for Digital & Physical Gold categories:
- * - DIGITAL_PLUANG (Digital Gold synced across apps such as Pegadaian Digital, Treasury, Tokopedia Emas, Lakuemas, IndoGold, or Spot XAU/IDR)
+ * - DIGITAL_PLUANG (Digital Gold synced across apps such as Pegadaian Digital, Lakuemas, IndoGold, Pluang, Treasury, or Spot XAU/IDR)
  * - ANTAM_FISIK (Physical Gold bars synced across issuers such as Antam Logam Mulia, Galeri 24, and UBS)
  */
 @Entity(

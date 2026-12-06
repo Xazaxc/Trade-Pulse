@@ -330,7 +330,7 @@ private fun GoldMiniRateTile(
 /**
  * Streamlined, Apple HIG-styled Gold Portfolio Studio for the "Emas" tab of PortfolioScreen:
  * 1. Unified Summary, Multi-App Benchmark & Action Header Card (Total Value, Buyback, P/L,
- *    app-specific rates across Pegadaian/Treasury/Tokopedia/Lakuemas/IndoGold/Antam/Galeri24/UBS, + Digital / + Fisik)
+ *    app-specific rates across Pegadaian/Lakuemas/IndoGold/Pluang/Treasury/Antam/Galeri24/UBS, + Digital / + Fisik)
  * 2. Unified Segmented Detail Card (Daftar Posisi & Analisis Emas)
  */
 @Composable
@@ -509,11 +509,11 @@ fun GoldPortfolioStudioSection(
                     ) {
                         Text(
                             text = if (isId) {
-                                "• Emas Digital: Spot XAU/IDR = (XAU/USD × Kurs USD/IDR) ÷ 31,1035 gr, dikalibrasi mengikuti tarif beli & spread buyback aplikasi pilihan Anda (Pegadaian Digital, Treasury, Tokopedia, Lakuemas, IndoGold, atau Spot Umum).\n" +
+                                "• Emas Digital: Spot XAU/IDR = (XAU/USD × Kurs USD/IDR) ÷ 31,1035 gr, dikalibrasi mengikuti tarif beli & spread buyback aplikasi pilihan Anda (Pegadaian Digital, Lakuemas, IndoGold, Pluang, Treasury, atau Spot Umum).\n" +
                                     "• Emas Fisik: Mengacu harga ritel & buyback resmi Logam Mulia Antam, Galeri 24, atau UBS Gold (bisa dikalibrasi manual).\n" +
                                     "• P/L menampilkan selisih nilai pasar/ritel saat ini sekaligus estimasi cair bersih (buyback)."
                             } else {
-                                "• Digital Gold: Spot XAU/IDR = (XAU/USD × USD/IDR) ÷ 31.1035g, calibrated to your selected app's buy & buyback spread (Pegadaian Digital, Treasury, Tokopedia, Lakuemas, IndoGold, or Spot Rate).\n" +
+                                "• Digital Gold: Spot XAU/IDR = (XAU/USD × USD/IDR) ÷ 31.1035g, calibrated to your selected app's buy & buyback spread (Pegadaian Digital, Lakuemas, IndoGold, Pluang, Treasury, or Spot Rate).\n" +
                                     "• Physical Gold: Tracks official Logam Mulia Antam, Galeri 24, or UBS Gold retail & buyback prices (supports manual calibration).\n" +
                                     "• P/L displays both current market/retail valuation and net buyback liquidation value."
                             },

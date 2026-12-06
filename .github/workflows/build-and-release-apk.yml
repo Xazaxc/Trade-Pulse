@@ -37,15 +37,26 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           accept-android-sdk-licenses: true
-          packages: platform-tools
 
-      - name: Install Android SDK packages
+      - name: Accept all licenses & install Android SDK 36.1
         run: |
-          set -e
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager "platform-tools" "build-tools;36.0.0"
-          sdkmanager "platforms;android-36.1" || \
-            sdkmanager "platforms;android-36"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          SDKMANAGER=""
+          if [ -d "$SDK_ROOT/cmdline-tools" ]; then
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER=$(command -v sdkmanager || true)
+          fi
+          echo "Using SDK_ROOT=$SDK_ROOT and SDKMANAGER=$SDKMANAGER"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" || true
+            "$SDKMANAGER" --install "platforms;android-36.1" || \
+              "$SDKMANAGER" --install "platforms;android-36" || true
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -55,10 +66,26 @@ jobs:
           if [ -f debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
           fi
-          if [ ! -f .env ] && [ -f .env.example ]; then
-            cp .env.example .env
+          if [ ! -f debug.keystore ]; then
+            echo "::warning::debug.keystore.base64 missing; generating fallback debug.keystore"
+            keytool -genkey -v -keystore debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ ! -f .env ]; then
+            if [ -f .env.example ]; then
+              cp .env.example .env
+            else
+              touch .env
+            fi
           fi
           chmod +x gradlew
+          ls -lh debug.keystore .env
+          if [ -f app/google-services.json ]; then
+            ls -lh app/google-services.json
+          else
+            echo "::warning::app/google-services.json not found; continuing with WARN strategy"
+          fi
 
       - name: Compute monotonic app version
         id: version
@@ -75,6 +102,8 @@ jobs:
           ./gradlew :app:assembleDebug \
             -PappVersionCode="${{ steps.version.outputs.code }}" \
             -PappVersionName="${{ steps.version.outputs.name }}" \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8 -Djava.awt.headless=true" \
+            --max-workers=2 \
             --no-daemon \
             --stacktrace
 
@@ -85,7 +114,10 @@ jobs:
           mkdir -p build-release-apks
           cp "$APK_PATH" "build-release-apks/TradePulse-latest.apk"
           cp "$APK_PATH" "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk"
-          (cd build-release-apks && sha256sum "TradePulse-latest.apk" "TradePulse-v${{ steps.version.outputs.name }}.apk" > "TradePulse-SHA256.txt")
+          (cd build-release-apks && sha256sum \
+            "TradePulse-latest.apk" \
+            "TradePulse-v${{ steps.version.outputs.name }}.apk" \
+            > "TradePulse-SHA256.txt")
           ls -lh build-release-apks
 
       - name: Upload APK build artifact
@@ -96,24 +128,24 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub Release with auto-updated APK
-        id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${{ steps.version.outputs.name }}"
           TITLE="Trade Pulse ${TAG} (Build #${{ steps.version.outputs.code }})"
-          COMMIT_MSG=$(git log -1 --pretty=%B | head -n 5)
+          COMMIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || echo "Update")
+          SHORT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "latest")
 
-          cat <<EOF > release-notes.md
-          ### Trade Pulse Android — ${TAG}
-          - **Version Code:** \`${{ steps.version.outputs.code }}\`
-          - **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`
-          - **Commit:** \`${GITHUB_SHA::7}\` — ${COMMIT_MSG}
-
-          #### Cara Install / Update di Android
-          1. Ketuk aset **\`TradePulse-latest.apk\`** di bawah ini langsung dari aplikasi GitHub Android atau browser.
-          2. Buka file APK yang selesai diunduh lalu tekan **Install / Update** (menggunakan signing key konsisten sehingga data lokal aman).
-          EOF
+          {
+            echo "### Trade Pulse Android — ${TAG}"
+            echo "- **Version Code:** \`${{ steps.version.outputs.code }}\`"
+            echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
+            echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
+            echo ""
+            echo "#### Cara Install / Update di Android"
+            echo "1. Ketuk aset **\`TradePulse-latest.apk\`** di bawah ini langsung dari aplikasi GitHub Android atau browser."
+            echo "2. Buka file APK lalu tekan **Install / Update** (signing key konsisten sehingga data lokal aman)."
+          } > release-notes.md
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" \
@@ -122,14 +154,17 @@ jobs:
               "build-release-apks/TradePulse-SHA256.txt" \
               --clobber
           else
-            gh release create "${TAG}" \
+            if ! gh release create "${TAG}" \
               "build-release-apks/TradePulse-latest.apk" \
               "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk" \
               "build-release-apks/TradePulse-SHA256.txt" \
               --title "${TITLE}" \
               --notes-file release-notes.md \
               --target "${GITHUB_SHA}" \
-              --latest
+              --latest; then
+              echo "::error::Gagal membuat GitHub Release. Pastikan Settings -> Actions -> General -> Workflow permissions disetel ke 'Read and write permissions'."
+              exit 1
+            fi
           fi
           rm -f release-notes.md
 

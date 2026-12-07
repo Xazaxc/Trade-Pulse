@@ -108,6 +108,8 @@ import com.example.data.local.LiveLearningSessionState
 import com.example.domain.AdaptiveMlLearningEngine
 import com.example.domain.AlgorithmCheckOutcome
 import com.example.domain.AppProcessLogEntry
+import com.example.domain.AppUpdateCheckerEngine
+import com.example.domain.AppUpdateState
 import com.example.domain.AppWideTrafficAndLagSelfHealer
 import com.example.domain.AutonomousAlgorithmSynthesizerEngine
 import com.example.domain.CircuitBreakerState
@@ -135,6 +137,7 @@ import com.example.worker.AutonomousLmTrainingScheduler
 import com.example.worker.BackgroundBatteryMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -187,12 +190,22 @@ fun SettingsAndDiagnosticsDialog(
     gemmaBackgroundStateFlow: StateFlow<GemmaBackgroundState> = remember { MutableStateFlow(GemmaBackgroundState()) },
     onToggleGemmaBackgroundEnabled: (Boolean) -> Unit = {},
     onToggleGemmaBackgroundRole: (GemmaBackgroundRole, Boolean) -> Unit = { _, _ -> },
-    onRunGemmaBackgroundNow: () -> Unit = {}
+    onRunGemmaBackgroundNow: () -> Unit = {},
+    appUpdateStateFlow: StateFlow<AppUpdateState> = AppUpdateCheckerEngine.stateFlow,
+    onCheckForAppUpdates: (() -> Unit)? = null
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
     val tpColors = TradePulseTheme.colors
     val adaptive = TradePulseTheme.adaptive
+    val updateScope = rememberCoroutineScope()
+    val triggerCheckForUpdates: () -> Unit = {
+        if (onCheckForAppUpdates != null) {
+            onCheckForAppUpdates()
+        } else {
+            updateScope.launch { AppUpdateCheckerEngine.checkForUpdates(force = true) }
+        }
+    }
 
     var isLogsExpanded by rememberSaveable { mutableStateOf(false) }
     var selectedCategoryName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -469,6 +482,13 @@ fun SettingsAndDiagnosticsDialog(
                                         onSignOutCloud = onSignOutCloud
                                     )
                                 }
+                                item(key = "ota_update_section", contentType = "ota_update_card") {
+                                    SettingsAppUpdateSection(
+                                        updateStateFlow = appUpdateStateFlow,
+                                        isId = isId,
+                                        onCheckForUpdates = triggerCheckForUpdates
+                                    )
+                                }
                                 item(key = "gemma_bg_section", contentType = "gemma_bg_card") {
                                     SettingsGemmaBackgroundSection(
                                         gemmaStateFlow = gemmaBackgroundStateFlow,
@@ -569,6 +589,12 @@ fun SettingsAndDiagnosticsDialog(
                                         onBackupToCloud = onBackupToCloud,
                                         onRestoreFromCloud = onRestoreFromCloud,
                                         onSignOutCloud = onSignOutCloud
+                                    )
+
+                                    SettingsAppUpdateSection(
+                                        updateStateFlow = appUpdateStateFlow,
+                                        isId = isId,
+                                        onCheckForUpdates = triggerCheckForUpdates
                                     )
 
                                     SettingsGemmaBackgroundSection(

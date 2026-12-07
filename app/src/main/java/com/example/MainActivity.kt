@@ -227,6 +227,12 @@ fun TradePulseApp(
     val adaptiveBlueprint by com.example.domain.AutonomousFeatureSynthesizerEngine
         .blueprintFlow
         .collectAsStateWithLifecycle()
+    val appUpdateState by tradePulseVm.appUpdateStateFlow.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(3_000L)
+        tradePulseVm.checkForAppUpdates(force = false)
+    }
 
     LaunchedEffect(uiState.activeDetail?.asset?.tvSymbol) {
         val activeAsset = uiState.activeDetail?.asset
@@ -822,6 +828,18 @@ fun TradePulseApp(
                     GlobalSelfHealRecoveryBanner(
                         language = uiState.language,
                         modifier = Modifier.align(Alignment.TopCenter)
+                    )
+
+                    // Policy-compliant OTA update notification banner when a newer GitHub Release exists
+                    com.example.ui.components.OtaUpdateFloatingBanner(
+                        state = appUpdateState,
+                        isId = uiState.language == AppLanguage.ID,
+                        onDismiss = { tradePulseVm.dismissAppUpdateBanner() },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .widthIn(max = 520.dp)
                     )
 
                     if (showMainAddHoldingDialog && uiState.activeDetail == null) {

@@ -119,6 +119,24 @@ jobs:
           mkdir -p build-release-apks
           cp "$APK_PATH" "build-release-apks/TradePulse-latest.apk"
           cp "$APK_PATH" "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk"
+          COMMIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || echo "Update")
+          PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          python3 - <<'PY' "${{ steps.version.outputs.code }}" "${{ steps.version.outputs.name }}" "${{ github.repository }}" "$COMMIT_MSG" "$PUBLISHED_AT"
+          import json, sys
+          code, ver, repo, msg, pub = sys.argv[1:6]
+          tag = f"v{ver}"
+          manifest = {
+              "versionCode": int(code),
+              "versionName": ver,
+              "tagName": tag,
+              "changelog": msg,
+              "releaseUrl": f"https://github.com/{repo}/releases/tag/{tag}",
+              "apkDownloadUrl": f"https://github.com/{repo}/releases/latest/download/TradePulse-latest.apk",
+              "publishedAt": pub,
+          }
+          with open("build-release-apks/latest-version.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          PY
           (cd build-release-apks && sha256sum \
             "TradePulse-latest.apk" \
             "TradePulse-v${{ steps.version.outputs.name }}.apk" \
@@ -147,21 +165,23 @@ jobs:
             echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
-            echo "#### Cara Install / Update di Android"
-            echo "1. Ketuk aset **\`TradePulse-latest.apk\`** di bawah ini langsung dari aplikasi GitHub Android atau browser."
-            echo "2. Buka file APK lalu tekan **Install / Update** (signing key konsisten sehingga data lokal aman)."
+            echo "#### Cara Install / Update di Android (Tanpa USB Debugging)"
+            echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Pembaruan Aplikasi (OTA)** lalu tekan **Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."
+            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key konsisten sehingga data lokal aman)."
           } > release-notes.md
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" \
               "build-release-apks/TradePulse-latest.apk" \
               "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk" \
+              "build-release-apks/latest-version.json" \
               "build-release-apks/TradePulse-SHA256.txt" \
               --clobber
           else
             if ! gh release create "${TAG}" \
               "build-release-apks/TradePulse-latest.apk" \
               "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk" \
+              "build-release-apks/latest-version.json" \
               "build-release-apks/TradePulse-SHA256.txt" \
               --title "${TITLE}" \
               --notes-file release-notes.md \

@@ -1,0 +1,169 @@
+package com.example
+
+import com.example.domain.AppUpdateCheckerEngine
+import com.example.domain.AppUpdateReleaseInfo
+import com.example.domain.AppUpdateState
+import com.example.domain.AppUpdateStatus
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class AppUpdateCheckerEngineTest {
+
+    @After
+    fun tearDown() {
+        AppUpdateCheckerEngine.resetForTesting()
+    }
+
+    @Test
+    fun parseManifestJson_parsesValidManifestCompletely() {
+        val json = """
+            {
+              "versionCode": 42,
+              "versionName": "1.2.15",
+              "tagName": "v1.2.15",
+              "changelog": "Perbaikan UI iOS Portofolio & OTA Update",
+              "apkDownloadUrl": "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.2.15/TradePulse-latest.apk",
+              "releaseUrl": "https://github.com/Xazaxc/Trade-Pulse/releases/tag/v1.2.15",
+              "publishedAt": "2026-12-06T12:00:00Z"
+            }
+        """.trimIndent()
+
+        val parsed = AppUpdateCheckerEngine.parseManifestJson(json)
+        assertNotNull(parsed)
+        assertEquals(42, parsed?.versionCode)
+        assertEquals("1.2.15", parsed?.versionName)
+        assertEquals("v1.2.15", parsed?.tagName)
+        assertEquals("Perbaikan UI iOS Portofolio & OTA Update", parsed?.changelog)
+        assertEquals(
+            "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.2.15/TradePulse-latest.apk",
+            parsed?.apkDownloadUrl
+        )
+        assertEquals("https://github.com/Xazaxc/Trade-Pulse/releases/tag/v1.2.15", parsed?.releasePageUrl)
+        assertEquals("2026-12-06T12:00:00Z", parsed?.publishedAt)
+    }
+
+    @Test
+    fun parseManifestJson_sanitizesNonHttpsUrlsAndRejectsInvalidJson() {
+        val insecureJson = """
+            {
+              "versionCode": 10,
+              "versionName": "1.1.9",
+              "apkDownloadUrl": "http://insecure.example.com/app.apk",
+              "releaseUrl": "javascript:alert(1)"
+            }
+        """.trimIndent()
+
+        val parsed = AppUpdateCheckerEngine.parseManifestJson(insecureJson)
+        assertNotNull(parsed)
+        assertEquals(AppUpdateCheckerEngine.DEFAULT_APK_DOWNLOAD_URL, parsed?.apkDownloadUrl)
+        assertEquals(AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL, parsed?.releasePageUrl)
+        assertNull(AppUpdateCheckerEngine.parseManifestJson("not-json"))
+        assertNull(AppUpdateCheckerEngine.parseManifestJson("""{"versionCode": 10}"""))
+    }
+
+    @Test
+    fun parseGitHubReleaseApiJson_extractsBuildCodeApkAssetAndChangelog() {
+        val githubJson = """
+            {
+              "tag_name": "v1.1.48",
+              "name": "Trade Pulse v1.1.48 (Build #77)",
+              "html_url": "https://github.com/Xazaxc/Trade-Pulse/releases/tag/v1.1.48",
+              "published_at": "2026-12-06T10:30:00Z",
+              "body": "#### Highlights\n- Peningkatan kecepatan chart\n- Dukungan OTA tanpa USB",
+              "assets": [
+                {
+                  "name": "latest-version.json",
+                  "browser_download_url": "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.1.48/latest-version.json"
+                },
+                {
+                  "name": "TradePulse-latest.apk",
+                  "browser_download_url": "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.1.48/TradePulse-latest.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = AppUpdateCheckerEngine.parseGitHubReleaseApiJson(githubJson)
+        assertNotNull(parsed)
+        assertEquals(77, parsed?.versionCode)
+        assertEquals("1.1.48", parsed?.versionName)
+        assertEquals("v1.1.48", parsed?.tagName)
+        assertEquals(
+            "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.1.48/TradePulse-latest.apk",
+            parsed?.apkDownloadUrl
+        )
+        assertTrue(parsed?.changelog.orEmpty().contains("Dukungan OTA tanpa USB"))
+        assertFalse(parsed?.changelog.orEmpty().contains("####"))
+    }
+
+    @Test
+    fun isRemoteNewer_andCompareSemVer_handleVersionCodeAndSemVerCorrectly() {
+        assertTrue(
+            AppUpdateCheckerEngine.isRemoteNewer(
+                currentVersionCode = 10,
+                currentVersionName = "1.1.10",
+                remoteVersionCode = 11,
+                remoteVersionName = "1.1.10"
+            )
+        )
+        assertFalse(
+            AppUpdateCheckerEngine.isRemoteNewer(
+                currentVersionCode = 12,
+                currentVersionName = "1.1.12",
+                remoteVersionCode = 11,
+                remoteVersionName = "1.2.0"
+            )
+        )
+        assertTrue(
+            AppUpdateCheckerEngine.isRemoteNewer(
+                currentVersionCode = 10,
+                currentVersionName = "1.1.9",
+                remoteVersionCode = null,
+                remoteVersionName = "1.1.10"
+            )
+        )
+        assertFalse(
+            AppUpdateCheckerEngine.isRemoteNewer(
+                currentVersionCode = 10,
+                currentVersionName = "1.1.10",
+                remoteVersionCode = 10,
+                remoteVersionName = "1.1.10"
+            )
+        )
+        assertTrue(AppUpdateCheckerEngine.compareSemVer("1.2.0", "1.1.99") > 0)
+        assertEquals(0, AppUpdateCheckerEngine.compareSemVer("v1.1.0", "1.1"))
+    }
+
+    @Test
+    fun extractBuildCode_andDismissBanner_behaveAsExpected() {
+        assertEquals(105, AppUpdateCheckerEngine.extractBuildCode("Trade Pulse v1.1.50 (Build #105)"))
+        assertEquals(98, AppUpdateCheckerEngine.extractBuildCode("Version Code: `98`"))
+        assertNull(AppUpdateCheckerEngine.extractBuildCode("No build number here"))
+
+        AppUpdateCheckerEngine.resetForTesting(
+            AppUpdateState(
+                status = AppUpdateStatus.UPDATE_AVAILABLE,
+                latestRelease = AppUpdateReleaseInfo(
+                    versionCode = 99,
+                    versionName = "1.9.0",
+                    tagName = "v1.9.0",
+                    changelog = "Test",
+                    apkDownloadUrl = AppUpdateCheckerEngine.DEFAULT_APK_DOWNLOAD_URL,
+                    releasePageUrl = AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL
+                ),
+                isBannerDismissed = false
+            )
+        )
+        assertFalse(AppUpdateCheckerEngine.stateFlow.value.isBannerDismissed)
+        AppUpdateCheckerEngine.dismissBanner()
+        assertTrue(AppUpdateCheckerEngine.stateFlow.value.isBannerDismissed)
+    }
+}

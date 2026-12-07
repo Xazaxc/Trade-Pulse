@@ -49,6 +49,8 @@ import com.example.domain.AlgorithmSelfHealingSupervisor
 import com.example.domain.AlgorithmicNlgWriter
 import com.example.domain.AppExecutionLogBus
 import com.example.domain.AppProcessLogEntry
+import com.example.domain.AppUpdateCheckerEngine
+import com.example.domain.AppUpdateState
 import com.example.domain.AppWideTrafficAndLagSelfHealer
 import com.example.domain.AutonomousLearningBrainEngine
 import com.example.domain.AutonomousQuantSwarmEngine
@@ -283,6 +285,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     val cloudBackupStatusFlow: StateFlow<CloudBackupStatusSnapshot> = _cloudBackupStatus.asStateFlow()
 
     val gemmaBackgroundStateFlow: StateFlow<GemmaBackgroundState> = GemmaBackgroundEngine.stateFlow
+    val appUpdateStateFlow: StateFlow<AppUpdateState> = AppUpdateCheckerEngine.stateFlow
 
     val cachedSnapshots: StateFlow<Map<String, MarketAssetSnapshot>> =
         marketRepository.observeCachedSnapshots()
@@ -4711,5 +4714,15 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
             val ctx = getApplication<Application>().applicationContext
             _systemTelemetry.value = AppTelemetryStore.collectSnapshot(ctx, aiCacheStore)
         }
+    }
+
+    fun checkForAppUpdates(force: Boolean = true) {
+        viewModelScope.launch(Dispatchers.IO) {
+            AppUpdateCheckerEngine.checkForUpdates(force = force)
+        }
+    }
+
+    fun dismissAppUpdateBanner() {
+        AppUpdateCheckerEngine.dismissBanner()
     }
 }

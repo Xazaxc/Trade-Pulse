@@ -20,6 +20,8 @@ jobs:
   build-and-release:
     name: Build & Publish Latest Android APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -33,45 +35,66 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Set up Android SDK
+      - name: Set up Android SDK base
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
-          packages: 'platform-tools build-tools;36.0.0 platforms;android-36.1'
+          packages: 'platform-tools'
 
-      - name: Verify Android SDK 36.1 & licenses
+      - name: Install Android SDK 36.1 & accept all licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export ANDROID_HOME="$SDK_ROOT"
           export ANDROID_SDK_ROOT="$SDK_ROOT"
-          SDKMANAGER=""
-          if [ -d "$SDK_ROOT/cmdline-tools" ]; then
-            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)
-          fi
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER=$(command -v sdkmanager || true)
-          fi
-          echo "Using SDK_ROOT=$SDK_ROOT and SDKMANAGER=$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          find_sdkmanager() {
+            local mgr=""
+            if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+              mgr="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            elif [ -d "$SDK_ROOT/cmdline-tools" ]; then
+              mgr=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)
+            fi
+            if [ -z "$mgr" ]; then
+              mgr=$(command -v sdkmanager || true)
+            fi
+            echo "$mgr"
+          }
+
+          SDKMANAGER=$(find_sdkmanager)
+          echo "Initial SDK_ROOT=$SDK_ROOT SDKMANAGER=$SDKMANAGER"
           if [ -n "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-            if [ ! -d "$SDK_ROOT/platforms/android-36.1" ]; then
-              "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-36.1" || \
-                "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-36"
-            fi
+            "$SDKMANAGER" --install "cmdline-tools;latest" >/dev/null 2>&1 || true
+            SDKMANAGER=$(find_sdkmanager)
+            echo "Active SDKMANAGER=$SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-36.1" || \
+              "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-36"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          else
+            echo "::warning::sdkmanager not found; relying on AGP auto-download"
           fi
-          ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools"
+          ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" || true
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.3.1'
 
       - name: Restore consistent debug signing keystore & env defaults
         run: |
           if [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
+            if tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore 2>/dev/null && [ -s debug.keystore ]; then
+              echo "Restored debug.keystore from debug.keystore.base64"
+            else
+              rm -f debug.keystore
+              echo "::warning::debug.keystore.base64 failed to decode; generating fallback debug.keystore"
+            fi
           fi
-          if [ ! -f debug.keystore ]; then
-            echo "::warning::debug.keystore.base64 missing; generating fallback debug.keystore"
+          if [ ! -s debug.keystore ]; then
             keytool -genkey -v -keystore debug.keystore -storepass android \
               -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
               -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -83,7 +106,10 @@ jobs:
               touch .env
             fi
           fi
-          chmod +x gradlew
+          if [ -f gradlew ]; then
+            sed -i 's/\r$//' gradlew || true
+            chmod +x gradlew
+          fi
           ls -lh debug.keystore .env
           if [ -f app/google-services.json ]; then
             ls -lh app/google-services.json
@@ -95,38 +121,59 @@ jobs:
         id: version
         run: |
           COMMIT_COUNT=$(git rev-list --count HEAD 2>/dev/null || echo "1")
-          VERSION_CODE=$(( COMMIT_COUNT + 3 ))
-          VERSION_NAME="1.1.${{ github.run_number }}"
+          RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+          VERSION_CODE=$(( COMMIT_COUNT + RUN_NUM + 3 ))
+          VERSION_NAME="1.1.${RUN_NUM}"
           echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "Building Trade Pulse v${VERSION_NAME} (versionCode=${VERSION_CODE})"
 
       - name: Build signed APK
+        env:
+          GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
         run: |
-          ./gradlew :app:assembleDebug \
+          GRADLE_CMD="gradle"
+          if ! command -v gradle >/dev/null 2>&1; then
+            GRADLE_CMD="./gradlew"
+          fi
+          echo "Running $GRADLE_CMD :app:assembleDebug"
+          "$GRADLE_CMD" :app:assembleDebug \
             -PappVersionCode="${{ steps.version.outputs.code }}" \
             -PappVersionName="${{ steps.version.outputs.name }}" \
-            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8 -Djava.awt.headless=true" \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true" \
             --max-workers=2 \
             --no-configuration-cache \
             --no-daemon \
             --stacktrace
 
       - name: Package & verify release APK assets
+        env:
+          VER_CODE: ${{ steps.version.outputs.code }}
+          VER_NAME: ${{ steps.version.outputs.name }}
+          GH_REPO: ${{ github.repository }}
         run: |
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK_PATH"
+          if [ ! -s "$APK_PATH" ]; then
+            echo "::error::APK output not found or empty at $APK_PATH"
+            exit 1
+          fi
           mkdir -p build-release-apks
           cp "$APK_PATH" "build-release-apks/TradePulse-latest.apk"
-          cp "$APK_PATH" "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk"
-          COMMIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || echo "Update")
-          PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-          python3 - <<'PY' "${{ steps.version.outputs.code }}" "${{ steps.version.outputs.name }}" "${{ github.repository }}" "$COMMIT_MSG" "$PUBLISHED_AT"
-          import json, sys
-          code, ver, repo, msg, pub = sys.argv[1:6]
+          cp "$APK_PATH" "build-release-apks/TradePulse-v${VER_NAME}.apk"
+          export COMMIT_MSG="$(git log -1 --pretty=%s 2>/dev/null || echo 'Update')"
+          export PUBLISHED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          python3 - <<'PY'
+          import json, os
+
+          code = int(os.environ["VER_CODE"])
+          ver = os.environ["VER_NAME"]
+          repo = os.environ["GH_REPO"]
+          msg = os.environ.get("COMMIT_MSG", "Update").strip() or "Update"
+          pub = os.environ["PUBLISHED_AT"]
           tag = f"v{ver}"
+
           manifest = {
-              "versionCode": int(code),
+              "versionCode": code,
               "versionName": ver,
               "tagName": tag,
               "changelog": msg,
@@ -134,12 +181,16 @@ jobs:
               "apkDownloadUrl": f"https://github.com/{repo}/releases/latest/download/TradePulse-latest.apk",
               "publishedAt": pub,
           }
-          with open("build-release-apks/latest-version.json", "w", encoding="utf-8") as f:
+          out_path = "build-release-apks/latest-version.json"
+          with open(out_path, "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
+          with open(out_path, "r", encoding="utf-8") as f:
+              print("Generated latest-version.json:")
+              print(f.read())
           PY
           (cd build-release-apks && sha256sum \
             "TradePulse-latest.apk" \
-            "TradePulse-v${{ steps.version.outputs.name }}.apk" \
+            "TradePulse-v${VER_NAME}.apk" \
             > "TradePulse-SHA256.txt")
           ls -lh build-release-apks
 
@@ -147,21 +198,26 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TradePulse-v${{ steps.version.outputs.name }}-APK
-          path: build-release-apks/*.apk
+          path: |
+            build-release-apks/*.apk
+            build-release-apks/latest-version.json
+            build-release-apks/TradePulse-SHA256.txt
           retention-days: 30
 
       - name: Publish GitHub Release with auto-updated APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER_CODE: ${{ steps.version.outputs.code }}
+          VER_NAME: ${{ steps.version.outputs.name }}
         run: |
-          TAG="v${{ steps.version.outputs.name }}"
-          TITLE="Trade Pulse ${TAG} (Build #${{ steps.version.outputs.code }})"
+          TAG="v${VER_NAME}"
+          TITLE="Trade Pulse ${TAG} (Build #${VER_CODE})"
           COMMIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || echo "Update")
           SHORT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "latest")
 
           {
             echo "### Trade Pulse Android — ${TAG}"
-            echo "- **Version Code:** \`${{ steps.version.outputs.code }}\`"
+            echo "- **Version Code:** \`${VER_CODE}\`"
             echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
@@ -173,14 +229,18 @@ jobs:
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" \
               "build-release-apks/TradePulse-latest.apk" \
-              "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk" \
+              "build-release-apks/TradePulse-v${VER_NAME}.apk" \
               "build-release-apks/latest-version.json" \
               "build-release-apks/TradePulse-SHA256.txt" \
               --clobber
+            gh release edit "${TAG}" \
+              --title "${TITLE}" \
+              --notes-file release-notes.md \
+              --latest
           else
             if ! gh release create "${TAG}" \
               "build-release-apks/TradePulse-latest.apk" \
-              "build-release-apks/TradePulse-v${{ steps.version.outputs.name }}.apk" \
+              "build-release-apks/TradePulse-v${VER_NAME}.apk" \
               "build-release-apks/latest-version.json" \
               "build-release-apks/TradePulse-SHA256.txt" \
               --title "${TITLE}" \
@@ -195,6 +255,6 @@ jobs:
 
           {
             echo "## Trade Pulse APK Build Selesai"
-            echo "- Versi: \`${TAG}\` (Build #${{ steps.version.outputs.code }})"
+            echo "- Versi: \`${TAG}\` (Build #${VER_CODE})"
             echo "- Unduh APK Terbaru: https://github.com/${{ github.repository }}/releases/latest/download/TradePulse-latest.apk"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -64,6 +64,8 @@ object AppUpdateCheckerEngine {
         "https://github.com/$DEFAULT_REPO_SLUG/releases/latest/download/latest-version.json"
     const val DEFAULT_GITHUB_API_URL =
         "https://api.github.com/repos/$DEFAULT_REPO_SLUG/releases/latest"
+    const val DEFAULT_GITHUB_RELEASES_LIST_URL =
+        "https://api.github.com/repos/$DEFAULT_REPO_SLUG/releases?per_page=1"
     const val DEFAULT_APK_DOWNLOAD_URL =
         "https://github.com/$DEFAULT_REPO_SLUG/releases/latest/download/$DEFAULT_APK_ASSET_NAME"
     const val DEFAULT_RELEASE_PAGE_URL =
@@ -113,15 +115,23 @@ object AppUpdateCheckerEngine {
         }
 
         return try {
+            var lastHttpCode = 0
             val releaseInfo = withContext(Dispatchers.IO) {
-                fetchFromManifestJson() ?: fetchFromGitHubReleasesApi()
+                fetchFromManifestJson()
+                    ?: fetchFromGitHubReleasesApi { code -> lastHttpCode = code }
+                    ?: fetchFromGitHubReleasesListApi { code -> lastHttpCode = code }
             }
 
             if (releaseInfo == null) {
+                val friendlyError = if (lastHttpCode == 404) {
+                    "Belum ada rilis APK di GitHub Releases (atau repo masih Private). Jalankan workflow Build & Auto-Release terlebih dahulu."
+                } else {
+                    "Gagal memeriksa rilis terbaru. Periksa koneksi internet Anda."
+                }
                 val errState = _stateFlow.value.copy(
                     status = AppUpdateStatus.ERROR,
                     lastCheckedEpochMs = System.currentTimeMillis(),
-                    errorMessage = "Gagal memeriksa rilis terbaru. Periksa koneksi internet Anda."
+                    errorMessage = friendlyError
                 )
                 _stateFlow.value = errState
                 errState
@@ -201,7 +211,7 @@ object AppUpdateCheckerEngine {
         }
     }
 
-    private fun fetchFromGitHubReleasesApi(): AppUpdateReleaseInfo? {
+    private fun fetchFromGitHubReleasesApi(onHttpCode: (Int) -> Unit = {}): AppUpdateReleaseInfo? {
         return try {
             val req = Request.Builder()
                 .url(DEFAULT_GITHUB_API_URL)
@@ -209,10 +219,33 @@ object AppUpdateCheckerEngine {
                 .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
                 .build()
             httpClient.newCall(req).execute().use { resp ->
+                onHttpCode(resp.code)
                 if (!resp.isSuccessful) return null
                 val body = resp.body?.string()?.trim().orEmpty()
                 if (body.isBlank() || !body.startsWith("{")) return null
                 parseGitHubReleaseApiJson(body)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun fetchFromGitHubReleasesListApi(onHttpCode: (Int) -> Unit = {}): AppUpdateReleaseInfo? {
+        return try {
+            val req = Request.Builder()
+                .url(DEFAULT_GITHUB_RELEASES_LIST_URL)
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                onHttpCode(resp.code)
+                if (!resp.isSuccessful) return null
+                val body = resp.body?.string()?.trim().orEmpty()
+                if (body.isBlank() || !body.startsWith("[")) return null
+                val arr = org.json.JSONArray(body)
+                if (arr.length() == 0) return null
+                val first = arr.optJSONObject(0) ?: return null
+                parseGitHubReleaseApiJson(first.toString())
             }
         } catch (_: Exception) {
             null

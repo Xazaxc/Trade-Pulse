@@ -245,13 +245,14 @@ jobs:
 
           {
             echo "### Trade Pulse Android — ${TAG}"
+            echo "- **Pembaruan Aplikasi:** Peningkatan fitur & UI iOS terbaru, kalibrasi algoritma kuantitatif, serta perbaikan bug & stabilitas."
             echo "- **Version Code:** \`${VER_CODE}\`"
             echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
-            echo "#### Cara Install / Update di Android (Tanpa USB Debugging)"
-            echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Pembaruan Aplikasi (OTA)** lalu tekan **Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."
-            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key konsisten sehingga data lokal aman)."
+            echo "#### Cara Install / Update di Android"
+            echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Auto Update via GitHub** lalu tekan **Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."
+            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key konsisten sehingga data lokal tetap aman)."
           } > release-notes.md
 
           if gh release view "${TAG}" >/dev/null 2>&1; then

@@ -1,21 +1,36 @@
 package com.example
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import com.example.domain.AppUpdateCheckerEngine
 import com.example.domain.AppUpdateReleaseInfo
 import com.example.domain.AppUpdateState
 import com.example.domain.AppUpdateStatus
+import com.example.ui.components.OtaUpdateFloatingBanner
+import com.example.ui.components.SettingsAppUpdateSection
+import com.example.ui.theme.TradePulseTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class AppUpdateCheckerEngineTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
 
     @After
     fun tearDown() {
@@ -77,7 +92,7 @@ class AppUpdateCheckerEngineTest {
               "name": "Trade Pulse v1.1.48 (Build #77)",
               "html_url": "https://github.com/Xazaxc/Trade-Pulse/releases/tag/v1.1.48",
               "published_at": "2026-12-06T10:30:00Z",
-              "body": "#### Highlights\n- Peningkatan kecepatan chart\n- Dukungan OTA tanpa USB",
+              "body": "#### Highlights\n- Peningkatan kecepatan chart\n- Kalibrasi algoritma kuantitatif",
               "assets": [
                 {
                   "name": "latest-version.json",
@@ -100,7 +115,7 @@ class AppUpdateCheckerEngineTest {
             "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.1.48/TradePulse-latest.apk",
             parsed?.apkDownloadUrl
         )
-        assertTrue(parsed?.changelog.orEmpty().contains("Dukungan OTA tanpa USB"))
+        assertTrue(parsed?.changelog.orEmpty().contains("Kalibrasi algoritma kuantitatif"))
         assertFalse(parsed?.changelog.orEmpty().contains("####"))
     }
 
@@ -165,5 +180,56 @@ class AppUpdateCheckerEngineTest {
         assertFalse(AppUpdateCheckerEngine.stateFlow.value.isBannerDismissed)
         AppUpdateCheckerEngine.dismissBanner()
         assertTrue(AppUpdateCheckerEngine.stateFlow.value.isBannerDismissed)
+    }
+
+    @Test
+    fun settingsAppUpdateSection_andBanner_explainUpdateScopeWithoutUsbCopy() {
+        AppUpdateCheckerEngine.resetForTesting(
+            AppUpdateState(
+                currentVersionName = "1.1.40",
+                currentVersionCode = 40,
+                status = AppUpdateStatus.UPDATE_AVAILABLE,
+                latestRelease = AppUpdateReleaseInfo(
+                    versionCode = 45,
+                    versionName = "1.1.45",
+                    tagName = "v1.1.45",
+                    changelog = "Peningkatan UI portofolio & kalibrasi algoritma",
+                    apkDownloadUrl = AppUpdateCheckerEngine.DEFAULT_APK_DOWNLOAD_URL,
+                    releasePageUrl = AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL
+                ),
+                isBannerDismissed = false
+            )
+        )
+
+        composeRule.setContent {
+            TradePulseTheme(darkTheme = false) {
+                androidx.compose.foundation.layout.Column(
+                    modifier = androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    SettingsAppUpdateSection(
+                        updateStateFlow = AppUpdateCheckerEngine.stateFlow,
+                        isId = true,
+                        onCheckForUpdates = {}
+                    )
+                    OtaUpdateFloatingBanner(
+                        state = AppUpdateCheckerEngine.stateFlow.value,
+                        isId = true,
+                        onDismiss = {}
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("settings_ota_update_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_ota_whats_updated_panel").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Auto Update via GitHub").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Apa yang Diperbarui:").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("ota_update_floating_banner").performScrollTo().assertIsDisplayed()
+        assertTrue(
+            composeRule.onAllNodesWithText("USB", substring = true, ignoreCase = true)
+                .fetchSemanticsNodes()
+                .isEmpty()
+        )
     }
 }

@@ -21,11 +21,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -73,13 +78,13 @@ fun SettingsAppUpdateSection(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = if (isId) {
-                "PEMBARUAN APLIKASI • OTA INTERNET"
+                "PEMBARUAN APLIKASI • GITHUB"
             } else {
-                "APP UPDATES • OVER-THE-AIR (OTA)"
+                "APP UPDATES • GITHUB"
             },
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Bold,
@@ -88,7 +93,7 @@ fun SettingsAppUpdateSection(
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 6.dp)
+            modifier = Modifier.padding(start = 8.dp)
         )
 
         SettingsAppUpdateCard(
@@ -112,17 +117,18 @@ private fun SettingsAppUpdateCard(
     val hasUpdate = state.status == AppUpdateStatus.UPDATE_AVAILABLE
 
     AppleInsetGroupedCard(
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 4.dp,
-        ambientTint = if (hasUpdate) tpColors.blueAccent else null,
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 5.dp,
+        ambientTint = if (hasUpdate) tpColors.blueAccent else tpColors.blueAccent.copy(alpha = 0.55f),
         modifier = Modifier.testTag("settings_ota_update_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Header Row: Circle Icon + Title + Version Pill + Status Badge Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -130,12 +136,12 @@ private fun SettingsAppUpdateCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
                         .background(
                             brush = Brush.linearGradient(
                                 colors = if (hasUpdate) {
-                                    listOf(tpColors.blueAccent, Color(0xFF0051B3))
+                                    listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
                                 } else {
                                     listOf(tpColors.blueSoft, tpColors.subtleSurface)
                                 }
@@ -145,7 +151,7 @@ private fun SettingsAppUpdateCard(
                 ) {
                     if (isChecking) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(19.dp),
                             strokeWidth = 2.dp,
                             color = if (hasUpdate) Color.White else tpColors.blueAccent
                         )
@@ -156,23 +162,23 @@ private fun SettingsAppUpdateCard(
                                 AppUpdateStatus.UP_TO_DATE -> Icons.Rounded.CheckCircle
                                 else -> Icons.Rounded.CloudDownload
                             },
-                            contentDescription = if (isId) "Status Pembaruan OTA" else "OTA Update Status",
+                            contentDescription = if (isId) "Status Pembaruan Aplikasi" else "App Update Status",
                             tint = when {
                                 hasUpdate -> Color.White
                                 state.status == AppUpdateStatus.UP_TO_DATE -> tpColors.greenText
                                 else -> tpColors.blueAccent
                             },
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (isId) "Update Lewat Internet (Tanpa USB)" else "Internet OTA Updates (No USB)",
+                        text = if (isId) "Auto Update via GitHub" else "GitHub Auto-Updates",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = tpColors.textPrimary
@@ -180,16 +186,23 @@ private fun SettingsAppUpdateCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "v${state.currentVersionName} • Build #${state.currentVersionCode}",
-                        style = TabularMonoTextStyle.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = tpColors.textMuted
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(tpColors.subtleSurface)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "v${state.currentVersionName} • Build #${state.currentVersionCode}",
+                            style = TabularMonoTextStyle.copy(
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = tpColors.textMuted
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 val (badgeBg, badgeFg, badgeLabel) = when (state.status) {
@@ -216,7 +229,7 @@ private fun SettingsAppUpdateCard(
                     AppUpdateStatus.IDLE -> Triple(
                         tpColors.subtleSurface,
                         tpColors.textMuted,
-                        "OTA"
+                        "GitHub"
                     )
                 }
 
@@ -224,7 +237,7 @@ private fun SettingsAppUpdateCard(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(badgeBg)
-                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                        .padding(horizontal = 11.dp, vertical = 5.dp)
                         .testTag("settings_ota_status_badge"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -240,40 +253,66 @@ private fun SettingsAppUpdateCard(
                 }
             }
 
+            // Rounded Highlight Card when a newer GitHub Release is available
             if (hasUpdate && state.latestRelease != null) {
                 val release = state.latestRelease
                 Ios3DSubTile(
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = ConcentricTokens.TileRadius,
-                    containerColor = tpColors.blueSoft.copy(alpha = if (tpColors.isDark) 0.35f else 0.72f)
+                    cornerRadius = 24.dp,
+                    containerColor = tpColors.blueSoft.copy(alpha = if (tpColors.isDark) 0.35f else 0.78f)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        val buildSuffix = release.versionCode?.let { " (Build #$it)" }.orEmpty()
-                        Text(
-                            text = if (isId) {
-                                "Versi baru tersedia: v${release.versionName}$buildSuffix"
-                            } else {
-                                "New version ready: v${release.versionName}$buildSuffix"
-                            },
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = tpColors.blueOnSoft
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val buildSuffix = release.versionCode?.let { " • Build #$it" }.orEmpty()
+                            Text(
+                                text = if (isId) {
+                                    "Versi baru v${release.versionName}$buildSuffix"
+                                } else {
+                                    "New version v${release.versionName}$buildSuffix"
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = tpColors.blueOnSoft
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
-                        )
+                            Spacer(Modifier.width(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(tpColors.blueAccent)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = if (isId) "BARU" else "NEW",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White
+                                    )
+                                )
+                            }
+                        }
                         if (release.changelog.isNotBlank()) {
                             Text(
                                 text = release.changelog,
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 11.5.sp,
-                                    lineHeight = 16.sp,
+                                    lineHeight = 16.5.sp,
                                     color = tpColors.textSecondary
                                 ),
-                                maxLines = 3,
+                                maxLines = 4,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -281,33 +320,123 @@ private fun SettingsAppUpdateCard(
                 }
             }
 
+            // Rounded Panel Explaining What Gets Updated in Trade Pulse
+            Ios3DSubTile(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_ota_whats_updated_panel"),
+                cornerRadius = 24.dp,
+                containerColor = tpColors.subtleSurface.copy(alpha = if (tpColors.isDark) 0.72f else 0.90f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text(
+                        text = if (isId) "Apa yang Diperbarui:" else "What Gets Updated:",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.textPrimary
+                        )
+                    )
+
+                    UpdateScopeRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        iconTint = tpColors.blueAccent,
+                        iconBg = tpColors.blueSoft,
+                        title = if (isId) "Fitur & Tampilan UI Terbaru" else "New Features & iOS UI Polish",
+                        detail = if (isId) {
+                            "Pembaruan desain portofolio, grafik candle, serta alat bantu analisis terbaru."
+                        } else {
+                            "Refreshed portfolio layouts, interactive charts, and new analysis tools."
+                        }
+                    )
+
+                    UpdateScopeRow(
+                        icon = Icons.Rounded.Tune,
+                        iconTint = tpColors.greenText,
+                        iconBg = tpColors.greenSoft,
+                        title = if (isId) "Kalibrasi Algoritma & Sinyal" else "Algorithm & Signal Calibration",
+                        detail = if (isId) {
+                            "Penyempurnaan akurasi Swarm, proyeksi harga, dan manajemen risiko."
+                        } else {
+                            "Precision upgrades for Swarm signals, projections, and position sizing."
+                        }
+                    )
+
+                    UpdateScopeRow(
+                        icon = Icons.Rounded.Speed,
+                        iconTint = tpColors.amberText,
+                        iconBg = tpColors.amberSoft,
+                        title = if (isId) "Performa, Keamanan & Perbaikan Bug" else "Performance, Security & Bug Fixes",
+                        detail = if (isId) {
+                            "Optimasi kecepatan aplikasi; portofolio & pengaturan lokal tetap aman."
+                        } else {
+                            "Smoother rendering speed; local holdings and preferences stay intact."
+                        }
+                    )
+                }
+            }
+
             if (state.status == AppUpdateStatus.ERROR && !state.errorMessage.isNullOrBlank()) {
-                Text(
-                    text = state.errorMessage,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = tpColors.amberText,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Ios3DSubTile(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 22.dp,
+                    containerColor = tpColors.amberSoft.copy(alpha = if (tpColors.isDark) 0.35f else 0.78f)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(tpColors.amberText.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ErrorOutline,
+                                contentDescription = null,
+                                tint = tpColors.amberText,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Text(
+                            text = state.errorMessage,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = tpColors.amberText,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
             }
 
             val helperCopy = if (isId) {
-                "Ketuk Update Sekarang untuk mengunduh APK bertanda tangan resmi langsung lewat browser HP Anda—tanpa kabel USB dan data lokal tetap aman."
+                "Ketuk Update Sekarang untuk mengunduh APK bertanda tangan resmi langsung lewat browser HP Anda."
             } else {
-                "Tap Update Now to download the signed APK directly in your phone's browser—no USB cable needed and local data stays intact."
+                "Tap Update Now to download the official signed APK directly in your phone's browser."
             }
             Text(
                 text = helperCopy,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
-                    lineHeight = 15.5.sp,
+                    lineHeight = 16.sp,
                     color = tpColors.textMuted
-                )
+                ),
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
 
-            // Primary Action Row
+            // Primary Action Row (Pill Buttons)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -382,7 +511,7 @@ private fun SettingsAppUpdateCard(
                 }
             }
 
-            // Secondary row: Release Notes link + last checked timestamp
+            // Secondary Row: Rounded Timestamp Pill + Rounded Release Notes Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -395,41 +524,53 @@ private fun SettingsAppUpdateCard(
                 } else {
                     if (isId) "Sumber: GitHub Releases" else "Source: GitHub Releases"
                 }
-                Text(
-                    text = checkedText,
-                    style = TabularMonoTextStyle.copy(
-                        fontSize = 10.sp,
-                        color = tpColors.textSubtle
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .clip(CircleShape)
+                        .background(tpColors.subtleSurface)
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = checkedText,
+                        style = TabularMonoTextStyle.copy(
+                            fontSize = 10.sp,
+                            color = tpColors.textMuted
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp))
 
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
+                        .background(tpColors.blueSoft)
                         .clickable {
                             haptics.tap()
                             AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.releasePageUrl)
                         }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .minimumInteractiveComponentSize()
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                         .testTag("settings_ota_open_release_button"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
                         text = if (isId) "Catatan Rilis" else "Release Notes",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = tpColors.blueAccent
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.blueOnSoft
                         )
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                         contentDescription = null,
-                        tint = tpColors.blueAccent,
+                        tint = tpColors.blueOnSoft,
                         modifier = Modifier.size(13.dp)
                     )
                 }
@@ -438,9 +579,63 @@ private fun SettingsAppUpdateCard(
     }
 }
 
+@Composable
+private fun UpdateScopeRow(
+    icon: ImageVector,
+    iconTint: Color,
+    iconBg: Color,
+    title: String,
+    detail: String
+) {
+    val tpColors = TradePulseTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(iconBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tpColors.textPrimary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.5.sp,
+                    color = tpColors.textSecondary
+                )
+            )
+        }
+    }
+}
+
 /**
- * Sleek dismissible Apple HIG Liquid Glass banner displayed automatically when a newer OTA
- * release is published on GitHub Releases, giving 1-tap access without USB debugging.
+ * Sleek dismissible Apple HIG Liquid Glass banner displayed automatically when a newer
+ * release is published on GitHub Releases, giving 1-tap browser download access.
  */
 @Composable
 fun OtaUpdateFloatingBanner(
@@ -464,8 +659,8 @@ fun OtaUpdateFloatingBanner(
     ) {
         val release = state.latestRelease ?: return@AnimatedVisibility
         LiquidGlassChromeSurface(
-            shape = RoundedCornerShape(22.dp),
-            cornerRadius = 22.dp,
+            shape = RoundedCornerShape(28.dp),
+            cornerRadius = 28.dp,
             elevation = 8.dp,
             tintColor = tpColors.blueAccent,
             modifier = Modifier
@@ -475,13 +670,13 @@ fun OtaUpdateFloatingBanner(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .background(tpColors.blueSoft),
                     contentAlignment = Alignment.Center
@@ -512,7 +707,11 @@ fun OtaUpdateFloatingBanner(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isId) "Unduh langsung via internet (tanpa USB)" else "Download over internet (no USB)",
+                        text = if (isId) {
+                            "Fitur baru, UI & pembaruan algoritma siap diunduh"
+                        } else {
+                            "New features, UI polish & engine updates ready"
+                        },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.5.sp,
                             color = tpColors.textMuted
@@ -531,7 +730,7 @@ fun OtaUpdateFloatingBanner(
                             haptics.confirm()
                             AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 13.dp, vertical = 8.dp)
                         .testTag("ota_banner_update_button"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -551,6 +750,8 @@ fun OtaUpdateFloatingBanner(
                     },
                     modifier = Modifier
                         .size(36.dp)
+                        .clip(CircleShape)
+                        .background(tpColors.subtleSurface)
                         .minimumInteractiveComponentSize()
                         .testTag("ota_banner_dismiss_button")
                 ) {

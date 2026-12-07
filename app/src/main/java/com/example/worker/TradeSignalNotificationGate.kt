@@ -6,6 +6,7 @@ import com.example.data.AssetCategory
 import com.example.data.MarketAssetSnapshot
 import com.example.data.ResolvedAsset
 import com.example.domain.ActionableTradeTimingPlan
+import com.example.domain.AssetMarketProfile
 import com.example.domain.BacktestSignalVerdict
 import com.example.domain.Candle
 import com.example.domain.StrategyMode
@@ -244,14 +245,30 @@ object TradeSignalNotificationGate {
 
         val emitted = mutableListOf<SmartSignalNotificationDispatch>()
         for (snap in ordered) {
-            val candles: List<Candle> = snap.dailyCandles
             val session = runCatching {
                 MarketSessionHelper.getSessionStatus(asset = snap.asset, nowMillis = nowMillis)
             }.getOrNull()
+            val isSessionOpen = session?.phase == com.example.ui.components.MarketSessionPhase.OPEN
+            val marketProfile = AssetMarketProfile.resolve(
+                category = snap.asset.category,
+                symbol = snap.asset.symbol,
+                isSessionOpen = isSessionOpen
+            )
+            // Pilar 5: Structural bar-close only — drop the still-forming intraday bar when session is live
+            // so notifications never fire from per-second micro-noise or unclosed wicks.
+            val structuralCandles: List<Candle> = if (
+                isSessionOpen &&
+                marketProfile != AssetMarketProfile.GOLD_DAILY_SPREAD &&
+                snap.dailyCandles.size > 40
+            ) {
+                snap.dailyCandles.dropLast(1)
+            } else {
+                snap.dailyCandles
+            }
 
             val evalPair = UnifiedExecutionTimingEngine.evaluateWithCandles(
                 symbol = snap.asset.symbol,
-                candles = candles,
+                candles = structuralCandles,
                 mode = mode,
                 category = snap.asset.category,
                 language = language,

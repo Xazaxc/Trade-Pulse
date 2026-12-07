@@ -112,6 +112,8 @@ import com.example.domain.AppWideTrafficAndLagSelfHealer
 import com.example.domain.AutonomousAlgorithmSynthesizerEngine
 import com.example.domain.CircuitBreakerState
 import com.example.domain.FalseCodeSelfRepairAndEquilibriumEngine
+import com.example.domain.GemmaBackgroundRole
+import com.example.domain.GemmaBackgroundState
 import com.example.domain.LiveCrashAndStagedSelfHealEngine
 import com.example.domain.MetaSelfHealReport
 import com.example.domain.ProcessLogCategory
@@ -131,6 +133,7 @@ import com.example.util.DisplayCurrency
 import com.example.util.rememberTactileHaptics
 import com.example.worker.AutonomousLmTrainingScheduler
 import com.example.worker.BackgroundBatteryMode
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -180,7 +183,11 @@ fun SettingsAndDiagnosticsDialog(
     onRunSelfHealAudit: () -> Unit,
     onRunSelfHealFaultTest: () -> Unit,
     onClearExecutionLogs: () -> Unit,
-    onSynthesizeAlgo: () -> Unit
+    onSynthesizeAlgo: () -> Unit,
+    gemmaBackgroundStateFlow: StateFlow<GemmaBackgroundState> = remember { MutableStateFlow(GemmaBackgroundState()) },
+    onToggleGemmaBackgroundEnabled: (Boolean) -> Unit = {},
+    onToggleGemmaBackgroundRole: (GemmaBackgroundRole, Boolean) -> Unit = { _, _ -> },
+    onRunGemmaBackgroundNow: () -> Unit = {}
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
@@ -462,6 +469,15 @@ fun SettingsAndDiagnosticsDialog(
                                         onSignOutCloud = onSignOutCloud
                                     )
                                 }
+                                item(key = "gemma_bg_section", contentType = "gemma_bg_card") {
+                                    SettingsGemmaBackgroundSection(
+                                        gemmaStateFlow = gemmaBackgroundStateFlow,
+                                        isId = isId,
+                                        onToggleEnabled = onToggleGemmaBackgroundEnabled,
+                                        onToggleRole = onToggleGemmaBackgroundRole,
+                                        onRunNow = onRunGemmaBackgroundNow
+                                    )
+                                }
                                 item(key = "telemetry_section", contentType = "telemetry_card") {
                                     SettingsTelemetrySection(
                                         systemTelemetryFlow = systemTelemetryFlow,
@@ -553,6 +569,14 @@ fun SettingsAndDiagnosticsDialog(
                                         onBackupToCloud = onBackupToCloud,
                                         onRestoreFromCloud = onRestoreFromCloud,
                                         onSignOutCloud = onSignOutCloud
+                                    )
+
+                                    SettingsGemmaBackgroundSection(
+                                        gemmaStateFlow = gemmaBackgroundStateFlow,
+                                        isId = isId,
+                                        onToggleEnabled = onToggleGemmaBackgroundEnabled,
+                                        onToggleRole = onToggleGemmaBackgroundRole,
+                                        onRunNow = onRunGemmaBackgroundNow
                                     )
 
                                     SettingsTelemetrySection(

@@ -55,6 +55,8 @@ import com.example.data.CloudBackupStatusSnapshot
 import com.example.data.local.AppSystemTelemetrySnapshot
 import com.example.data.local.LiveLearningSessionState
 import com.example.domain.AppProcessLogEntry
+import com.example.domain.GemmaBackgroundRole
+import com.example.domain.GemmaBackgroundState
 import com.example.domain.MetaSelfHealReport
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.AppleGreen
@@ -317,7 +319,11 @@ fun LiquidGlassHeader(
     onClearExecutionLogs: () -> Unit = {},
     onSynthesizeAlgo: () -> Unit = {
         com.example.domain.AutonomousAlgorithmSynthesizerEngine.synthesizeNextGenerationNow(language)
-    }
+    },
+    gemmaBackgroundStateFlow: StateFlow<GemmaBackgroundState> = remember { MutableStateFlow(GemmaBackgroundState()) },
+    onToggleGemmaBackgroundEnabled: (Boolean) -> Unit = {},
+    onToggleGemmaBackgroundRole: (GemmaBackgroundRole, Boolean) -> Unit = { _, _ -> },
+    onRunGemmaBackgroundNow: () -> Unit = {}
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
@@ -599,7 +605,11 @@ fun LiquidGlassHeader(
             onRunSelfHealAudit = onRunSelfHealAudit,
             onRunSelfHealFaultTest = onRunSelfHealFaultTest,
             onClearExecutionLogs = onClearExecutionLogs,
-            onSynthesizeAlgo = onSynthesizeAlgo
+            onSynthesizeAlgo = onSynthesizeAlgo,
+            gemmaBackgroundStateFlow = gemmaBackgroundStateFlow,
+            onToggleGemmaBackgroundEnabled = onToggleGemmaBackgroundEnabled,
+            onToggleGemmaBackgroundRole = onToggleGemmaBackgroundRole,
+            onRunGemmaBackgroundNow = onRunGemmaBackgroundNow
         )
     }
 }

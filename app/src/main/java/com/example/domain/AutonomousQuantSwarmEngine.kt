@@ -75,7 +75,9 @@ data class SwarmConsensusReport(
     val dialogueNarrativeId: String,
     val dialogueNarrativeEn: String,
     val riskDirectiveId: String,
-    val riskDirectiveEn: String
+    val riskDirectiveEn: String,
+    val newsVsFlowDivergence: Boolean = false,
+    val marketProfile: AssetMarketProfile = AssetMarketProfile.EQUITY_SESSION
 )
 
 /**
@@ -293,7 +295,13 @@ object AutonomousQuantSwarmEngine {
     ): SwarmConsensusReport {
         val resolvedSym = resolvePrimarySymbol(targetSymbol, snapshots, kalmanStates)
         val primarySnap = findSnapshotIgnoreCase(resolvedSym, snapshots)
-        val sig = buildCacheSignature(resolvedSym, primarySnap, snapshots.size, headlines, language, 0)
+        val marketProfile = AssetMarketProfile.resolve(
+            category = primarySnap?.asset?.category,
+            symbol = resolvedSym,
+            isSessionOpen = true
+        )
+        // Pilar 2: Bit-for-bit cross-device determinism — cache key depends ONLY on canonical market inputs
+        val sig = buildCacheSignature(resolvedSym, primarySnap, snapshots.size, headlines, language, 0, "canonical_v2")
         val nowMs = System.currentTimeMillis()
         swarmMemoCache[resolvedSym + "_" + language.name]?.let { cached ->
             if (cached.signature == sig && (nowMs - cached.createdAtMs) <= MEMO_TTL_MS) {
@@ -305,11 +313,13 @@ object AutonomousQuantSwarmEngine {
         val kalmanPrimary = kalmanStates.firstOrNull { it.symbol.equals(resolvedSym, ignoreCase = true) }
             ?: kalmanStates.firstOrNull()
 
-        // Jembatan Tahap 1-7
+        // Single-Entry Kalman Foundation Node (Pilar 2: no circular re-entry of newsScore/avgChange)
         val topPageRank = pageRankScores.values.maxOrNull() ?: 0.85
-        val kalmanVel = kalmanPrimary?.velocityPct ?: (primarySnap?.changePercent ?: 0.0)
-        val kalmanSnr = kalmanPrimary?.signalToNoiseRatio ?: 1.8
-        val foundationProb = ((baseBullishPosteriorPct ?: 50).coerceIn(10, 90)) / 100.0
+        val kalmanVel = (kalmanPrimary?.velocityPct ?: (primarySnap?.changePercent ?: 0.0))
+            .takeIf { it.isFinite() }?.coerceIn(-18.0, 18.0) ?: 0.0
+        val kalmanSnr = (kalmanPrimary?.signalToNoiseRatio ?: 1.8)
+            .takeIf { it.isFinite() }?.coerceIn(0.6, 9.8) ?: 1.8
+        val foundationProb = sigmoid((kalmanVel * 0.48).coerceIn(-2.2, 2.2)).coerceIn(0.10, 0.90)
 
         // Node 8: Hurst Exponent (R/S) & Kaufman Fractal Efficiency Ratio
         val (hurstH, fractalEr) = computeHurstAndFractalEfficiency(tensor)
@@ -340,10 +350,21 @@ object AutonomousQuantSwarmEngine {
         val (phaseId, phaseEn) = classifyCyclePhase(phaseRad)
 
         // Node 12: Microstructure Order-Flow Proxy (VPIN, Amihud & Smart Money A/D)
-        val (vpinToxicity, smartMoneyFlow, amihudScore) = computeMicrostructureOrderFlow(tensor)
-        val microProb = sigmoid(smartMoneyFlow * 1.35 - (vpinToxicity - 0.55) * 0.65 * signOrZero(-smartMoneyFlow))
-            .coerceIn(0.12, 0.88)
-        val microConf = (0.58 + abs(smartMoneyFlow) * 0.28 + vpinToxicity * 0.12).coerceIn(0.48, 0.93)
+        // Pilar 5: Safely fallback VPIN on daily-spread assets (e.g., Antam/Digital Gold)
+        val (rawVpin, rawSmartMoney, amihudScore) = computeMicrostructureOrderFlow(tensor)
+        val vpinToxicity = if (marketProfile.allowsIntradayVpin) rawVpin else 0.35
+        val smartMoneyFlow = if (marketProfile.allowsIntradayVpin) rawSmartMoney else 0.0
+        val microProb = if (marketProfile.allowsIntradayVpin) {
+            sigmoid(smartMoneyFlow * 1.35 - (vpinToxicity - 0.55) * 0.65 * signOrZero(-smartMoneyFlow))
+                .coerceIn(0.12, 0.88)
+        } else {
+            0.50
+        }
+        val microConf = if (marketProfile.allowsIntradayVpin) {
+            (0.58 + abs(smartMoneyFlow) * 0.28 + vpinToxicity * 0.12).coerceIn(0.48, 0.93)
+        } else {
+            0.35
+        }
 
         // Node 13: Hawkes Self-Exciting News Point Process & Causal FinNLP
         val (hawkesIntensity, nlpPolarity, matchedHeadlineCount) = computeHawkesAndCausalNlp(
@@ -508,10 +529,14 @@ object AutonomousQuantSwarmEngine {
             )
         }
 
-        // Round 2b: GARCH(1,1) Tail-Risk -> Quarter-Kelly & Bayesian Aggregator
-        var kellyRiskHaircut = 1.0
+        // Round 2b: GARCH(1,1) Tail-Risk -> Unified Position Sizing Haircut (Pilar 2 & 3)
+        val canonicalHaircut = UnifiedPositionSizingService.computeUnifiedKellyHaircut(
+            cvar95DailyPct = cvar95DailyPct,
+            vpinToxicity = vpinToxicity,
+            isTrapDetected = newsVsFlowDivergence
+        )
+        val kellyRiskHaircut = canonicalHaircut.multiplier
         if (cvar95DailyPct >= 3.6 || vpinToxicity >= 0.68) {
-            kellyRiskHaircut = if (cvar95DailyPct >= 5.2 || vpinToxicity >= 0.76) 0.62 else 0.78
             foundationLogOdds *= 0.86
             garchLogOdds -= 0.14
             messages.add(
@@ -535,6 +560,7 @@ object AutonomousQuantSwarmEngine {
                 )
             )
         }
+        // Pilar 2: Round 2c directional Gemma injection removed to eliminate double-counting & preserve bit-for-bit determinism.
 
         // Round 3: Spectral Entropy -> MCTS-PRM & Conformal Meta-Controller
         if (shannonEntropy >= 0.84) {
@@ -584,7 +610,8 @@ object AutonomousQuantSwarmEngine {
             )
         }
 
-        // Supra-Bayesian Log-Linear Pooling + Online Logistic Regression ML Calibration
+        // Single-Pass Supra-Bayesian Log-Linear Pooling + Canonical Platt Calibration
+        // Pilar 2: Each orthogonal feature (Kalman, Hurst, GARCH, OU, Spectral, VPIN, Hawkes) enters log-odds ONCE.
         val totalWeight = (wFoundation + wHurst + wGarch + wOu + wSpectral + wMicro + wHawkes).coerceAtLeast(1e-6)
         val pooledLogOdds = (
             wFoundation * foundationLogOdds +
@@ -596,11 +623,9 @@ object AutonomousQuantSwarmEngine {
                 wHawkes * hawkesLogOdds
             ) / totalWeight
 
-        // Use canonical deterministic weights so identical market inputs produce bit-for-bit identical
-        // swarm posteriors across all devices regardless of local Room learning history or call order.
-        val mlProb = AdaptiveMlLearningEngine.predictCanonicalBullishProb(mlFeatures)
-        val swarmBaseProb = sigmoid(pooledLogOdds * 1.15).coerceIn(0.08, 0.92)
-        val finalBullishProb = (0.78 * swarmBaseProb + 0.22 * mlProb).coerceIn(0.08, 0.92)
+        // Canonical Platt-calibrated posterior (strictly bit-for-bit identical across devices)
+        val safePooled = pooledLogOdds.takeIf { it.isFinite() }?.coerceIn(-3.0, 3.0) ?: 0.0
+        val finalBullishProb = sigmoid(safePooled * 1.12).coerceIn(0.08, 0.92)
         val bullishPct = (finalBullishProb * 100.0).roundToInt().coerceIn(8, 92)
         val bearishPct = (100 - bullishPct).coerceIn(8, 92)
 
@@ -625,10 +650,14 @@ object AutonomousQuantSwarmEngine {
 
         val edgeProb = max(finalBullishProb, 1.0 - finalBullishProb)
         val payoffB = (1.65 + fractalEr * 0.45).coerceIn(1.25, 2.40)
-        val rawKelly = ((edgeProb * payoffB - (1.0 - edgeProb)) / payoffB).coerceAtLeast(0.0)
-        val quarterKelly = 0.25 * rawKelly
-        val volTargetCap = (15.0 / max(garchAnnVolPct, 8.0)) * 0.25
-        val recommendedKellyPct = (min(quarterKelly, volTargetCap) * kellyRiskHaircut * 100.0).coerceIn(1.5, 22.5)
+        val unifiedSizing = UnifiedPositionSizingService.computeUnifiedSizing(
+            winProbability = edgeProb,
+            realizedAnnualVolFraction = (garchAnnVolPct / 100.0).coerceIn(0.08, 2.50),
+            payoffRatioOverride = payoffB,
+            haircut = canonicalHaircut,
+            enforceMinFloor = true
+        )
+        val recommendedKellyPct = unifiedSizing.recommendedPositionPct
 
         // Pure deterministic inference: do NOT mutate global expert maps during evaluation calls.
 
@@ -817,7 +846,9 @@ object AutonomousQuantSwarmEngine {
             dialogueNarrativeId = dialogueId,
             dialogueNarrativeEn = dialogueEn,
             riskDirectiveId = riskDirId,
-            riskDirectiveEn = riskDirEn
+            riskDirectiveEn = riskDirEn,
+            newsVsFlowDivergence = newsVsFlowDivergence,
+            marketProfile = marketProfile
         )
 
         if (swarmMemoCache.size >= MAX_SWARM_CACHE) {
@@ -1381,7 +1412,8 @@ object AutonomousQuantSwarmEngine {
         snapCount: Int,
         headlines: List<MarketHeadline>,
         language: AppLanguage,
-        mlRevision: Int
+        mlRevision: Int,
+        gemmaSig: String = "0"
     ): String {
         val pricePart = String.format(Locale.US, "%.4f", snap?.lastPrice ?: 0.0)
         val chgPart = String.format(Locale.US, "%.2f", snap?.changePercent ?: 0.0)
@@ -1390,7 +1422,7 @@ object AutonomousQuantSwarmEngine {
             .take(6)
             .joinToString("|") { it.title.take(32) }
             .hashCode()
-        return "$symbol|$pricePart|$chgPart|$snapCount|${headlines.size}|$headHash|${language.name}"
+        return "$symbol|$pricePart|$chgPart|$snapCount|${headlines.size}|$headHash|${language.name}|$gemmaSig"
     }
 
     private fun linearRegressionSlope(x: DoubleArray, y: DoubleArray): Double {

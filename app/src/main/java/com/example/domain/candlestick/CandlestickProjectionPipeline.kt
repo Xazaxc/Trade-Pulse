@@ -1,8 +1,10 @@
 package com.example.domain.candlestick
 
+import com.example.domain.AssetMarketProfile
 import com.example.domain.Candle
 import com.example.domain.CandlestickForecastDirection
 import com.example.domain.CandlestickForwardForecast
+import com.example.domain.UnifiedRegimeAndTrapState
 import com.example.util.AppLanguage
 import java.util.Locale
 import kotlin.math.abs
@@ -34,7 +36,10 @@ object CandlestickProjectionPipeline {
         newsSentimentScore: Double? = null,
         ghostHorizon: Int = 5,
         precomputedGuard: SanitizedOhlcvSeries? = null,
-        precomputedPartial: DecisionRiskAndErrorEngine.PrecomputedPartialIndicators? = null
+        precomputedPartial: DecisionRiskAndErrorEngine.PrecomputedPartialIndicators? = null,
+        consensusBullishProb: Double? = null,
+        marketProfile: AssetMarketProfile = AssetMarketProfile.EQUITY_SESSION,
+        unifiedRegimeAndTrap: UnifiedRegimeAndTrapState? = null
     ): CandlestickForwardForecast {
         val isId = language == AppLanguage.ID
 
@@ -123,8 +128,16 @@ object CandlestickProjectionPipeline {
             language = language
         )
         val stochasticProbAdj = (stochasticSig.probabilityLogitAdjustment * 0.08).coerceIn(-0.06, 0.06)
-        val fusedBullProb = (0.74 * eval.calibratedBullProb + 0.22 * tsEnsemble.ensembleBullProb + 0.04 * (0.5 + stochasticProbAdj))
+        val technicalShortTermProb = (0.74 * eval.calibratedBullProb + 0.22 * tsEnsemble.ensembleBullProb + 0.04 * (0.5 + stochasticProbAdj))
             .coerceIn(0.15, 0.85)
+        // Pilar 1: Single Source of Truth — when Swarm/Meta Bayesian Consensus is provided,
+        // align primary direction & 5 Ghost Candles drift directly to the Swarm consensus so
+        // charts never contradict the main directional verdict.
+        val validConsensus = consensusBullishProb?.takeIf { it.isFinite() }?.coerceIn(0.15, 0.85)
+        val fusedBullProb = validConsensus ?: technicalShortTermProb
+        val shortTermDivergesFromConsensus = validConsensus != null &&
+            ((validConsensus >= 0.57 && technicalShortTermProb <= 0.45) ||
+                (validConsensus <= 0.43 && technicalShortTermProb >= 0.55))
         val bullProb = (fusedBullProb * 100.0).roundToInt().coerceIn(15, 85)
         val bearProb = 100 - bullProb
         val direction = when {
@@ -190,7 +203,10 @@ object CandlestickProjectionPipeline {
             CandlestickForecastDirection.BEARISH -> 1.0 - fusedBullProb
             CandlestickForecastDirection.CONSOLIDATION -> 0.50
         }
-        val isRiskAlert = eval.driftReport.isDriftDetected || eval.trapAlert.isTrapWarning
+        val isRiskAlert = eval.driftReport.isDriftDetected ||
+            eval.trapAlert.isTrapWarning ||
+            unifiedRegimeAndTrap?.isRegimeShift == true ||
+            unifiedRegimeAndTrap?.isTrapDetected == true
         val riskSizing = DecisionRiskAndErrorEngine.computeKellyVolatilitySizing(
             winProbability = dominantProb,
             entryPrice = liveBar.close,
@@ -234,6 +250,18 @@ object CandlestickProjectionPipeline {
         val secondDriver = eval.attributions.getOrNull(1)
         val liveRsi = roundTo(eval.indicators.rsi14[n - 1], 1)
 
+        val divergenceNote = if (shortTermDivergesFromConsensus) {
+            val stPct = (technicalShortTermProb * 100.0).roundToInt()
+            if (isId) {
+                " [Catatan: Teknis Jangka Pendek $stPct% berbeda dari Konsensus Penuh $bullProb%; proyeksi 5 Ghost Candles diselaraskan ke Konsensus Penuh.]"
+            } else {
+                " [Note: Short-Term Technical $stPct% diverges from Full Consensus $bullProb%; 5 Ghost Candles drift is aligned to Full Consensus.]"
+            }
+        } else ""
+        val goldProfileNote = if (marketProfile == AssetMarketProfile.GOLD_DAILY_SPREAD) {
+            if (isId) " [Profil Spread Harian Emas: mikrostruktur per-detik nonaktif.]" else " [Gold Daily-Spread Profile: per-second microstructure disabled.]"
+        } else ""
+
         val reasoning = buildLockedNarrative(
             isId = isId,
             liveHmm = liveHmm,
@@ -244,7 +272,7 @@ object CandlestickProjectionPipeline {
             trap = eval.trapAlert,
             risk = riskSizing,
             rsi14 = liveRsi
-        ) + " " + (if (isId) tsEnsemble.summaryId else tsEnsemble.summaryEn)
+        ) + " " + (if (isId) tsEnsemble.summaryId else tsEnsemble.summaryEn) + divergenceNote + goldProfileNote
 
         val isLiveBarNote = if (isId) {
             val guardTxt = if (guarded.report.anomalyTickCount > 0) {

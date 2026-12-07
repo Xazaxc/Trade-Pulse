@@ -7,21 +7,27 @@ import com.example.domain.AlgorithmicNlgWriter
 import com.example.domain.AnalysisTaskType
 import com.example.domain.AutonomousLearningBrainEngine
 import com.example.domain.AutonomousQuantSwarmEngine
+import com.example.domain.GemmaBackgroundEngine
 import com.example.domain.MetaAlgorithmEngine
 import com.example.domain.PortfolioRebalancePlan
 import com.example.domain.ResearchNlpAndGroundingEngine
 import com.example.domain.StrategyMode
 import com.example.domain.UnifiedQuantFormulaEngine
+import com.example.domain.CloudCatalystAssessment
 import com.example.domain.SwarmConsensusReport
 import com.example.domain.SwarmExtendedAndReadabilityEngine
 import com.example.domain.TechnicalAnalysisResult
+import com.example.domain.candlestick.QuantitativeAiContextBridge
 import com.example.util.AppLanguage
 import com.example.util.TextSanitizer
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.Tool
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -36,7 +42,7 @@ enum class MarketSentimentBias { BULLISH, NEUTRAL, BEARISH }
 enum class AiValidationStatus { VERIFIED, ANOMALY_WARNING, LOCAL_READY }
 
 enum class AiModelSlot(val modelId: String, val displayName: String) {
-    PRIMARY("gemini-3.8-flash", "Gemini 3.8 Flash"),
+    PRIMARY("gemini-4-hydrogen", "Gemini 4 Hydrogen"),
     LITE("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite")
 }
 
@@ -235,13 +241,21 @@ class GeminiAiService {
     companion object {
         private const val HYBRID_CLOUD_TIMEOUT_MS = 14_000L
         private const val FEEDBACK_CLOUD_TIMEOUT_MS = 12_000L
+        private const val CATALYST_ARBITRATION_TIMEOUT_MS = 2_600L
         private val quotaRouter = DualModelQuotaRouter()
     }
 
     private data class GroundedInferenceResult(
         val slot: AiModelSlot,
         val text: String,
-        val webSources: List<GroundedSource> = emptyList()
+        val webSources: List<GroundedSource> = emptyList(),
+        val customEngineLabel: String? = null
+    )
+
+    private data class CloudSynthesisResult(
+        val slot: AiModelSlot,
+        val text: String,
+        val customEngineLabel: String? = null
     )
 
     private val primaryResearchModel: GenerativeModel by lazy {
@@ -250,6 +264,9 @@ class GeminiAiService {
             generationConfig = generationConfig {
                 temperature = 0.14f
                 maxOutputTokens = 1400
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = ThinkingLevel.LOW
+                }
             }
         )
     }
@@ -261,6 +278,9 @@ class GeminiAiService {
             generationConfig = generationConfig {
                 temperature = 0.14f
                 maxOutputTokens = 1400
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = ThinkingLevel.LOW
+                }
             }
         )
     }
@@ -271,18 +291,117 @@ class GeminiAiService {
             generationConfig = generationConfig {
                 temperature = 0.14f
                 maxOutputTokens = 1400
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = ThinkingLevel.MINIMAL
+                }
             }
         )
     }
 
-    private fun badge(language: AppLanguage, usedHybrid: Boolean, slot: AiModelSlot? = null): String {
+    /**
+     * Pillar 6: Structured JSON Cloud Catalyst Arbitrator (`gemini-3.5-flash-lite`, <= 2.6s timeout).
+     * Extracts catalystType, severity, trapWarning, and brief rationale strictly for
+     * `UnifiedRegimeAndTrapState`, `computeUnifiedKellyHaircut`, and `hotInsights` (never directional double-counting).
+     */
+    private val catalystArbitrationModel: GenerativeModel by lazy {
+        val catalystSchema = Schema.obj(
+            properties = mapOf(
+                "catalystType" to Schema.enumeration(
+                    listOf("CENTRAL_BANK", "EARNINGS_SURPRISE", "REGULATION_LEGAL", "MACRO_SHOCK", "NOISE")
+                ),
+                "severity" to Schema.enumeration(listOf("LOW", "MEDIUM", "HIGH")),
+                "trapWarning" to Schema.boolean(),
+                "rationale" to Schema.string()
+            )
+        )
+        Firebase.ai.generativeModel(
+            modelName = AiModelSlot.LITE.modelId,
+            generationConfig = generationConfig {
+                temperature = 0.05f
+                maxOutputTokens = 220
+                responseMimeType = "application/json"
+                responseSchema = catalystSchema
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = ThinkingLevel.MINIMAL
+                }
+            }
+        )
+    }
+
+    suspend fun arbitrateCloudCatalyst(
+        symbol: String,
+        headlines: List<MarketHeadline>,
+        bocpdProb: Double,
+        vpinHawkesDivergence: Boolean,
+        language: AppLanguage
+    ): CloudCatalystAssessment {
+        val cleanSym = symbol.trim().uppercase(Locale.US)
+        val topTitles = headlines
+            .filter { it.title.isNotBlank() }
+            .sortedByDescending { it.relatedSymbol.equals(cleanSym, ignoreCase = true) }
+            .take(5)
+            .map { it.title.take(120) }
+
+        val fallback = CloudCatalystAssessment.buildDeterministicFallback(
+            symbol = cleanSym,
+            headlineTexts = topTitles,
+            bocpdProb = bocpdProb,
+            vpinHawkesDivergence = vpinHawkesDivergence
+        )
+
+        if (topTitles.isEmpty() || quotaRouter.isInProjectBillingCooldown()) {
+            GemmaBackgroundEngine.recordCloudCatalystAssessment(fallback)
+            return fallback
+        }
+
+        val plan = quotaRouter.planCandidates(preferLiteFirst = true, allowForceProbeWhenCoolingDown = false)
+        if (AiModelSlot.LITE !in plan.candidates || !quotaRouter.tryAcquireSlot(AiModelSlot.LITE, forceProbe = false)) {
+            GemmaBackgroundEngine.recordCloudCatalystAssessment(fallback)
+            return fallback
+        }
+
+        val prompt = buildString {
+            append("Classify the dominant market catalyst for ").append(cleanSym).append(". ")
+            append("BOCPD_change_point=").append(String.format(Locale.US, "%.2f", bocpdProb)).append(", ")
+            append("VPIN_Hawkes_divergence=").append(vpinHawkesDivergence).append(". ")
+            append("Headlines: ").append(topTitles.joinToString(" | ")).append(". ")
+            append("Return JSON with catalystType (CENTRAL_BANK|EARNINGS_SURPRISE|REGULATION_LEGAL|MACRO_SHOCK|NOISE), ")
+            append("severity (LOW|MEDIUM|HIGH), trapWarning (true if fundamental falling-knife or bull-trap risk), ")
+            append("and concise rationale (max 18 words in ").append(if (language == AppLanguage.ID) "Indonesian" else "English").append(").")
+        }
+
+        val parsed = runCatching {
+            val rawText = withTimeout(CATALYST_ARBITRATION_TIMEOUT_MS) {
+                catalystArbitrationModel.generateContent(prompt).text.orEmpty()
+            }
+            CloudCatalystAssessment.parseStrictJson(symbol = cleanSym, rawJson = rawText)
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            quotaRouter.markTransientFailure(AiModelSlot.LITE)
+        }.getOrNull()
+
+        val result = if (parsed != null) {
+            quotaRouter.markSuccess(AiModelSlot.LITE)
+            parsed
+        } else {
+            fallback
+        }
+        GemmaBackgroundEngine.recordCloudCatalystAssessment(result)
+        return result
+    }
+
+    private fun badge(
+        language: AppLanguage,
+        usedHybrid: Boolean,
+        slot: AiModelSlot? = null,
+        customEngineLabel: String? = null
+    ): String {
+        if (usedHybrid && !customEngineLabel.isNullOrBlank()) {
+            return customEngineLabel
+        }
         return if (usedHybrid) {
             val modelName = slot?.displayName ?: AiModelSlot.PRIMARY.displayName
-            if (language == AppLanguage.ID) {
-                "RAG Vector Store + Google Search + $modelName"
-            } else {
-                "RAG Vector Store + Google Search + $modelName"
-            }
+            "RAG Vector Store + Google Search + $modelName"
         } else {
             if (language == AppLanguage.ID) {
                 "RAG Vector Store + Google Search • 10-Algoritma Kuantitatif"
@@ -296,7 +415,8 @@ class GeminiAiService {
         prompt: String,
         preferLiteFirst: Boolean = false,
         useSearchGrounding: Boolean = true,
-        timeoutMs: Long = HYBRID_CLOUD_TIMEOUT_MS
+        timeoutMs: Long = HYBRID_CLOUD_TIMEOUT_MS,
+        maxTokens: Int = 520
     ): GroundedInferenceResult? {
         val plan = quotaRouter.planCandidates(
             preferLiteFirst = preferLiteFirst,
@@ -376,15 +496,48 @@ class GeminiAiService {
     private suspend fun tryRequestCloudSynthesis(
         prompt: String,
         preferLiteFirst: Boolean = false,
-        timeoutMs: Long = HYBRID_CLOUD_TIMEOUT_MS
-    ): Pair<AiModelSlot, String>? {
+        timeoutMs: Long = HYBRID_CLOUD_TIMEOUT_MS,
+        maxTokens: Int = 180
+    ): CloudSynthesisResult? {
         val grounded = tryRequestGroundedCloudSynthesis(
             prompt = prompt,
             preferLiteFirst = preferLiteFirst,
             useSearchGrounding = false,
-            timeoutMs = timeoutMs
+            timeoutMs = timeoutMs,
+            maxTokens = maxTokens
         )
-        return grounded?.let { it.slot to it.text }
+        return grounded?.let { CloudSynthesisResult(it.slot, it.text, it.customEngineLabel) }
+    }
+
+    suspend fun distillBackgroundMacroTheme(prompt: String): String? {
+        if (quotaRouter.isInProjectBillingCooldown()) return null
+        if (!quotaRouter.tryAcquireSlot(AiModelSlot.LITE, forceProbe = false)) return null
+        return try {
+            val response = withTimeout(2_600L) {
+                ultraLiteJudgeModel.generateContent(prompt)
+            }
+            val text = response.text?.trim()
+            if (!text.isNullOrBlank() && text.length >= 18) {
+                quotaRouter.markSuccess(AiModelSlot.LITE)
+                com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
+                    approxBytes = (prompt.length + text.length).toLong().coerceAtLeast(512L)
+                )
+                text
+            } else {
+                null
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Throwable) {
+            val msg = (e.message ?: "").lowercase(Locale.US)
+            when {
+                msg.contains("billing") || msg.contains("permission_denied") -> quotaRouter.markProjectBillingRequired()
+                msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") -> quotaRouter.markRateLimited(AiModelSlot.LITE)
+                msg.contains("not found") || msg.contains("unsupported") -> quotaRouter.markUnavailable(AiModelSlot.LITE)
+                else -> quotaRouter.markTransientFailure(AiModelSlot.LITE)
+            }
+            null
+        }
     }
 
     private fun dedupHeadlines(headlines: List<MarketHeadline>): List<MarketHeadline> {
@@ -413,19 +566,23 @@ class GeminiAiService {
             headlineCount = unique.size,
             snapshotCount = allSnapshots.size + indexSnapshots.count { it.second != null }
         )
+        val gemmaDigest = GemmaBackgroundEngine.getBackgroundDigest(language == AppLanguage.ID)
+            ?.let { if (language == AppLanguage.ID) " Konteks latar Gemma: $it." else " Gemma background context: $it." }
+            .orEmpty()
         val cloudPrompt = if (language == AppLanguage.ID) {
-            "Ringkas kondisi pasar global dalam 2 kalimat Bahasa Indonesia bersih (tanpa markdown ** atau #, tanpa menyebut kata Machine Learning/ML). Skor sentimen: ${baseReport.overallScore}/100 (${baseReport.overallBias.name}). Berita utama: ${unique.take(3).joinToString("; ") { it.title }}. Acuan lokal: ${baseReport.summary.take(360)}"
+            "Ringkas kondisi pasar global dalam 2 kalimat Bahasa Indonesia bersih (tanpa markdown ** atau #, tanpa menyebut kata Machine Learning/ML). Skor sentimen: ${baseReport.overallScore}/100 (${baseReport.overallBias.name}). Berita utama: ${unique.take(3).joinToString("; ") { it.title }}.$gemmaDigest Acuan lokal: ${baseReport.summary.take(340)}"
         } else {
-            "Summarize global market posture in 2 crisp English sentences (plain text, zero markdown ** or #, never say Machine Learning/ML). Score: ${baseReport.overallScore}/100 (${baseReport.overallBias.name}). Top headlines: ${unique.take(3).joinToString("; ") { it.title }}. Local baseline: ${baseReport.summary.take(360)}"
+            "Summarize global market posture in 2 crisp English sentences (plain text, zero markdown ** or #, never say Machine Learning/ML). Score: ${baseReport.overallScore}/100 (${baseReport.overallBias.name}). Top headlines: ${unique.take(3).joinToString("; ") { it.title }}.$gemmaDigest Local baseline: ${baseReport.summary.take(340)}"
         }
         val cloudRes = tryRequestCloudSynthesis(
             prompt = cloudPrompt,
             preferLiteFirst = complexity.preferLiteModel,
-            timeoutMs = 2_300L
+            timeoutMs = 2_300L,
+            maxTokens = 140
         )
-        onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.MARKET_SENTIMENT, steps, steps.lastIndex, badge(language, cloudRes != null, cloudRes?.first), startedAtMillis = started))
+        onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.MARKET_SENTIMENT, steps, steps.lastIndex, badge(language, cloudRes != null, cloudRes?.slot, cloudRes?.customEngineLabel), startedAtMillis = started))
         if (cloudRes != null) {
-            val cleaned = SwarmExtendedAndReadabilityEngine.polishReadable(TextSanitizer.clean(cloudRes.second), language)
+            val cleaned = SwarmExtendedAndReadabilityEngine.polishReadable(TextSanitizer.clean(cloudRes.text), language)
             val qc = com.example.domain.AdaptiveMlLearningEngine.validateResearchAnswerQuality(
                 answer = cleaned,
                 question = "Global market sentiment briefing",
@@ -440,7 +597,7 @@ class GeminiAiService {
                 baseReport.copy(
                     summary = cleaned,
                     usedCloudAi = true,
-                    engineLabel = badge(language, true, cloudRes.first)
+                    engineLabel = badge(language, true, cloudRes.slot, cloudRes.customEngineLabel)
                 )
             } else {
                 com.example.domain.AdaptiveMlLearningEngine.recordBlunderPrevented()
@@ -556,8 +713,21 @@ class GeminiAiService {
         val unique = dedupHeadlines(recentHeadlines)
         val pipeline = MetaAlgorithmEngine.runPipeline("Synthesis for ${asset.symbol}", AnalysisTaskType.SMART_SUMMARY, unique, snapshots, language, asset.symbol)
         val base = AlgorithmicNlgWriter.writeAssetSynthesis(asset, analysis, unique, pipeline, groundedSources(unique, 5), language, snapshots)
-        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(asset.symbol, snapshots, unique, pipeline.kalmanStates, pipeline.pageRankScores, pipeline.prmValidityScore, pipeline.bayesianBullishPosteriorPct, language)
-        val ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(asset.symbol, swarm, snapshots)
+        val swarm = AutonomousQuantSwarmEngine.evaluateSwarm(asset.symbol, snapshots, unique, pipeline.kalmanStates, pipeline.pageRankScores, pipeline.prmValidityScore, null, language)
+        var ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(asset.symbol, swarm, snapshots)
+        // Pillar 6: Invoke fast Cloud Catalyst Arbitration (<= 2.6s) only when Swarm agreement is low
+        // or BOCPD + NLP conflict triggers needsCloudArbitration.
+        if (ext.needsCloudArbitration) {
+            arbitrateCloudCatalyst(
+                symbol = asset.symbol,
+                headlines = unique,
+                bocpdProb = ext.bocpdProb,
+                vpinHawkesDivergence = swarm.newsVsFlowDivergence,
+                language = language
+            )
+            // Re-evaluate extended state so UnifiedRegimeAndTrapState & Unified Kelly reflect Cloud Trap Veto
+            ext = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(asset.symbol, swarm, snapshots)
+        }
         onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.ASSET_SYNTHESIS, steps, (steps.lastIndex - 1).coerceAtLeast(0), badge(language, false), startedAtMillis = started))
 
         val complexity = MetaAlgorithmEngine.assessTaskComplexity(
@@ -568,20 +738,34 @@ class GeminiAiService {
         )
         val compactMeta = MetaAlgorithmEngine.buildCompactPromptContextBlock(pipeline, language)
         val preDigest = MetaAlgorithmEngine.preDigestAssetTelemetry(asset.symbol, analysis, language)
+        val structuredQuantJson = QuantitativeAiContextBridge.buildStructuredQuantAiJson(
+            symbol = asset.symbol,
+            analysis = analysis,
+            swarm = swarm,
+            ext = ext,
+            snapshots = snapshots,
+            headlines = unique,
+            language = language
+        )
+        val gemmaInsight = GemmaBackgroundEngine.getHotInsightForSymbol(asset.symbol, language == AppLanguage.ID)
+            ?.let { "\n$it" }
+            .orEmpty()
         val synthPrompt = if (language == AppLanguage.ID) {
-            "$compactMeta\nTELEMETRI: $preDigest\nBerikan verifikasi eksekutif 1-2 kalimat Bahasa Indonesia bersih (tanpa markdown ** atau #, jangan sebut Machine Learning/ML) untuk ${asset.symbol}: ${base.executiveSummary.take(260)}"
+            "$compactMeta\nTELEMETRI: $preDigest$gemmaInsight\nQUANT_CONTEXT_JSON: $structuredQuantJson\nBerikan verifikasi eksekutif 1-2 kalimat Bahasa Indonesia bersih (tanpa markdown ** atau #, jangan sebut Machine Learning/ML) untuk ${asset.symbol}. WAJIB selaras 100% dengan Entry/TP/SL/Kelly di QUANT_CONTEXT_JSON, sebutkan invalidationLevel, dan sertakan peringatan bias jika behavioralBiasWarnings tidak kosong. Acuan: ${base.executiveSummary.take(220)}"
         } else {
-            "$compactMeta\nTELEMETRY: $preDigest\nProvide a crisp 1-2 sentence executive verification in plain English (no markdown ** or #, never say Machine Learning/ML) for ${asset.symbol}: ${base.executiveSummary.take(260)}"
+            "$compactMeta\nTELEMETRY: $preDigest$gemmaInsight\nQUANT_CONTEXT_JSON: $structuredQuantJson\nProvide a crisp 1-2 sentence executive verification in plain English (no markdown ** or #, never say Machine Learning/ML) for ${asset.symbol}. MUST align 100% with locked Entry/TP/SL/Kelly in QUANT_CONTEXT_JSON, cite invalidationLevel, and include behavioral warning if behavioralBiasWarnings is non-empty. Baseline: ${base.executiveSummary.take(220)}"
         }
         val cloudRes = tryRequestCloudSynthesis(
             prompt = synthPrompt,
             preferLiteFirst = complexity.preferLiteModel,
-            timeoutMs = 2_200L
+            timeoutMs = 2_400L,
+            maxTokens = 180
         )
         var judgeNote: String? = null
         var cloudSlot: AiModelSlot? = null
+        var customCloudBadge: String? = null
         if (cloudRes != null) {
-            val cleaned = SwarmExtendedAndReadabilityEngine.polishReadable(TextSanitizer.clean(cloudRes.second), language)
+            val cleaned = SwarmExtendedAndReadabilityEngine.polishReadable(TextSanitizer.clean(cloudRes.text), language)
             val qc = com.example.domain.AdaptiveMlLearningEngine.validateResearchAnswerQuality(
                 answer = cleaned,
                 question = "Synthesis for ${asset.symbol}",
@@ -594,16 +778,17 @@ class GeminiAiService {
                 !cleaned.contains("Tahap ", ignoreCase = true)
             ) {
                 judgeNote = cleaned
-                cloudSlot = cloudRes.first
+                cloudSlot = cloudRes.slot
+                customCloudBadge = cloudRes.customEngineLabel
             } else {
                 com.example.domain.AdaptiveMlLearningEngine.recordBlunderPrevented()
             }
         }
-        onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.ASSET_SYNTHESIS, steps, steps.lastIndex, badge(language, judgeNote != null, cloudSlot), startedAtMillis = started))
+        onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.ASSET_SYNTHESIS, steps, steps.lastIndex, badge(language, judgeNote != null, cloudSlot, customCloudBadge), startedAtMillis = started))
 
         val enriched = SwarmExtendedAndReadabilityEngine.enrichAssetSynthesisReadable(base, swarm, ext, language, judgeNote, observedPrice = analysis.lastPrice).copy(
             usedCloudAi = judgeNote != null,
-            engineLabel = badge(language, judgeNote != null, cloudSlot),
+            engineLabel = badge(language, judgeNote != null, cloudSlot, customCloudBadge),
             fallbackReason = null
         )
         enriched
@@ -723,19 +908,23 @@ class GeminiAiService {
         val topActions = plan.recommendations.filter { it.action != com.example.domain.RebalanceAction.HOLD }
             .take(3)
             .joinToString(", ") { "${it.action.name} ${it.asset.symbol} (${String.format(Locale.US, "%+.1f%%", it.driftPct)})" }
+        val gemmaRiskGuard = GemmaBackgroundEngine.getRebalanceMacroNote(language == AppLanguage.ID)
+            ?: GemmaBackgroundEngine.getBackgroundDigest(language == AppLanguage.ID)?.let { " ($it)" }
+            ?: ""
         val prompt = if (language == AppLanguage.ID) {
-            "Perhalus 1-2 kalimat strategi utama rebalancing portofolio (Bahasa Indonesia polos tanpa markdown ** atau #, jangan sebut Machine Learning/ML). Aksi: $topActions. Ringkasan: ${baseAdvice.headlineStrategy.take(260)}"
+            "Perhalus 1-2 kalimat strategi utama rebalancing portofolio (Bahasa Indonesia polos tanpa markdown ** atau #, jangan sebut Machine Learning/ML). Aksi: $topActions.$gemmaRiskGuard Ringkasan: ${baseAdvice.headlineStrategy.take(250)}"
         } else {
-            "Refine into 1-2 crisp plain-English strategy sentences (no markdown ** or #, never say Machine Learning/ML) for portfolio rebalance. Actions: $topActions. Draft: ${baseAdvice.headlineStrategy.take(260)}"
+            "Refine into 1-2 crisp plain-English strategy sentences (no markdown ** or #, never say Machine Learning/ML) for portfolio rebalance. Actions: $topActions.$gemmaRiskGuard Draft: ${baseAdvice.headlineStrategy.take(250)}"
         }
         val cloudRes = tryRequestCloudSynthesis(
             prompt = prompt,
             preferLiteFirst = complexity.preferLiteModel,
-            timeoutMs = 2_200L
+            timeoutMs = 2_200L,
+            maxTokens = 160
         )
-        onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.PORTFOLIO_REBALANCE, steps, steps.lastIndex, badge(language, cloudRes != null, cloudRes?.first), startedAtMillis = started))
+        onProgress?.invoke(AiProcessingTemplates.build(AiProcessingTaskKind.PORTFOLIO_REBALANCE, steps, steps.lastIndex, badge(language, cloudRes != null, cloudRes?.slot, cloudRes?.customEngineLabel), startedAtMillis = started))
         if (cloudRes != null) {
-            val cleaned = SwarmExtendedAndReadabilityEngine.polishReadable(TextSanitizer.clean(cloudRes.second), language)
+            val cleaned = SwarmExtendedAndReadabilityEngine.polishReadable(TextSanitizer.clean(cloudRes.text), language)
             val qc = com.example.domain.AdaptiveMlLearningEngine.validateResearchAnswerQuality(
                 answer = cleaned,
                 question = "Portfolio rebalance strategy",
@@ -750,7 +939,7 @@ class GeminiAiService {
                 baseAdvice.copy(
                     headlineStrategy = cleaned,
                     usedCloudAi = true,
-                    engineLabel = badge(language, true, cloudRes.first)
+                    engineLabel = badge(language, true, cloudRes.slot, cloudRes.customEngineLabel)
                 )
             } else {
                 com.example.domain.AdaptiveMlLearningEngine.recordBlunderPrevented()
@@ -1114,6 +1303,7 @@ class GeminiAiService {
         var activeText = localBody
         var usedHybrid = false
         var activeSlot: AiModelSlot? = null
+        var activeCustomBadge: String? = null
         val canTryHybrid = scope == AlgorithmicNlgWriter.ResearchQueryScope.FINANCE_MARKET ||
             scope == AlgorithmicNlgWriter.ResearchQueryScope.METHODOLOGY_OR_CALCULATION ||
             isFeedbackRevision
@@ -1305,7 +1495,42 @@ class GeminiAiService {
 
             val newsSnippet = (listOfNotNull(focusedHeadline) + enrichedHeadlines).distinctBy { it.title }.take(5)
                 .joinToString(" | ") { "${it.title} (${it.sentiment.name})" }
+            val gemmaHotInsight = GemmaBackgroundEngine.getHotInsightForSymbol(resolvedTargetSym, language == AppLanguage.ID)
+            val researchQuantJson = resolvedTargetSym?.let { sym ->
+                val resSwarm = AutonomousQuantSwarmEngine.evaluateSwarm(
+                    targetSymbol = sym,
+                    snapshots = enrichedSnapshots,
+                    headlines = enrichedHeadlines,
+                    kalmanStates = pipeline.kalmanStates,
+                    pageRankScores = pipeline.pageRankScores,
+                    prmValidityScore = pipeline.prmValidityScore,
+                    baseBullishPosteriorPct = null,
+                    language = language
+                )
+                var resExt = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(sym, resSwarm, enrichedSnapshots)
+                if (resExt.needsCloudArbitration) {
+                    arbitrateCloudCatalyst(
+                        symbol = sym,
+                        headlines = enrichedHeadlines,
+                        bocpdProb = resExt.bocpdProb,
+                        vpinHawkesDivergence = resSwarm.newsVsFlowDivergence,
+                        language = language
+                    )
+                    resExt = SwarmExtendedAndReadabilityEngine.evaluateExtendedSignals(sym, resSwarm, enrichedSnapshots)
+                }
+                "QUANT_CONTEXT_JSON: " + QuantitativeAiContextBridge.buildStructuredQuantAiJson(
+                    symbol = sym,
+                    analysis = null,
+                    swarm = resSwarm,
+                    ext = resExt,
+                    snapshots = enrichedSnapshots,
+                    headlines = enrichedHeadlines,
+                    language = language
+                )
+            }
             val liveBrainExtras = listOfNotNull(
+                gemmaHotInsight,
+                researchQuantJson,
                 ragPromptBlock.takeIf { it.isNotBlank() },
                 liveEnrichment?.subQuestionDecompositionSection,
                 liveEnrichment?.googleWebDigestSection,
@@ -1387,7 +1612,8 @@ class GeminiAiService {
                 prompt = cloudPrompt,
                 preferLiteFirst = false,
                 useSearchGrounding = true,
-                timeoutMs = if (isFeedbackRevision) FEEDBACK_CLOUD_TIMEOUT_MS else HYBRID_CLOUD_TIMEOUT_MS
+                timeoutMs = if (isFeedbackRevision) FEEDBACK_CLOUD_TIMEOUT_MS else HYBRID_CLOUD_TIMEOUT_MS,
+                maxTokens = if (isShortDirect) 280 else 680
             )
 
             if (cloudRes != null && cloudRes.webSources.isNotEmpty()) {
@@ -1413,6 +1639,7 @@ class GeminiAiService {
                 )
                 if (selfCorrected.fullyRepaired) {
                     activeSlot = cloudRes.slot
+                    activeCustomBadge = cloudRes.customEngineLabel
                     activeText = selfCorrected.correctedText
                     usedHybrid = true
                 } else {
@@ -1433,7 +1660,7 @@ class GeminiAiService {
             }
         }
 
-        val finalLabel = badge(language, usedHybrid, activeSlot)
+        val finalLabel = badge(language, usedHybrid, activeSlot, activeCustomBadge)
         if (!isFeedbackRevision && canTryHybrid) {
             ResearchNlpAndGroundingEngine.putCachedReport(
                 signatureKey = canonicalSig.key,

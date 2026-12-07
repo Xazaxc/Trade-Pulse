@@ -157,13 +157,13 @@ fun PsychologyStudioCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("psychology_studio_card"),
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 6.dp
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 9.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
@@ -234,46 +234,50 @@ fun PsychologyStudioCard(
                 }
             }
 
-            // Internal Pill Switcher: hides Kuis tab automatically once all 8 questions are answered
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(CircleShape)
-                    .background(tpColors.subtleSurface)
-                    .border(0.8.dp, tpColors.hairline, CircleShape)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            // Internal Liquid Glass Pill Switcher: hides Kuis tab automatically once all 8 questions are answered
+            LiquidGlassChromeSurface(
+                shape = CircleShape,
+                cornerRadius = 50.dp,
+                elevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                val visibleTabs = buildList {
-                    add(0 to (if (isId) "Profil Pikir" else "Mind Profile"))
-                    if (hasPendingQuiz) {
-                        add(1 to (if (isId) "Kuis (${profile.answeredCount}/8)" else "Quiz (${profile.answeredCount}/8)"))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val visibleTabs = buildList {
+                        add(0 to (if (isId) "Profil Pikir" else "Mind Profile"))
+                        if (hasPendingQuiz) {
+                            add(1 to (if (isId) "Kuis (${profile.answeredCount}/8)" else "Quiz (${profile.answeredCount}/8)"))
+                        }
+                        add(2 to (if (isId) "Prediksi Live" else "Live Calls"))
                     }
-                    add(2 to (if (isId) "Prediksi Live" else "Live Calls"))
-                }
-                visibleTabs.forEach { (tabId, label) ->
-                    val selected = activeSubTab == tabId
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(36.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) purpleAccent else Color.Transparent)
-                            .clickable(role = Role.Tab) { activeSubTab = tabId }
-                            .padding(horizontal = 6.dp)
-                            .testTag("psych_subtab_$tabId"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) Color.White else tpColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    visibleTabs.forEach { (tabId, label) ->
+                        val selected = activeSubTab == tabId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                                .clip(CircleShape)
+                                .background(if (selected) tpColors.blueAccent else Color.Transparent)
+                                .clickable(role = Role.Tab) { activeSubTab = tabId }
+                                .padding(horizontal = 6.dp)
+                                .testTag("psych_subtab_$tabId"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) Color.White else tpColors.textMuted
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

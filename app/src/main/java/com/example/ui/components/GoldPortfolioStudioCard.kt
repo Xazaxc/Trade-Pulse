@@ -74,7 +74,9 @@ import com.example.domain.GoldPortfolioSummary
 import com.example.domain.GoldProductCategory
 import com.example.domain.PortfolioHoldingMathEngine
 import com.example.domain.ValuedGoldPosition
+import com.example.ui.theme.AppleAmber
 import com.example.ui.theme.AppleRed
+import com.example.ui.theme.AppleSystemBlue
 import com.example.ui.theme.ConcentricTokens
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
@@ -132,24 +134,22 @@ fun GoldPortfolioCompactBannerCard(
 ) {
     val isId = language == AppLanguage.ID
     val tpColors = TradePulseTheme.colors
-    val goldAccentInk = if (tpColors.isDark) Color(0xFFFDE68A) else Color(0xFF6E3200)
-    val goldBadgeBg = if (tpColors.isDark) Color(0xFF231A0B) else Color(0xFFF6F2E8)
-    val goldBorder = if (tpColors.isDark) Color(0xFFFBBF24).copy(alpha = 0.45f) else Color(0xFFD6C7A7)
+    val goldAccentInk = tpColors.amberText
+    val goldBadgeBg = tpColors.amberSoft
 
     Ios3DCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("gold_portfolio_compact_banner")
             .clickable { onOpenGoldTab() },
-        cornerRadius = ConcentricTokens.CardRadius,
-        containerColor = if (tpColors.isDark) Color(0xFF17130B) else tpColors.cardBg,
-        borderAccentColor = goldBorder
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 9.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -158,29 +158,28 @@ fun GoldPortfolioCompactBannerCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(goldBadgeBg)
-                            .border(BorderStroke(1.dp, goldBorder), CircleShape),
+                            .background(goldBadgeBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Savings,
                             contentDescription = if (isId) "Portofolio Emas Digital & Fisik" else "Digital & Physical Gold Portfolio",
                             tint = goldAccentInk,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = if (isId) "Pelacakan & Analisis Aset Emas" else "Gold Asset Tracking & Analysis",
                             style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Bold,
                                 color = tpColors.textPrimary
                             ),
                             maxLines = 1,
@@ -193,43 +192,44 @@ fun GoldPortfolioCompactBannerCard(
                                 "Digital Gold Apps (Pegadaian, Treasury, etc.) & Physical (Antam, Galeri 24, UBS)"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = tpColors.textSecondary
+                                color = tpColors.textMuted
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .clip(CircleShape)
-                        .background(goldBadgeBg)
-                        .border(BorderStroke(1.dp, goldBorder), CircleShape)
+                        .background(tpColors.blueSoft)
                         .clickable { onQuickAddGold() }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 13.dp, vertical = 10.dp)
                         .testTag("gold_banner_add_button"),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (isId) "+ Saldo Gram" else "+ Add Grams",
-                        style = MaterialTheme.typography.labelSmall.copy(
+                        style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = goldAccentInk
-                        )
+                            color = tpColors.blueOnSoft
+                        ),
+                        maxLines = 1
                     )
                 }
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 GoldMiniRateTile(
                     title = if (isId) "Emas Digital (Spot)" else "Digital Gold (Spot)",
                     primaryValue = "${formatIdrExact(summary.pricingFeed.digitalSpotPerGramIdr)}/gr",
                     subValue = "Buyback -2%: ${formatIdrExact(summary.pricingFeed.digitalBuybackPerGramIdr)}/gr",
-                    accentInk = goldAccentInk,
+                    accentInk = tpColors.blueAccent,
                     modifier = Modifier.weight(1f)
                 )
                 GoldMiniRateTile(
@@ -244,31 +244,41 @@ fun GoldPortfolioCompactBannerCard(
             if (summary.positions.isNotEmpty()) {
                 val isMarketProfit = summary.totalUnrealizedMarketPnlIdr >= 0.0
                 val pnlInk = if (isMarketProfit) tpColors.greenText else tpColors.redText
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (tpColors.isDark) Color(0xFF211A0E) else Color(0xFFF4F6FA))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Ios3DSubTile(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = ConcentricTokens.TileRadius
                 ) {
-                    Text(
-                        text = "${formatGramsExact(summary.totalGrams)} • ${formatIdrExact(summary.totalCurrentValueIdr)}",
-                        style = TabularMonoTextStyle.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = tpColors.textPrimary
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${formatGramsExact(summary.totalGrams)} • ${formatIdrExact(summary.totalCurrentValueIdr)}",
+                            style = TabularMonoTextStyle.copy(
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.textPrimary
+                            )
                         )
-                    )
-                    Text(
-                        text = "${formatSignedIdrExact(summary.totalUnrealizedMarketPnlIdr)} (${formatSignedPctExact(summary.totalUnrealizedMarketPnlPct)})",
-                        style = TabularMonoTextStyle.copy(
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = pnlInk
-                        )
-                    )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (isMarketProfit) tpColors.greenSoft else tpColors.redSoft)
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(
+                                text = "${formatSignedIdrExact(summary.totalUnrealizedMarketPnlIdr)} (${formatSignedPctExact(summary.totalUnrealizedMarketPnlPct)})",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = pnlInk
+                                )
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -284,46 +294,47 @@ private fun GoldMiniRateTile(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
-    val tileBg = if (tpColors.isDark) Color(0xFF1E180D) else Color(0xFFF5F6FA)
-    val tileBorder = if (tpColors.isDark) Color(0xFF4A3712) else Color(0xFFDCE2EC)
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(tileBg)
-            .border(BorderStroke(0.75.dp, tileBorder), RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+    Ios3DSubTile(
+        modifier = modifier,
+        cornerRadius = ConcentricTokens.TileRadius
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = accentInk
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = primaryValue,
-            style = TabularMonoTextStyle.copy(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = tpColors.textPrimary
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = subValue,
-            style = TabularMonoTextStyle.copy(
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = tpColors.textSecondary
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accentInk
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = primaryValue,
+                style = TabularMonoTextStyle.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tpColors.textPrimary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subValue,
+                style = TabularMonoTextStyle.copy(
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = tpColors.textMuted
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
@@ -346,9 +357,9 @@ fun GoldPortfolioStudioSection(
 ) {
     val isId = language == AppLanguage.ID
     val tpColors = TradePulseTheme.colors
-    val goldAccentInk = if (tpColors.isDark) Color(0xFFFDE68A) else Color(0xFF78350F)
-    val goldPillBg = if (tpColors.isDark) Color(0xFF231A0B) else Color(0xFFFEF3C7)
-    val goldBorder = if (tpColors.isDark) Color(0xFFFBBF24).copy(alpha = 0.42f) else Color(0xFFE2D3B5)
+    val goldAccentInk = tpColors.amberText
+    val goldPillBg = tpColors.amberSoft
+    val goldBorder = tpColors.cardBorder
 
     var showAddOrEditDialog by remember { mutableStateOf(false) }
     var editingPosition by remember { mutableStateOf<ValuedGoldPosition?>(null) }
@@ -370,7 +381,7 @@ fun GoldPortfolioStudioSection(
         modifier = modifier
             .fillMaxWidth()
             .testTag("gold_portfolio_studio_section"),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // =========================================================================================
         // 1. UNIFIED HERO CARD: Portfolio Value + Buyback + P/L + Live Digital & Antam Rates
@@ -380,14 +391,13 @@ fun GoldPortfolioStudioSection(
                 .fillMaxWidth()
                 .testTag("gold_summary_hero_card"),
             cornerRadius = ConcentricTokens.HeroRadius,
-            containerColor = if (tpColors.isDark) Color(0xFF17130B) else tpColors.cardBg,
-            borderAccentColor = goldBorder
+            elevation = 9.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // Top Row: Title + Compact Utility Icons (Formula ?, Calibrate Antam, Refresh)
                 Row(
@@ -397,22 +407,21 @@ fun GoldPortfolioStudioSection(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(goldPillBg)
-                                .border(BorderStroke(1.dp, goldBorder), CircleShape),
+                                .background(goldPillBg),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Savings,
                                 contentDescription = if (isId) "Portofolio Emas" else "Gold Portfolio",
                                 tint = goldAccentInk,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                         Column {
@@ -856,51 +865,50 @@ fun GoldPortfolioStudioSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("gold_unified_detail_card"),
-            cornerRadius = ConcentricTokens.CardRadius
+            cornerRadius = ConcentricTokens.HeroRadius,
+            elevation = 9.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Apple HIG Segmented Control Header
-                val trackBg = if (tpColors.isDark) Color(0xFF141B26) else Color(0xFFEDF1F7)
-                val activeBg = if (tpColors.isDark) Color(0xFF232E42) else Color.White
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(trackBg)
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                // Apple HIG Liquid Glass Segmented Control Header (matches CalculatorScreen)
+                LiquidGlassChromeSurface(
+                    shape = CircleShape,
+                    cornerRadius = 50.dp,
+                    elevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    val tabTitles = listOf(
-                        if (isId) "Daftar Posisi (${summary.positions.size})" else "Holdings (${summary.positions.size})",
-                        if (isId) "Analisis Emas" else "Gold Analysis"
-                    )
-                    tabTitles.forEachIndexed { idx, label ->
-                        val selected = detailSegment == idx
-                        Surface(
-                            shape = RoundedCornerShape(9.dp),
-                            color = if (selected) activeBg else Color.Transparent,
-                            shadowElevation = if (selected && !tpColors.isDark) 1.dp else 0.dp,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .clickable { detailSegment = idx }
-                                .testTag(if (idx == 0) "gold_positions_tab_button" else "gold_analysis_tab_button")
-                        ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        val tabTitles = listOf(
+                            if (isId) "Daftar Posisi (${summary.positions.size})" else "Holdings (${summary.positions.size})",
+                            if (isId) "Analisis Emas" else "Gold Analysis"
+                        )
+                        tabTitles.forEachIndexed { idx, label ->
+                            val selected = detailSegment == idx
                             Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 40.dp)
+                                    .clip(CircleShape)
+                                    .background(if (selected) tpColors.blueAccent else Color.Transparent)
+                                    .clickable { detailSegment = idx }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .testTag(if (idx == 0) "gold_positions_tab_button" else "gold_analysis_tab_button"),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                        color = if (selected) tpColors.textPrimary else tpColors.textSecondary
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) Color.White else tpColors.textMuted
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

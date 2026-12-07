@@ -160,11 +160,11 @@ fun PortfolioRebalanceSection(
 
     Ios3DCard(
         cornerRadius = ConcentricTokens.HeroRadius,
-        elevation = 8.dp,
+        elevation = 9.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 1. Compact Header + Target % Trigger

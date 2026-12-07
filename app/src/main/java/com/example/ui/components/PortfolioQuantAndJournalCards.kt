@@ -121,13 +121,13 @@ fun PortfolioQuantRiskCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("portfolio_quant_risk_card"),
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 6.dp
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 9.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
@@ -634,13 +634,13 @@ fun TradingJournalSectionCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("trading_journal_card"),
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 6.dp
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 9.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header

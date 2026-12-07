@@ -215,11 +215,16 @@ object PortfolioRebalancingEngine {
                 else -> RebalanceExecutionPacing.IMMEDIATE_SINGLE
             }
 
-            // Enforce staged execution when ADWIN drift, Historical Trap, or elevated False-Positive risk is flagged on BUY
+            val unifiedRegimeTrap = quantGuard?.regimeAndTrap
+            // Enforce staged execution (1x/2x/3x) consistently from UnifiedRegimeAndTrapState (Pillar 4)
             val pacing = if (action == RebalanceAction.BUY && quantGuard != null) {
                 when {
-                    quantGuard.isTrapWarning -> RebalanceExecutionPacing.DCA_THREE_TRANCHES
-                    (quantGuard.isDriftDetected || quantGuard.isFalsePositiveElevated) &&
+                    unifiedRegimeTrap?.isTrapDetected == true || quantGuard.isTrapWarning ->
+                        RebalanceExecutionPacing.DCA_THREE_TRANCHES
+                    (unifiedRegimeTrap?.isRegimeShift == true || quantGuard.isDriftDetected ||
+                        quantGuard.isFalsePositiveElevated ||
+                        unifiedRegimeTrap?.macroStressLevel == MacroStressLevel.ELEVATED ||
+                        unifiedRegimeTrap?.macroStressLevel == MacroStressLevel.CRITICAL) &&
                         basePacing == RebalanceExecutionPacing.IMMEDIATE_SINGLE ->
                         RebalanceExecutionPacing.DCA_TWO_TRANCHES
                     else -> basePacing
@@ -234,17 +239,15 @@ object PortfolioRebalancingEngine {
                 abs(targetDeltaUsd) * pacing.trancheFraction
             }
 
-            // Apply Volatility-Targeting cap on healthy strategic rebalances, reserving strict Quarter-Kelly/guard multipliers for risk-restricted holdings
+            // Pillar 3: Single UnifiedPositionSizingService haircut (bounded non-compounding stress envelope)
             var riskAdjustmentNote = ""
             val trancheUsd = if (action == RebalanceAction.BUY && quantGuard != null && rawTrancheUsd > 0.0) {
-                val isRiskRestricted = quantGuard.isTrapWarning || quantGuard.isDriftDetected || quantGuard.isFalsePositiveElevated
-                val guardMultiplier = when {
-                    quantGuard.isTrapWarning -> 0.50
-                    quantGuard.isDriftDetected -> 0.70
-                    quantGuard.isFalsePositiveElevated -> 0.85
-                    else -> 1.0
-                }
-                val riskScaledUsd = rawTrancheUsd * guardMultiplier
+                val unifiedHaircut = UnifiedPositionSizingService.computeUnifiedKellyHaircut(
+                    regimeAndTrap = unifiedRegimeTrap ?: UnifiedRegimeAndTrapState(),
+                    falsePositiveRatePct = if (quantGuard.isFalsePositiveElevated) 35 else 0
+                )
+                val isRiskRestricted = unifiedHaircut.multiplier < 0.99
+                val riskScaledUsd = rawTrancheUsd * unifiedHaircut.multiplier
                 val effectiveAllocPct = if (isRiskRestricted) {
                     quantGuard.kellyAllocationPct.coerceIn(2.0, 25.0)
                 } else {
@@ -261,13 +264,20 @@ object PortfolioRebalancingEngine {
                         isId = isId
                     )
                 }
+                val gemmaNote = if (GemmaBackgroundEngine.getPortfolioKellyRiskMultiplier() < 1.0) {
+                    GemmaBackgroundEngine.getRebalanceMacroNote(isId).orEmpty()
+                } else ""
+                riskAdjustmentNote += gemmaNote
                 cappedUsd
             } else {
-                if (action == RebalanceAction.SELL && quantGuard != null && (quantGuard.isTrapWarning || quantGuard.isDriftDetected)) {
+                if (action == RebalanceAction.SELL && quantGuard != null &&
+                    (unifiedRegimeTrap?.isTrapDetected == true || unifiedRegimeTrap?.isRegimeShift == true ||
+                        quantGuard.isTrapWarning || quantGuard.isDriftDetected)
+                ) {
                     riskAdjustmentNote = if (isId) {
-                        " Prioritas pangkas dinaikkan karena deteksi ${if (quantGuard.isTrapWarning) "pola jebakan historis" else "ADWIN drift"}."
+                        " Prioritas pangkas dinaikkan karena deteksi ${if (quantGuard.isTrapWarning || unifiedRegimeTrap?.isTrapDetected == true) "pola jebakan terpadu" else "pergeseran rezim"}."
                     } else {
-                        " Trim priority boosted due to ${if (quantGuard.isTrapWarning) "historical trap warning" else "ADWIN regime drift"}."
+                        " Trim priority boosted due to ${if (quantGuard.isTrapWarning || unifiedRegimeTrap?.isTrapDetected == true) "unified trap warning" else "regime shift detection"}."
                     }
                 }
                 rawTrancheUsd
@@ -341,7 +351,9 @@ object PortfolioRebalancingEngine {
         val signatureParts = recommendations.sortedBy { it.asset.tvSymbol }.joinToString("|") {
             "${it.asset.symbol}:${String.format(Locale.US, "%.1f", it.currentWeightPct)}->${String.format(Locale.US, "%.1f", it.targetWeightPct)}"
         }
-        val signature = "${signatureParts}_${regime.name}_${language.code}"
+        val riskGuardSig = GemmaBackgroundEngine.getRiskGuardSignature(null)
+        val cacheVer = AnalysisCacheVersion.current()
+        val signature = "${signatureParts}_${regime.name}_${language.code}_${riskGuardSig}_v$cacheVer"
 
         val weightBySymbol = recommendations.associate { it.asset.symbol.uppercase(Locale.US) to it.currentWeightPct }
         val complementary = PortfolioPatternAndCollabEngine.recommendComplements(
@@ -615,7 +627,8 @@ object PortfolioRebalancingEngine {
         val isDriftDetected: Boolean,
         val isTrapWarning: Boolean,
         val isFalsePositiveElevated: Boolean,
-        val mlAdjustmentPts: Int
+        val mlAdjustmentPts: Int,
+        val regimeAndTrap: UnifiedRegimeAndTrapState
     )
 
     private val quantGuardLock = Any()
@@ -680,12 +693,15 @@ object PortfolioRebalancingEngine {
         if (candles.size < 12) return null
         val tail = candles.last()
         val headlineHash = headlines.take(4).joinToString("|") { it.id }.hashCode()
-        val key = "${tvSymbol}_${candles.size}_${tail.high}_${tail.low}_${tail.close}_h$headlineHash"
+        val cacheVer = AnalysisCacheVersion.current()
+        val key = "${tvSymbol}_${candles.size}_${tail.high}_${tail.low}_${tail.close}_h${headlineHash}_v$cacheVer"
         synchronized(quantGuardLock) {
             quantGuardCache[key]?.let { return it }
         }
         val low = candles.takeLast(20).minOfOrNull { it.low }?.takeIf { it > 0.0 } ?: (tail.close * 0.95)
         val high = candles.takeLast(20).maxOfOrNull { it.high }?.takeIf { it > 0.0 } ?: (tail.close * 1.05)
+        val sym = snapshot?.asset?.symbol ?: tvSymbol.substringAfter(':')
+        val marketProfile = AssetMarketProfile.resolve(snapshot?.asset?.category, sym, true)
         val fc = CandlestickProjectionPipeline.run(
             rawCandles = candles,
             support = low,
@@ -693,9 +709,9 @@ object PortfolioRebalancingEngine {
             decimals = if (tail.close < 5.0) 4 else 2,
             language = language,
             ghostHorizon = 3,
-            precomputedGuard = usePreGuard
+            precomputedGuard = usePreGuard,
+            marketProfile = marketProfile
         )
-        val sym = snapshot?.asset?.symbol ?: tvSymbol.substringAfter(':')
         val mlFeatures = AutonomousQuantSwarmEngine.extractRealMlFeatures(
             symbol = sym,
             snapshot = snapshot,
@@ -708,15 +724,26 @@ object PortfolioRebalancingEngine {
             snapshot = snapshot
         )
         val volPct = (fc.riskSizing?.realizedAnnualVolPct ?: 20.0)
+        val cloudAssessment = GemmaBackgroundEngine.getCloudCatalystAssessment(sym)
+        val unifiedState = UnifiedRegimeAndTrapState.evaluate(
+            adwinDriftDetected = fc.driftReport?.isDriftDetected == true,
+            bocpdProb = if (marketProfile.allowsIntradayBocpd) 0.15 else 0.0,
+            fomcShieldActive = false,
+            historicalTrapWarning = fc.trapAlert?.isTrapWarning == true,
+            vpinHawkesDivergence = false,
+            macroRiskScorePct = GemmaBackgroundEngine.getActiveMacroRiskScorePct(),
+            catalystAssessment = cloudAssessment
+        )
         val guard = HoldingQuantRiskGuard(
             kellyAllocationPct = fc.riskSizing?.recommendedPositionPct ?: 12.0,
             volTargetAllocationPct = (fc.riskSizing?.volatilityTargetFraction ?: 0.18) * 100.0,
-            isDriftDetected = fc.driftReport?.isDriftDetected == true,
-            isTrapWarning = fc.trapAlert?.isTrapWarning == true,
+            isDriftDetected = unifiedState.isRegimeShift,
+            isTrapWarning = unifiedState.isTrapDetected,
             isFalsePositiveElevated = canonicalCal.falsePositiveRiskElevated &&
                 canonicalCal.bullishProbPct < canonicalCal.bullishThresholdPct &&
                 volPct >= 20.0,
-            mlAdjustmentPts = canonicalCal.calibratedScore - 60
+            mlAdjustmentPts = canonicalCal.calibratedScore - 60,
+            regimeAndTrap = unifiedState
         )
         synchronized(quantGuardLock) {
             quantGuardCache[key] = guard

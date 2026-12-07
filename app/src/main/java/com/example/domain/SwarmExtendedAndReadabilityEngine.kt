@@ -26,7 +26,8 @@ data class ExtendedSwarmSignals(
     val macroNoteId: String,
     val macroNoteEn: String,
     val learnedSamples: Int,
-    val needsCloudArbitration: Boolean
+    val needsCloudArbitration: Boolean,
+    val regimeAndTrapState: UnifiedRegimeAndTrapState = UnifiedRegimeAndTrapState()
 )
 
 object SwarmExtendedAndReadabilityEngine {
@@ -85,9 +86,14 @@ object SwarmExtendedAndReadabilityEngine {
             else -> "Global cross-market spillover is neutral."
         }
 
-        // 3. Tahap 17 — BOCPD Sudden Regime Break + FOMC Calendar Shock Shield
+        // 3. Tahap 17 — BOCPD Sudden Regime Break + FOMC Calendar Shock Shield (Profile-aware)
+        val marketProfile = AssetMarketProfile.resolve(
+            category = snap?.asset?.category,
+            symbol = sym,
+            isSessionOpen = true
+        )
         val candles = snap?.dailyCandles.orEmpty()
-        val bocpdProb = if (candles.size >= 6) {
+        val bocpdProb = if (marketProfile.allowsIntradayBocpd && candles.size >= 6) {
             val win = min(15, candles.size - 1)
             val rets = DoubleArray(win)
             var sqSum = 0.0
@@ -123,7 +129,35 @@ object SwarmExtendedAndReadabilityEngine {
         // Cross-device deterministic posterior: depends solely on canonical swarm + cross-market contagion
         val adjustedBullPct = (swarm.swarmBullishPosteriorPct + (contagion * 5.5))
             .roundToInt().coerceIn(8, 92)
-        val safeKelly = (swarm.recommendedKellyCapPct * (if (shield) 0.72 else 1.0)).coerceIn(1.5, 22.5)
+
+        // Pilar 4 & 6: Unified Drift + Trap + Cloud Catalyst state
+        val cloudCatalyst = GemmaBackgroundEngine.getCloudCatalystAssessment(sym)
+        val regimeAndTrap = UnifiedRegimeAndTrapState.evaluate(
+            adwinDriftDetected = false,
+            bocpdProb = bocpdProb,
+            fomcShieldActive = fomcNear,
+            historicalTrapWarning = false,
+            vpinHawkesDivergence = swarm.newsVsFlowDivergence,
+            macroRiskScorePct = GemmaBackgroundEngine.getActiveMacroRiskScorePct(),
+            catalystAssessment = cloudCatalyst
+        )
+
+        // Pilar 3: Single Unified Position Sizing Authority (bounded non-compounding envelope)
+        val edgeProb = max(adjustedBullPct / 100.0, 1.0 - (adjustedBullPct / 100.0))
+        val payoffB = (1.65 + swarm.fractalEfficiency * 0.45).coerceIn(1.25, 2.40)
+        val unifiedHaircut = UnifiedPositionSizingService.computeUnifiedKellyHaircut(
+            regimeAndTrap = regimeAndTrap,
+            cvar95DailyPct = swarm.cvar95DailyPct,
+            vpinToxicity = swarm.vpinToxicity
+        )
+        val safeKelly = UnifiedPositionSizingService.computeUnifiedSizing(
+            winProbability = edgeProb,
+            realizedAnnualVolFraction = (swarm.garchAnnualVolPct / 100.0).coerceIn(0.08, 2.50),
+            payoffRatioOverride = payoffB,
+            haircut = unifiedHaircut,
+            enforceMinFloor = true
+        ).recommendedPositionPct
+
         val needsArbitration = swarm.interAgentAgreementPct < 74 || (bocpdProb >= 0.65 && abs(swarm.nlpCausalPolarity) >= 0.22)
 
         return ExtendedSwarmSignals(
@@ -137,7 +171,8 @@ object SwarmExtendedAndReadabilityEngine {
             macroNoteId = macroId,
             macroNoteEn = macroEn,
             learnedSamples = sampleCount,
-            needsCloudArbitration = needsArbitration
+            needsCloudArbitration = needsArbitration,
+            regimeAndTrapState = regimeAndTrap
         )
     }
 

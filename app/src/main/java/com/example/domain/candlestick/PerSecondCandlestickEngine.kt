@@ -1,6 +1,7 @@
 package com.example.domain.candlestick
 
 import com.example.domain.AdaptiveMlLearningEngine
+import com.example.domain.AssetMarketProfile
 import com.example.domain.AutonomousAlgorithmSynthesizerEngine
 import com.example.domain.Candle
 import com.example.domain.CandlestickForecastDirection
@@ -243,6 +244,7 @@ object PerSecondCandlestickEngine {
      * Executes all real-time microstructure & stochastic trajectory mathematics to produce
      * exact duration-scaled Candle 1..3 projections plus an actionable per-second entry timing plan.
      */
+    @JvmOverloads
     fun computePerSecondProjection(
         baseCandles: List<Candle>,
         baseForecast: CandlestickForwardForecast,
@@ -252,20 +254,26 @@ object PerSecondCandlestickEngine {
         language: AppLanguage,
         nowMillis: Long = System.currentTimeMillis(),
         selectedDuration: TradeWindowDuration = TradeWindowDuration.SEC_3,
-        symbol: String = "LIVE_1S"
+        symbol: String = "LIVE_1S",
+        marketProfile: AssetMarketProfile = AssetMarketProfile.resolve(null, symbol, sessionMode != LiveSessionMode.MARKET_CLOSED_NEXT_OPEN),
+        previousDirection: CandlestickForecastDirection? = null,
+        structuralAtr: Double? = null
     ): PerSecondProjectionSnapshot {
         val isId = language == AppLanguage.ID
         val currentPrice = livePrice?.takeIf { it.isFinite() && it > 0.0 }
             ?: baseCandles.lastOrNull()?.close?.takeIf { it.isFinite() && it > 0.0 }
             ?: 100.0
 
-        val isMarketLive = sessionMode != LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
+        // Pilar 5: Isolate per-second microstructure by AssetMarketProfile (auto-disabled on Gold daily spread or closed sessions)
+        val isSessionOpen = sessionMode != LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
+        val isMarketLive = AssetMarketProfile.isMicrostructureActive(marketProfile, isSessionOpen)
+        val effectiveSessionMode = if (isMarketLive) sessionMode else LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
         val secondBars = buildOneSecondCandles(
             baseCandles = baseCandles,
-            ticks = ticks,
+            ticks = if (isMarketLive) ticks else emptyList(),
             currentPrice = currentPrice,
             nowMillis = nowMillis,
-            sessionMode = sessionMode
+            sessionMode = effectiveSessionMode
         )
         val liveSecBar = secondBars.last()
         val atrBar = estimateAtr(baseCandles, currentPrice)
@@ -534,10 +542,25 @@ object PerSecondCandlestickEngine {
         val bullProbPct = (bullProbDouble * 100.0).roundToInt().coerceIn(15, 88)
         val bearProbPct = 100 - bullProbPct
 
-        val direction = when {
+        val rawDirection = when {
             bullProbPct >= 55 -> CandlestickForecastDirection.BULLISH
             bearProbPct >= 55 -> CandlestickForecastDirection.BEARISH
             else -> CandlestickForecastDirection.CONSOLIDATION
+        }
+        // Pilar 5: Hysteresis / deadband guard so forming ticks never whipsaw structural direction
+        // unless price breaches structural SL/TP or experiences a > 1.5x ATR impulse jump.
+        val effectiveAtr = structuralAtr?.takeIf { it.isFinite() && it > 0.0 } ?: atrBar
+        val baseClose = baseCandles.lastOrNull()?.close?.takeIf { it.isFinite() && it > 0.0 } ?: currentPrice
+        val structuralJump = abs(currentPrice - baseClose) > (1.5 * effectiveAtr)
+        val breachedStructuralLevel = (baseForecast.invalidationPrice > 0.0 && (
+            (baseForecast.direction == CandlestickForecastDirection.BULLISH && currentPrice <= baseForecast.invalidationPrice) ||
+                (baseForecast.direction == CandlestickForecastDirection.BEARISH && currentPrice >= baseForecast.invalidationPrice)
+            ))
+        val direction = when {
+            !isMarketLive -> baseForecast.direction
+            structuralJump || breachedStructuralLevel -> rawDirection
+            previousDirection != null && previousDirection != CandlestickForecastDirection.CONSOLIDATION && bullProbPct in 45..55 -> previousDirection
+            else -> rawDirection
         }
 
         // =========================================================================================
@@ -665,6 +688,19 @@ object PerSecondCandlestickEngine {
         )
         val entryPlan = if (isMarketLive) {
             rawEntryPlan
+        } else if (marketProfile == AssetMarketProfile.GOLD_DAILY_SPREAD) {
+            rawEntryPlan.copy(
+                verdict = EntryTimingVerdict.WAIT_CONFIRMATION,
+                shouldEnterNow = false,
+                preferredSide = "NETRAL",
+                estimatedWaitSeconds = 0,
+                entryDecisionBadgeId = "EMAS SPREAD HARIAN · MODE STRUKTURAL",
+                entryDecisionBadgeEn = "GOLD DAILY SPREAD · STRUCTURAL MODE",
+                actionAdviceId = "Emas Antam/digital memakai spread harian — proyeksi per-detik, VPIN, dan BOCPD dinonaktifkan otomatis demi akurasi.",
+                actionAdviceEn = "Daily-spread gold disables per-second microstructure, VPIN, and intraday BOCPD automatically.",
+                secondBySecondIdeaId = "Gunakan panduan spread buyback & target struktural harian untuk emas.",
+                secondBySecondIdeaEn = "Follow daily buyback spread and structural targets for gold."
+            )
         } else {
             rawEntryPlan.copy(
                 verdict = EntryTimingVerdict.WAIT_CONFIRMATION,

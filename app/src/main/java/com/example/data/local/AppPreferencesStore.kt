@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.data.ChartTimeframe
+import com.example.domain.GemmaBackgroundRole
 import com.example.domain.StrategyMode
 import com.example.ui.theme.AppThemeMode
 import com.example.util.AppLanguage
@@ -22,7 +23,9 @@ data class PersistedAppPreferences(
     val lastUsdToIdrRate: Double,
     val rebalanceTargets: Map<String, Double> = emptyMap(),
     val chartTimeframe: ChartTimeframe = ChartTimeframe.M6,
-    val isCandlestickStyle: Boolean = true
+    val isCandlestickStyle: Boolean = true,
+    val gemmaBgEnabled: Boolean = true,
+    val gemmaBgRolesMask: Int = GemmaBackgroundRole.DEFAULT_ROLES_MASK
 )
 
 /**
@@ -56,6 +59,8 @@ class AppPreferencesStore(context: Context) {
         val rebalanceTargets = parseTargetsJson(prefs.getString(KEY_REBALANCE_TARGETS, null))
         val chartTimeframe = enumValueOrDefault(prefs.getString(KEY_CHART_TIMEFRAME, null), ChartTimeframe.M6)
         val isCandlestickStyle = prefs.getBoolean(KEY_IS_CANDLE_STYLE, true)
+        val gemmaBgEnabled = prefs.getBoolean(KEY_GEMMA_BG_ENABLED, true)
+        val gemmaBgRolesMask = prefs.getInt(KEY_GEMMA_BG_ROLES_MASK, GemmaBackgroundRole.DEFAULT_ROLES_MASK)
 
         return PersistedAppPreferences(
             themeMode = themeMode,
@@ -67,7 +72,9 @@ class AppPreferencesStore(context: Context) {
             lastUsdToIdrRate = lastRate,
             rebalanceTargets = rebalanceTargets,
             chartTimeframe = chartTimeframe,
-            isCandlestickStyle = isCandlestickStyle
+            isCandlestickStyle = isCandlestickStyle,
+            gemmaBgEnabled = gemmaBgEnabled,
+            gemmaBgRolesMask = gemmaBgRolesMask
         )
     }
 
@@ -128,6 +135,16 @@ class AppPreferencesStore(context: Context) {
         prefs.edit().putString(KEY_REBALANCE_TARGETS, obj.toString()).commit()
     }
 
+    @SuppressLint("ApplySharedPref")
+    fun saveGemmaBgEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_GEMMA_BG_ENABLED, enabled).commit()
+    }
+
+    @SuppressLint("ApplySharedPref")
+    fun saveGemmaBgRolesMask(mask: Int) {
+        prefs.edit().putInt(KEY_GEMMA_BG_ROLES_MASK, mask).commit()
+    }
+
     private fun parseTargetsJson(raw: String?): Map<String, Double> {
         if (raw.isNullOrBlank()) return emptyMap()
         return runCatching {
@@ -163,5 +180,7 @@ class AppPreferencesStore(context: Context) {
         private const val KEY_REBALANCE_TARGETS = "rebalance_targets_v1"
         private const val KEY_CHART_TIMEFRAME = "chart_timeframe_v1"
         private const val KEY_IS_CANDLE_STYLE = "is_candlestick_style_v1"
+        private const val KEY_GEMMA_BG_ENABLED = "gemma_bg_enabled_v1"
+        private const val KEY_GEMMA_BG_ROLES_MASK = "gemma_bg_roles_mask_v1"
     }
 }

@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,17 +36,27 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.credentials.CredentialManager
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -86,6 +97,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -115,6 +127,7 @@ import com.example.ui.components.ApplePartSectionHeader
 import com.example.ui.components.AppleSkeletonBlock
 import com.example.ui.components.AssetLogoAvatar
 import com.example.ui.components.Ios3DCard
+import com.example.ui.components.Ios3DSubTile
 import com.example.ui.components.IosPullToRefreshBox
 import com.example.ui.components.LiquidGlassChromeSurface
 import com.example.ui.components.PortfolioGrowthChartCard
@@ -126,6 +139,8 @@ import com.example.ui.components.appleBackdropBlur
 import com.example.ui.components.ios3DHeroBevel
 import com.example.ui.components.iosHeroScrollParallax
 import com.example.ui.components.iosVerticalScrollItem3D
+import com.example.ui.theme.AppleAmber
+import com.example.ui.theme.AppleGreen
 import com.example.ui.theme.AppleRed
 import com.example.ui.theme.AppleSystemBlue
 import com.example.ui.theme.ConcentricTokens
@@ -245,6 +260,7 @@ fun PortfolioScreen(
     }
     var showAddDialog by remember { mutableStateOf(false) }
     var showRegisteredHoldingsSheet by remember { mutableStateOf(false) }
+    var showPortfolioGuide by remember { mutableStateOf(false) }
     var editingHolding by remember { mutableStateOf<PortfolioHolding?>(null) }
     var quickAddHoldingAsset by remember { mutableStateOf<ResolvedAsset?>(null) }
     var internalPortfolioTab by remember { androidx.compose.runtime.mutableIntStateOf((selectedSubTab ?: 0).coerceIn(0, 5)) }
@@ -379,8 +395,17 @@ fun PortfolioScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(adaptive.sectionSpacingDp.dp)
             ) {
-            // Apple HIG Large Title Header
+            // Apple HIG Large Title Header (strictly aligned with CalculatorScreen)
             item(key = "portfolio_ios_title") {
+                val totalAssetsWithGoldCount = holdings.size + goldSummary.positions.size
+                val headerSubtitle = when (selectedPortfolioTab) {
+                    0 -> if (isId) "$totalAssetsWithGoldCount posisi aktif • ${watchlist.size} pantauan" else "$totalAssetsWithGoldCount active holdings • ${watchlist.size} watched"
+                    1 -> if (isId) "Pantauan Live & Peta Sektor" else "Live Watchlist & Sector Heatmap"
+                    2 -> if (isId) "Alokasi AI & Optimasi Kuantitatif" else "AI Allocation & Quant Optimization"
+                    3 -> if (isId) "Catatan Eksekusi & Evaluasi P&L" else "Execution Logbook & P&L Review"
+                    4 -> if (isId) "Profil Kognitif & Prediksi Live" else "Cognitive Mindset & Live Calls"
+                    else -> if (isId) "Emas Digital & Fisik Multi-Platform" else "Multi-Platform Digital & Physical Gold"
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -388,60 +413,289 @@ fun PortfolioScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = if (isId) "Portofolio" else "Portfolio",
                             style = MaterialTheme.typography.displaySmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = tpColors.textPrimary
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        val totalAssetsWithGoldCount = holdings.size + goldSummary.positions.size
                         Text(
-                            text = if (isId) {
-                                "$totalAssetsWithGoldCount posisi aktif • ${watchlist.size} pantauan"
-                            } else {
-                                "$totalAssetsWithGoldCount active holdings • ${watchlist.size} watched"
-                            },
+                            text = headerSubtitle,
                             style = MaterialTheme.typography.labelMedium.copy(
                                 color = tpColors.textMuted,
                                 fontWeight = FontWeight.Medium
-                            )
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
-                    LiquidGlassChromeSurface(
-                        shape = CircleShape,
-                        cornerRadius = 50.dp,
-                        elevation = 6.dp
+                    Spacer(Modifier.width(8.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = currency.code,
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
-                                fontWeight = FontWeight.Bold,
-                                color = tpColors.blueAccent
-                            ),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                        )
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = 5.dp
+                        ) {
+                            Text(
+                                text = currency.code,
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tpColors.blueAccent
+                                ),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            )
+                        }
+
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = 5.dp,
+                            tintColor = if (showPortfolioGuide) tpColors.blueAccent else null,
+                            onClick = {
+                                haptics.selectionTick()
+                                showPortfolioGuide = !showPortfolioGuide
+                            },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("portfolio_guide_toggle")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                                    contentDescription = if (isId) "Buka atau tutup panduan portofolio" else "Toggle portfolio guide",
+                                    tint = tpColors.blueAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = if (isId) "Cara Pakai" else "Guide",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = adaptive.constrainedBadgeSp(12f).sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.blueOnSoft
+                                    )
+                                )
+                                Icon(
+                                    imageVector = if (showPortfolioGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = null,
+                                    tint = tpColors.blueAccent,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            // Spatial Z2 Wealth Hero Card with Uniform 2x2 Growth & Valuation Bento Grid (Soothing Pearl Daylight Comfort in Light Mode)
+            // Collapsible iOS Quick Guide Card (strictly mirrors CalculatorScreen calc_quick_guide)
+            item(key = "portfolio_quick_guide") {
+                AnimatedVisibility(visible = showPortfolioGuide) {
+                    Ios3DCard(
+                        cornerRadius = ConcentricTokens.HeroRadius,
+                        elevation = 8.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("portfolio_usage_guide_card")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(tpColors.blueSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = tpColors.blueAccent,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                                Text(
+                                    text = when (selectedPortfolioTab) {
+                                        0 -> if (isId) "Panduan Portofolio & Kurva Aset" else "Portfolio & Growth Curve Guide"
+                                        1 -> if (isId) "Panduan Daftar Pantauan & Heatmap" else "Watchlist & Heatmap Guide"
+                                        2 -> if (isId) "Panduan Alokasi AI & Risiko VaR" else "AI Allocation & VaR Risk Guide"
+                                        3 -> if (isId) "Panduan Jurnal Eksekusi Trading" else "Trading Execution Journal Guide"
+                                        4 -> if (isId) "Panduan Psikologi & Prediksi Live" else "Mindset & Live Prediction Guide"
+                                        else -> if (isId) "Panduan Emas Digital & Fisik" else "Digital & Physical Gold Guide"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = adaptive.constrainedBadgeSp(14f).sp,
+                                        color = tpColors.textPrimary
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("portfolio_guide_close")
+                                        .clip(CircleShape)
+                                        .background(tpColors.subtleSurface)
+                                        .clickable {
+                                            haptics.tap()
+                                            showPortfolioGuide = false
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = if (isId) "Sembunyikan panduan" else "Hide guide",
+                                            tint = tpColors.textMuted,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = if (isId) "Tutup" else "Hide",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = tpColors.textMuted
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+
+                            val guideSteps = when (selectedPortfolioTab) {
+                                0 -> if (isId) listOf(
+                                    "1. Ketuk 'Tambah Aset' di kartu biru untuk mencatat saham AS, IDX, ETF, atau kripto lengkap dengan modal beli.",
+                                    "2. Geser tab Kurva Pertumbuhan & Performa P&L untuk memantau perkembangan nilai aset secara real-time.",
+                                    "3. Ketuk baris aset mana pun untuk membuka grafik Candlestick, sinyal Swarm, dan rencana Entry/TP/SL."
+                                ) else listOf(
+                                    "1. Tap 'Add Asset' on the blue hero card to record US/IDX stocks, ETFs, or crypto with cost basis.",
+                                    "2. Switch between Growth Curve & Performance P&L cards to inspect real-time portfolio trajectory.",
+                                    "3. Tap any holding row to open its Candlestick chart, Swarm consensus, and Entry/TP/SL plan."
+                                )
+                                1 -> if (isId) listOf(
+                                    "1. Geser kartu Watchlist untuk melihat sparkline harga live dan perubahan harian aset pantauan Anda.",
+                                    "2. Warna hijau/merah pada Heatmap memudahkan pemindaian cepat sektor terkuat dan terlemah hari ini."
+                                ) else listOf(
+                                    "1. Swipe Watchlist cards to check live sparklines and daily changes across tracked tickers.",
+                                    "2. Green/red Heatmap tiles highlight today's strongest and weakest sector movers at a glance."
+                                )
+                                2 -> if (isId) listOf(
+                                    "1. Atur bobot target atau terapkan hasil optimasi Black-Litterman & Risk Parity dalam satu ketukan.",
+                                    "2. Cek metrik Monte Carlo VaR 95%/99% dan korelasi antar aset untuk menjaga risiko drawdown."
+                                ) else listOf(
+                                    "1. Set custom target weights or apply Black-Litterman & Risk Parity weights in one tap.",
+                                    "2. Review Monte Carlo VaR 95%/99% and pairwise correlation to control drawdown exposure."
+                                )
+                                3 -> if (isId) listOf(
+                                    "1. Ketuk 'Catat' untuk merekam transaksi masuk beserta emosi psikologis saat eksekusi.",
+                                    "2. Tandai posisi keluar (✓) untuk menghitung Win Rate, Profit Factor, dan sinkronisasi ke tab Psikologi."
+                                ) else listOf(
+                                    "1. Tap 'Log' to record an entry with live price, app signal alignment, and mindset state.",
+                                    "2. Close open positions (✓) to calculate Win Rate, Profit Factor, and sync to Mindset."
+                                )
+                                4 -> if (isId) listOf(
+                                    "1. Lengkapi kuis pola pikir singkat untuk mengidentifikasi bias kognitif (FOMO, overtrading, loss aversion).",
+                                    "2. Uji kalibrasi insting Anda lewat Prediksi Live yang dievaluasi otomatis terhadap harga pasar nyata."
+                                ) else listOf(
+                                    "1. Complete the short mindset quiz to surface active biases (FOMO, overtrading, loss aversion).",
+                                    "2. Benchmark your market intuition with Live Calls evaluated against real market moves."
+                                )
+                                else -> if (isId) listOf(
+                                    "1. Catat saldo Emas Digital (Pegadaian, Pluang, Treasury, dll.) dan Emas Fisik (Antam, Galeri 24, UBS).",
+                                    "2. Pantau estimasi nilai pasar sekaligus nilai cair bersih buyback secara otomatis dalam Rupiah."
+                                ) else listOf(
+                                    "1. Log Digital Gold (Pegadaian, Pluang, Treasury, etc.) and Physical Gold (Antam, Galeri 24, UBS).",
+                                    "2. Track both live retail market value and net buyback liquidation value automatically in IDR."
+                                )
+                            }
+
+                            guideSteps.forEach { step ->
+                                Text(
+                                    text = step,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
+                                        lineHeight = 16.5.sp,
+                                        color = tpColors.textSecondary
+                                    )
+                                )
+                            }
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    (if (isId) "+ Tambah Aset" else "+ Add Asset") to {
+                                        showPortfolioGuide = false
+                                        showAddDialog = true
+                                    },
+                                    (if (isId) "Kelola Aset (${holdings.size})" else "Manage Assets (${holdings.size})") to {
+                                        showPortfolioGuide = false
+                                        showRegisteredHoldingsSheet = true
+                                    },
+                                    (if (isId) "Buka Studio Emas" else "Open Gold Studio") to {
+                                        showPortfolioGuide = false
+                                        setPortfolioTab(5)
+                                    }
+                                ).forEach { (label, action) ->
+                                    Ios3DSubTile(
+                                        cornerRadius = 10.dp,
+                                        onClick = {
+                                            haptics.selectionTick()
+                                            action()
+                                        }
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = adaptive.constrainedBadgeSp(10.5f).sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = tpColors.blueAccent
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Spatial Z2 Wealth Hero Card (exact Apple System Blue Liquid Glass visual language matching CalculatorScreen)
             item(key = "portfolio_hero_and_chart") {
                 val heroRadius = ConcentricTokens.HeroRadius
                 val heroShape = RoundedCornerShape(heroRadius)
                 val innerWellShape = RoundedCornerShape(ConcentricTokens.innerCorner(heroRadius, 12.dp))
                 val isHoldingsLoading = holdingsState is PortfolioListUiState.Loading
-                val isDark = tpColors.isDark
-                val heroTitleColor = if (isDark) Color.White.copy(alpha = 0.92f) else tpColors.textSecondary
-                val heroValueColor = if (isDark) Color.White else tpColors.textPrimary
-                val wellBgColor = if (isDark) Color.White.copy(alpha = 0.15f) else Color(0xFFEDF2FA)
-                val wellAccentBgColor = if (isDark) Color.White.copy(alpha = 0.20f) else if (isProfit) tpColors.greenSoft else tpColors.redSoft
-                val wellLabelColor = if (isDark) Color.White.copy(alpha = 0.80f) else tpColors.textMuted
-                val wellValueColor = if (isDark) Color.White else tpColors.textPrimary
-                val pnlValueColor = if (isDark) Color.White else if (isProfit) tpColors.greenText else tpColors.redText
+                val totalPositionsIncludingGold = holdings.size + goldSummary.positions.size
 
                 Box(
                     modifier = Modifier
@@ -450,17 +704,17 @@ fun PortfolioScreen(
                         .ios3DHeroBevel(
                             shape = heroShape,
                             cornerRadius = heroRadius,
-                            elevation = if (isDark) 14.dp else 6.dp,
-                            spotColor = if (isDark) AppleSystemBlue.copy(alpha = 0.34f) else Color(0xFF64748B).copy(alpha = 0.14f),
-                            isDark = isDark
+                            elevation = 13.dp,
+                            spotColor = if (isProfit) AppleGreen.copy(alpha = 0.28f) else AppleSystemBlue.copy(alpha = 0.28f),
+                            isDark = tpColors.isDark
                         )
                         .clip(heroShape)
                         .background(
                             Brush.linearGradient(
-                                colors = if (isDark) {
+                                colors = if (tpColors.isDark) {
                                     listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
                                 } else {
-                                    listOf(Color(0xFFFFFFFF), Color(0xFFF6F9FE), Color(0xFFEEF4FC))
+                                    listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
                                 }
                             )
                         )
@@ -471,16 +725,16 @@ fun PortfolioScreen(
                             .background(
                                 Brush.radialGradient(
                                     colorStops = arrayOf(
-                                        0.0f to if (isDark) Color.White.copy(alpha = 0.14f) else AppleSystemBlue.copy(alpha = 0.06f),
-                                        0.55f to if (isDark) Color.White.copy(alpha = 0.04f) else AppleSystemBlue.copy(alpha = 0.02f),
+                                        0.0f to Color.White.copy(alpha = if (tpColors.isDark) 0.14f else 0.18f),
+                                        0.58f to Color.White.copy(alpha = 0.04f),
                                         1.0f to Color.Transparent
                                     )
                                 )
                             )
                     )
                     Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -495,13 +749,13 @@ fun PortfolioScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(if (isDark) Color.White.copy(alpha = 0.20f) else tpColors.blueSoft),
+                                        .background(Color.White.copy(alpha = 0.20f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.AccountBalanceWallet,
                                         contentDescription = null,
-                                        tint = if (isDark) Color.White else tpColors.blueAccent,
+                                        tint = Color.White,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
@@ -509,8 +763,9 @@ fun PortfolioScreen(
                                 Text(
                                     text = if (isId) "Total Nilai Portofolio" else "Total Portfolio Value",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        color = heroTitleColor,
-                                        fontWeight = FontWeight.Bold
+                                        fontSize = 13.5.sp,
+                                        color = Color.White.copy(alpha = 0.90f),
+                                        fontWeight = FontWeight.SemiBold
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -521,13 +776,15 @@ fun PortfolioScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .height(28.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        if (isDark) Color.White.copy(alpha = 0.22f)
-                                        else if (isProfit) tpColors.greenSoft else tpColors.redSoft
+                                        when {
+                                            totalCostUsd <= 0.0 -> Color.White.copy(alpha = 0.20f)
+                                            isProfit -> AppleGreen.copy(alpha = 0.34f)
+                                            else -> AppleRed.copy(alpha = 0.38f)
+                                        }
                                     )
-                                    .padding(horizontal = 11.dp),
+                                    .padding(horizontal = 11.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -535,9 +792,10 @@ fun PortfolioScreen(
                                     style = TabularMonoTextStyle.copy(
                                         fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = pnlValueColor
+                                        color = Color.White
                                     ),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -547,7 +805,7 @@ fun PortfolioScreen(
                                 AppleSkeletonBlock(
                                     modifier = Modifier
                                         .fillMaxWidth(0.62f)
-                                        .height(32.dp),
+                                        .height(34.dp),
                                     cornerRadius = 12.dp
                                 )
                                 AppleSkeletonBlock(
@@ -561,12 +819,12 @@ fun PortfolioScreen(
                             com.example.ui.components.AutoFitSingleLineText(
                                 text = formatMoney(totalValueUsd),
                                 style = TabularMonoTextStyle.copy(
-                                    fontSize = 29.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 30.sp,
+                                    fontWeight = FontWeight.Bold,
                                     letterSpacing = (-0.6).sp,
-                                    color = heroValueColor
+                                    color = Color.White
                                 ),
-                                minFontSize = 16.sp,
+                                minFontSize = 18.sp,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("portfolio_hero_total_value"),
@@ -575,153 +833,115 @@ fun PortfolioScreen(
                             )
                         }
 
-                        // Uniform 2x2 Bento Grid of Growth & Valuation Indicator Wells
-                        val totalPositionsIncludingGold = holdings.size + goldSummary.positions.size
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        // Translucent Glass Inner Metric Wells (strictly matching CalculatorScreen Z2 wells)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 60.dp)
+                                    .clip(innerWellShape)
+                                    .background(Color.White.copy(alpha = 0.16f))
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 58.dp)
-                                        .clip(innerWellShape)
-                                        .background(wellBgColor)
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = if (isId) "Total Modal" else "Cost Basis",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = wellLabelColor,
-                                            fontSize = 10.sp
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    com.example.ui.components.AutoFitSingleLineText(
-                                        text = formatMoney(totalCostUsd),
-                                        style = TabularMonoTextStyle.copy(
-                                            fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = wellValueColor
-                                        ),
-                                        minFontSize = 9.5.sp,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        screenId = "portfolio_hero",
-                                        nodeId = "portfolio_cost_basis"
-                                    )
-                                }
-
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 58.dp)
-                                        .clip(innerWellShape)
-                                        .background(wellAccentBgColor)
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = if (isId) "Keuntungan / P&L" else "Net P&L",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = if (isDark) Color.White.copy(alpha = 0.84f) else pnlValueColor,
-                                            fontSize = 10.sp
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    com.example.ui.components.AutoFitSingleLineText(
-                                        text = "${if (isProfit) "+" else ""}${formatMoney(totalPnlUsd)}",
-                                        style = TabularMonoTextStyle.copy(
-                                            fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = pnlValueColor
-                                        ),
-                                        minFontSize = 9.5.sp,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        screenId = "portfolio_hero",
-                                        nodeId = "portfolio_net_pnl"
-                                    )
-                                }
+                                Text(
+                                    text = if (isId) "Total Modal" else "Cost Basis",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.White.copy(alpha = 0.80f),
+                                        fontSize = 10.5.sp
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                com.example.ui.components.AutoFitSingleLineText(
+                                    text = formatMoney(totalCostUsd),
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = adaptive.constrainedBadgeSp(13.5f).sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    ),
+                                    minFontSize = 10.sp,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    screenId = "portfolio_hero",
+                                    nodeId = "portfolio_cost_basis"
+                                )
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 60.dp)
+                                    .clip(innerWellShape)
+                                    .background(Color.White.copy(alpha = 0.22f))
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 58.dp)
-                                        .clip(innerWellShape)
-                                        .background(wellBgColor)
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = if (isId) "Imbal Hasil (ROI)" else "Total Return (ROI)",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = wellLabelColor,
-                                            fontSize = 10.sp
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    com.example.ui.components.AutoFitSingleLineText(
-                                        text = PriceFormatter.formatPercent(totalPnlPct),
-                                        style = TabularMonoTextStyle.copy(
-                                            fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = pnlValueColor
-                                        ),
-                                        minFontSize = 9.5.sp,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        screenId = "portfolio_hero",
-                                        nodeId = "portfolio_roi"
-                                    )
-                                }
-
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 58.dp)
-                                        .clip(innerWellShape)
-                                        .background(wellBgColor)
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = if (isId) "Cakupan Aset" else "Asset Coverage",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = wellLabelColor,
-                                            fontSize = 10.sp
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    com.example.ui.components.AutoFitSingleLineText(
-                                        text = if (isId) {
-                                            "$totalPositionsIncludingGold Aset • ${watchlist.size} Pantau"
-                                        } else {
-                                            "$totalPositionsIncludingGold Held • ${watchlist.size} Watch"
-                                        },
-                                        style = TabularMonoTextStyle.copy(
-                                            fontSize = adaptive.constrainedBadgeSp(12f).sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = wellValueColor
-                                        ),
-                                        minFontSize = 9.5.sp,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        screenId = "portfolio_hero",
-                                        nodeId = "portfolio_coverage"
-                                    )
-                                }
+                                Text(
+                                    text = if (isId) "Keuntungan / P&L" else "Net P&L",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.White.copy(alpha = 0.84f),
+                                        fontSize = 10.5.sp
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                com.example.ui.components.AutoFitSingleLineText(
+                                    text = "${if (isProfit) "+" else ""}${formatMoney(totalPnlUsd)}",
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = adaptive.constrainedBadgeSp(13.5f).sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    ),
+                                    minFontSize = 10.sp,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    screenId = "portfolio_hero",
+                                    nodeId = "portfolio_net_pnl"
+                                )
                             }
                         }
 
-                        // Unified Capsule Action Bar inside Total Portfolio Value card
+                        // Frosted Glass Exposure & Coverage Strip (matches CalculatorScreen's CircleShape summary bar)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.14f))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (isId) {
+                                    "Cakupan: $totalPositionsIncludingGold Aset • ${watchlist.size} Pantau"
+                                } else {
+                                    "Coverage: $totalPositionsIncludingGold Held • ${watchlist.size} Watch"
+                                },
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = Color.White.copy(alpha = 0.90f),
+                                    fontWeight = FontWeight.Medium,
+                                    fontSize = adaptive.constrainedBadgeSp(11.5f).sp
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "ROI ${PriceFormatter.formatPercent(totalPnlPct)}",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                ),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+
+                        // Apple Wallet-style Dual Capsule Action Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -730,15 +950,15 @@ fun PortfolioScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(46.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("add_holding_button")
                                     .clip(CircleShape)
-                                    .background(if (isDark) Color.White else AppleSystemBlue)
+                                    .background(Color.White)
                                     .clickable {
                                         haptics.tap()
                                         showAddDialog = true
                                     }
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -748,16 +968,16 @@ fun PortfolioScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.Add,
                                         contentDescription = null,
-                                        tint = if (isDark) AppleSystemBlue else Color.White,
+                                        tint = AppleSystemBlue,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(5.dp))
                                     Text(
                                         text = if (isId) "Tambah Aset" else "Add Asset",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontSize = adaptive.constrainedBadgeSp(12f).sp,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isDark) AppleSystemBlue else Color.White
+                                            color = AppleSystemBlue
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -768,15 +988,15 @@ fun PortfolioScreen(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(46.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("view_registered_holdings_button")
                                     .clip(CircleShape)
-                                    .background(if (isDark) Color.White.copy(alpha = 0.22f) else tpColors.blueSoft)
+                                    .background(Color.White.copy(alpha = 0.20f))
                                     .clickable {
                                         haptics.tap()
                                         showRegisteredHoldingsSheet = true
                                     }
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
@@ -786,16 +1006,16 @@ fun PortfolioScreen(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
                                         contentDescription = null,
-                                        tint = if (isDark) Color.White else tpColors.blueOnSoft,
+                                        tint = Color.White,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(5.dp))
                                     Text(
                                         text = if (isId) "Aset (${holdings.size})" else "My Assets (${holdings.size})",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontSize = adaptive.constrainedBadgeSp(12f).sp,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isDark) Color.White else tpColors.blueOnSoft
+                                            color = Color.White
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -883,130 +1103,140 @@ fun PortfolioScreen(
                 }
             }
 
-            // Apple HIG Segmented Card-Stack Compartment Switcher (Kurva | Pantau | Kuant | Jurnal | Psikologi | Emas)
+            // Apple HIG Liquid Glass Compartment Switcher (matches CalculatorScreen's LiquidGlassChromeSurface)
+            // Uses 2 balanced rows x 3 capsules on phones so every tab is spacious, legible, and 100% onscreen without horizontal scrolling.
             item(key = "portfolio_segmented_tabs") {
-                val tabs = if (isId) {
-                    listOf("Kurva", "Pantau", "Kuant", "Jurnal", "Psikologi", "Emas")
-                } else {
-                    listOf("Growth", "Watch", "Quant", "Journal", "Mindset", "Gold")
-                }
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape,
-                    color = tpColors.cardBg,
-                    border = BorderStroke(1.dp, tpColors.cardBorder)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                val tabSpecs = listOf(
+                    (if (isId) "Kurva" else "Growth") to Icons.AutoMirrored.Rounded.ShowChart,
+                    (if (isId) "Pantau" else "Watch") to Icons.Rounded.Visibility,
+                    (if (isId) "Kuant" else "Quant") to Icons.Rounded.Balance,
+                    (if (isId) "Jurnal" else "Journal") to Icons.AutoMirrored.Rounded.MenuBook,
+                    (if (isId) "Psikologi" else "Mindset") to Icons.Rounded.Psychology,
+                    (if (isId) "Emas" else "Gold") to Icons.Rounded.Savings
+                )
+
+                if (isLandscape) {
+                    LiquidGlassChromeSurface(
+                        shape = CircleShape,
+                        cornerRadius = 50.dp,
+                        elevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        tabs.forEachIndexed { index, title ->
-                            val isSelected = selectedPortfolioTab == index
-                            val activeBg = when (index) {
-                                4 -> Color(0xFF9333EA)
-                                5 -> Color(0xFFB45309)
-                                else -> AppleSystemBlue
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            tabSpecs.forEachIndexed { index, (title, icon) ->
+                                val isSelected = selectedPortfolioTab == index
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(42.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
+                                        .clickable {
+                                            if (!isSelected) {
+                                                haptics.selectionTick()
+                                                setPortfolioTab(index)
+                                            }
+                                        }
+                                        .padding(horizontal = 8.dp)
+                                        .testTag("portfolio_compartment_tab_$index"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            tint = if (isSelected) Color.White else tpColors.textMuted,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontSize = adaptive.constrainedBadgeSp(12f).sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isSelected) Color.White else tpColors.textMuted
+                                            ),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
-                            Box(
-                                modifier = Modifier
-                                    .weight(if (index == 4) 1.22f else 1f)
-                                    .height(40.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isSelected) activeBg else Color.Transparent
-                                    )
-                                    .clickable {
-                                        if (!isSelected) {
-                                            haptics.selectionTick()
-                                            setPortfolioTab(index)
+                        }
+                    }
+                } else {
+                    LiquidGlassChromeSurface(
+                        shape = RoundedCornerShape(24.dp),
+                        cornerRadius = 24.dp,
+                        elevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(0..2, 3..5).forEach { range ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    range.forEach { index ->
+                                        val (title, icon) = tabSpecs[index]
+                                        val isSelected = selectedPortfolioTab == index
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(42.dp)
+                                                .clip(CircleShape)
+                                                .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
+                                                .clickable {
+                                                    if (!isSelected) {
+                                                        haptics.selectionTick()
+                                                        setPortfolioTab(index)
+                                                    }
+                                                }
+                                                .padding(horizontal = 6.dp)
+                                                .testTag("portfolio_compartment_tab_$index"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = icon,
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) Color.White else tpColors.textMuted,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                                Text(
+                                                    text = title,
+                                                    style = MaterialTheme.typography.labelLarge.copy(
+                                                        fontSize = adaptive.constrainedBadgeSp(12f).sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (isSelected) Color.White else tpColors.textMuted
+                                                    ),
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
                                     }
-                                    .padding(horizontal = 3.dp)
-                                    .testTag("portfolio_compartment_tab_$index"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontSize = adaptive.constrainedBadgeSp(10.0f).sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Color.White else tpColors.textPrimary
-                                    ),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                }
                             }
                         }
                     }
-                }
-            }
-
-            // Contextual Step-by-Step How-To Guide for Portfolio tabs 0 & 1 (Tabs 2-5 already include dedicated inline '?' / how-to guides)
-            if (selectedPortfolioTab in 0..1) {
-                item(key = "portfolio_tab_contextual_tutorial_$selectedPortfolioTab") {
-                    val context = LocalContext.current
-                    val tabKey = "PORTFOLIO_SUB_$selectedPortfolioTab"
-                    var isSubTutorialDismissed by remember(tabKey) {
-                        mutableStateOf(
-                            com.example.ui.components.OnboardingPreferencesStore
-                                .isTabTutorialDismissed(context, tabKey)
-                        )
-                    }
-
-                    val tutorialSpec = if (selectedPortfolioTab == 0) {
-                        com.example.ui.components.TutorialSectionSpec(
-                            "Tata Cara Sub-Tab Kurva & Kepemilikan Aset",
-                            "How to Use Growth Curve & Holdings Tab",
-                            listOf(
-                                "• Tambah & Edit Aset: Ketuk tombol 'Tambah Aset' di atas untuk mencatat saham IDX/AS atau kripto beserta modal beli.",
-                                "• Kurva Pertumbuhan: Pilih rentang waktu (1M, 3M, 6M, 1Y) untuk melihat grafik histori nilai portofolio Anda.",
-                                "• Pintasan Emas: Ketuk kartu Emas Digital & Fisik di bawah untuk berpindah ke pelacak emas lintas aplikasi."
-                            ),
-                            listOf(
-                                "• Add & Edit Assets: Tap 'Add Asset' above to record IDX/US stocks or crypto holdings with cost basis.",
-                                "• Growth Curve: Switch time ranges (1M, 3M, 6M, 1Y) to inspect your portfolio performance trajectory.",
-                                "• Gold Shortcut: Tap the Digital & Physical Gold banner below to open the multi-platform gold tracker."
-                            )
-                        )
-                    } else {
-                        com.example.ui.components.TutorialSectionSpec(
-                            "Tata Cara Sub-Tab Daftar Pantauan (Watchlist)",
-                            "How to Use Watchlist & Heatmap Tab",
-                            listOf(
-                                "• Peta Panas (Heatmap): Warna hijau/merah menunjukkan kekuatan perubahan harga harian aset pantauan Anda.",
-                                "• Buka Analisis Saham: Ketuk kartu saham di daftar pantauan untuk langsung membuka grafik Candlestick & Trading Plan."
-                            ),
-                            listOf(
-                                "• Market Heatmap: Green/red tiles visualize daily percentage changes across your watched assets.",
-                                "• Open Stock Analysis: Tap any watched stock card to jump straight to its Candlestick chart & Trading Plan."
-                            )
-                        )
-                    }
-
-                    com.example.ui.components.ContextualTabTutorialBanner(
-                        tabKey = tabKey,
-                        titleId = tutorialSpec.titleId,
-                        titleEn = tutorialSpec.titleEn,
-                        stepsId = tutorialSpec.stepsId,
-                        stepsEn = tutorialSpec.stepsEn,
-                        language = language,
-                        isDismissed = isSubTutorialDismissed,
-                        onDismiss = {
-                            haptics.tap()
-                            com.example.ui.components.OnboardingPreferencesStore
-                                .setTabTutorialDismissed(context, tabKey, true)
-                            isSubTutorialDismissed = true
-                        },
-                        onReopen = {
-                            haptics.tap()
-                            com.example.ui.components.OnboardingPreferencesStore
-                                .setTabTutorialDismissed(context, tabKey, false)
-                            isSubTutorialDismissed = false
-                        }
-                    )
                 }
             }
 
@@ -1065,53 +1295,52 @@ fun PortfolioScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Tactile Card-Stack Capsule Switcher
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(CircleShape)
-                                    .background(tpColors.subtleSurface)
-                                    .padding(4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            // Liquid Glass Segmented Chart Switcher (matches CalculatorScreen segment control)
+                            LiquidGlassChromeSurface(
+                                shape = CircleShape,
+                                cornerRadius = 50.dp,
+                                elevation = 5.dp,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                val tabs = listOf(
-                                    if (isId) "Kurva Pertumbuhan" else "Growth Curve",
-                                    if (isId) "Performa & P&L" else "Performance & P&L"
-                                )
-                                tabs.forEachIndexed { idx, label ->
-                                    val selected = pagerState.currentPage == idx
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(38.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (selected) {
-                                                    if (tpColors.isDark) tpColors.pillBg else Color.White
-                                                } else {
-                                                    Color.Transparent
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(5.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    val tabs = listOf(
+                                        if (isId) "Kurva Pertumbuhan" else "Growth Curve",
+                                        if (isId) "Performa & P&L" else "Performance & P&L"
+                                    )
+                                    tabs.forEachIndexed { idx, label ->
+                                        val selected = pagerState.currentPage == idx
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(40.dp)
+                                                .clip(CircleShape)
+                                                .background(if (selected) tpColors.blueAccent else Color.Transparent)
+                                                .clickable {
+                                                    if (!selected) {
+                                                        haptics.selectionTick()
+                                                        chartScope.launch { pagerState.animateScrollToPage(idx) }
+                                                    }
                                                 }
+                                                .padding(horizontal = 10.dp)
+                                                .testTag("portfolio_chart_tab_$idx"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontSize = adaptive.constrainedBadgeSp(12f).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (selected) Color.White else tpColors.textMuted
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
-                                            .clickable {
-                                                if (!selected) {
-                                                    haptics.selectionTick()
-                                                    chartScope.launch { pagerState.animateScrollToPage(idx) }
-                                                }
-                                            }
-                                            .padding(horizontal = 10.dp)
-                                            .testTag("portfolio_chart_tab_$idx"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontSize = adaptive.constrainedBadgeSp(12f).sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (selected) tpColors.blueAccent else tpColors.textMuted
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        }
                                     }
                                 }
                             }
@@ -1178,9 +1407,307 @@ fun PortfolioScreen(
                     }
                 }
 
-                // Compact 2-Column Holdings Bento Grid with Uniform Growth Indicator Containers
+                // Apple Stocks Inset Grouped Holdings Card (or Clean iOS Empty State when empty)
                 if (holdings.isNotEmpty()) {
                     item(key = "portfolio_holdings_bento_grid") {
+                        Ios3DCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            cornerRadius = ConcentricTokens.HeroRadius,
+                            elevation = 9.dp
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isId) "Daftar Kepemilikan" else "Portfolio Holdings",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                color = tpColors.textPrimary
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = if (isId) {
+                                                "${holdings.size} aset terdaftar • ketuk untuk grafik & sinyal"
+                                            } else {
+                                                "${holdings.size} active holdings • tap for chart & signal"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = tpColors.textMuted
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .heightIn(min = 38.dp)
+                                            .clip(CircleShape)
+                                            .background(tpColors.blueSoft)
+                                            .clickable {
+                                                haptics.tap()
+                                                showRegisteredHoldingsSheet = true
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = if (isId) "Kelola (${holdings.size})" else "Manage (${holdings.size})",
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                color = tpColors.blueOnSoft
+                                            )
+                                        )
+                                    }
+                                }
+
+                                if (isExtraWideTablet) {
+                                    val rows = holdings.chunked(2)
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        rows.forEach { rowHoldings ->
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                rowHoldings.forEach { holding ->
+                                                    val resolved = holding.toResolvedAsset()
+                                                    val snap = snapshots[holding.tvSymbol]
+                                                    val isIdx = holding.category == AssetCategory.IDX_STOCK.name
+                                                    val isGold = holding.symbol == "XAUUSD"
+                                                    val livePrice = snap?.lastPrice?.takeIf { it.isFinite() && it > 0.0 } ?: holding.averagePrice
+                                                    val totalValueNative = livePrice * holding.quantity
+                                                    val totalCostNative = holding.averagePrice * holding.quantity
+                                                    val pnlNative = totalValueNative - totalCostNative
+                                                    val pnlPct = if (totalCostNative > 0.0) (pnlNative / totalCostNative) * 100.0 else 0.0
+                                                    val posUp = pnlNative >= 0.0
+                                                    val factorToUsd = if (isIdx && usdToIdrRate > 0.0) 1.0 / usdToIdrRate else 1.0
+                                                    val holdingValueUsd = totalValueNative * factorToUsd
+
+                                                    Ios3DSubTile(
+                                                        modifier = Modifier.weight(1f),
+                                                        cornerRadius = ConcentricTokens.TileRadius,
+                                                        onClick = {
+                                                            haptics.tap()
+                                                            onSelectAsset(resolved)
+                                                        }
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            verticalAlignment = Alignment.CenterVertically
+                                                        ) {
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                modifier = Modifier.weight(1f)
+                                                            ) {
+                                                                AssetLogoAvatar(asset = resolved, size = 40.dp)
+                                                                Spacer(Modifier.width(10.dp))
+                                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                                    Text(
+                                                                        text = if (isGold) "XAU/USD" else holding.symbol,
+                                                                        style = MaterialTheme.typography.titleSmall.copy(
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            color = tpColors.textPrimary
+                                                                        ),
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis
+                                                                    )
+                                                                    Text(
+                                                                        text = "${PortfolioHoldingMathEngine.formatUnitQuantity(holding.quantity)} unit • ${resolved.exchange}",
+                                                                        style = TabularMonoTextStyle.copy(
+                                                                            fontSize = 11.sp,
+                                                                            color = tpColors.textMuted
+                                                                        ),
+                                                                        maxLines = 1,
+                                                                        overflow = TextOverflow.Ellipsis
+                                                                    )
+                                                                }
+                                                            }
+                                                            Spacer(Modifier.width(8.dp))
+                                                            Column(
+                                                                horizontalAlignment = Alignment.End,
+                                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                            ) {
+                                                                Text(
+                                                                    text = formatMoney(holdingValueUsd),
+                                                                    style = TabularMonoTextStyle.copy(
+                                                                        fontSize = 14.sp,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        color = tpColors.textPrimary
+                                                                    ),
+                                                                    maxLines = 1
+                                                                )
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .clip(CircleShape)
+                                                                        .background(if (posUp) tpColors.greenSoft else tpColors.redSoft)
+                                                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                                ) {
+                                                                    Text(
+                                                                        text = PriceFormatter.formatPercent(pnlPct),
+                                                                        style = TabularMonoTextStyle.copy(
+                                                                            fontSize = 10.5.sp,
+                                                                            fontWeight = FontWeight.Bold,
+                                                                            color = if (posUp) tpColors.greenText else tpColors.redText
+                                                                        ),
+                                                                        maxLines = 1
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                if (rowHoldings.size < 2) {
+                                                    Spacer(Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    // Iconic Apple Stocks Inset Grouped Rows
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        holdings.forEachIndexed { idx, holding ->
+                                            val resolved = holding.toResolvedAsset()
+                                            val snap = snapshots[holding.tvSymbol]
+                                            val isIdx = holding.category == AssetCategory.IDX_STOCK.name
+                                            val isGold = holding.symbol == "XAUUSD"
+                                            val livePrice = snap?.lastPrice?.takeIf { it.isFinite() && it > 0.0 } ?: holding.averagePrice
+                                            val totalValueNative = livePrice * holding.quantity
+                                            val totalCostNative = holding.averagePrice * holding.quantity
+                                            val pnlNative = totalValueNative - totalCostNative
+                                            val pnlPct = if (totalCostNative > 0.0) (pnlNative / totalCostNative) * 100.0 else 0.0
+                                            val posUp = pnlNative >= 0.0
+                                            val factorToUsd = if (isIdx && usdToIdrRate > 0.0) 1.0 / usdToIdrRate else 1.0
+                                            val holdingValueUsd = totalValueNative * factorToUsd
+                                            val avgUnitUsd = holding.averagePrice * factorToUsd
+
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(16.dp))
+                                                    .clickable {
+                                                        haptics.tap()
+                                                        onSelectAsset(resolved)
+                                                    }
+                                                    .padding(vertical = 11.dp, horizontal = 4.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier.weight(1f)
+                                                ) {
+                                                    AssetLogoAvatar(asset = resolved, size = 40.dp)
+                                                    Spacer(Modifier.width(12.dp))
+                                                    Column(
+                                                        modifier = Modifier.weight(1f),
+                                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                    ) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = if (isGold) "XAU/USD" else holding.symbol,
+                                                                style = MaterialTheme.typography.titleSmall.copy(
+                                                                    fontSize = 15.sp,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    color = tpColors.textPrimary
+                                                                ),
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                            Box(
+                                                                modifier = Modifier
+                                                                    .clip(RoundedCornerShape(6.dp))
+                                                                    .background(tpColors.subtleSurface)
+                                                                    .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                                            ) {
+                                                                Text(
+                                                                    text = resolved.exchange,
+                                                                    style = TabularMonoTextStyle.copy(
+                                                                        fontSize = 9.5.sp,
+                                                                        fontWeight = FontWeight.SemiBold,
+                                                                        color = tpColors.textMuted
+                                                                    ),
+                                                                    maxLines = 1
+                                                                )
+                                                            }
+                                                        }
+                                                        Text(
+                                                            text = "${PortfolioHoldingMathEngine.formatUnitQuantity(holding.quantity)} unit • Avg ${formatMoney(avgUnitUsd)}",
+                                                            style = TabularMonoTextStyle.copy(
+                                                                fontSize = 11.sp,
+                                                                color = tpColors.textMuted
+                                                            ),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+
+                                                Spacer(Modifier.width(10.dp))
+
+                                                Column(
+                                                    horizontalAlignment = Alignment.End,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Text(
+                                                        text = formatMoney(holdingValueUsd),
+                                                        style = TabularMonoTextStyle.copy(
+                                                            fontSize = 14.5.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = tpColors.textPrimary
+                                                        ),
+                                                        maxLines = 1
+                                                    )
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(CircleShape)
+                                                            .background(if (posUp) tpColors.greenSoft else tpColors.redSoft)
+                                                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = PriceFormatter.formatPercent(pnlPct),
+                                                            style = TabularMonoTextStyle.copy(
+                                                                fontSize = 10.5.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = if (posUp) tpColors.greenText else tpColors.redText
+                                                            ),
+                                                            maxLines = 1
+                                                        )
+                                                    }
+                                                }
+                                            }
+
+                                            if (idx < holdings.lastIndex) {
+                                                AppleInsetHairlineDivider(startIndent = 56.dp, endIndent = 4.dp)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (holdingsState !is PortfolioListUiState.Loading) {
+                    item(key = "portfolio_holdings_empty_state") {
                         Ios3DCard(
                             modifier = Modifier.fillMaxWidth(),
                             cornerRadius = ConcentricTokens.HeroRadius,
@@ -1189,149 +1716,67 @@ fun PortfolioScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp),
+                                    .padding(horizontal = 22.dp, vertical = 26.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(tpColors.blueSoft),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = if (isId) "Matriks Aset Portofolio" else "Portfolio Holdings Grid",
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = tpColors.textPrimary
-                                        )
-                                    )
-                                    Text(
-                                        text = if (isId) "Kelola Semua (${holdings.size})" else "Manage All (${holdings.size})",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = tpColors.blueAccent
-                                        ),
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                haptics.tap()
-                                                showRegisteredHoldingsSheet = true
-                                            }
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    Icon(
+                                        imageVector = Icons.Rounded.AccountBalanceWallet,
+                                        contentDescription = null,
+                                        tint = tpColors.blueAccent,
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
-
-                                val bentoColumns = if (isExtraWideTablet) 3 else 2
-                                val rows = holdings.chunked(bentoColumns)
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    rows.forEach { rowHoldings ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            rowHoldings.forEach { holding ->
-                                                val resolved = holding.toResolvedAsset()
-                                                val snap = snapshots[holding.tvSymbol]
-                                                val isIdx = holding.category == AssetCategory.IDX_STOCK.name
-                                                val isGold = holding.symbol == "XAUUSD"
-                                                val livePrice = snap?.lastPrice?.takeIf { it.isFinite() && it > 0.0 } ?: holding.averagePrice
-                                                val totalValueNative = livePrice * holding.quantity
-                                                val totalCostNative = holding.averagePrice * holding.quantity
-                                                val pnlNative = totalValueNative - totalCostNative
-                                                val pnlPct = if (totalCostNative > 0.0) (pnlNative / totalCostNative) * 100.0 else 0.0
-                                                val posUp = pnlNative >= 0.0
-                                                val factorToUsd = if (isIdx && usdToIdrRate > 0.0) 1.0 / usdToIdrRate else 1.0
-                                                val holdingValueUsd = totalValueNative * factorToUsd
-
-                                                Surface(
-                                                    modifier = Modifier
-                                                        .weight(1f)
-                                                        .heightIn(min = 88.dp)
-                                                        .clip(RoundedCornerShape(20.dp))
-                                                        .clickable {
-                                                            haptics.tap()
-                                                            onSelectAsset(resolved)
-                                                        },
-                                                    shape = RoundedCornerShape(20.dp),
-                                                    color = tpColors.subtleSurface,
-                                                    border = BorderStroke(1.dp, tpColors.cardBorder)
-                                                ) {
-                                                    Column(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.fillMaxWidth(),
-                                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                                            verticalAlignment = Alignment.CenterVertically
-                                                        ) {
-                                                            Row(
-                                                                verticalAlignment = Alignment.CenterVertically,
-                                                                modifier = Modifier.weight(1f)
-                                                            ) {
-                                                                AssetLogoAvatar(asset = resolved, size = 24.dp)
-                                                                Spacer(Modifier.width(6.dp))
-                                                                Text(
-                                                                    text = if (isGold) "XAU/USD" else holding.symbol,
-                                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                                        fontWeight = FontWeight.Bold,
-                                                                        color = tpColors.textPrimary
-                                                                    ),
-                                                                    maxLines = 1,
-                                                                    overflow = TextOverflow.Ellipsis
-                                                                )
-                                                            }
-                                                            Spacer(Modifier.width(4.dp))
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .height(22.dp)
-                                                                    .clip(CircleShape)
-                                                                    .background(if (posUp) tpColors.greenSoft else tpColors.redSoft)
-                                                                    .padding(horizontal = 8.dp),
-                                                                contentAlignment = Alignment.Center
-                                                            ) {
-                                                                Text(
-                                                                    text = PriceFormatter.formatPercent(pnlPct),
-                                                                    style = TabularMonoTextStyle.copy(
-                                                                        fontSize = 9.5.sp,
-                                                                        fontWeight = FontWeight.Bold,
-                                                                        color = if (posUp) tpColors.greenText else tpColors.redText
-                                                                    ),
-                                                                    maxLines = 1
-                                                                )
-                                                            }
-                                                        }
-
-                                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                                            Text(
-                                                                text = formatMoney(holdingValueUsd),
-                                                                style = TabularMonoTextStyle.copy(
-                                                                    fontSize = 12.5.sp,
-                                                                    fontWeight = FontWeight.Bold,
-                                                                    color = tpColors.textPrimary
-                                                                ),
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                            Text(
-                                                                text = "${PortfolioHoldingMathEngine.formatUnitQuantity(holding.quantity)} unit",
-                                                                style = TabularMonoTextStyle.copy(
-                                                                    fontSize = 9.5.sp,
-                                                                    color = tpColors.textMuted
-                                                                ),
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                            repeat(bentoColumns - rowHoldings.size) {
-                                                Spacer(modifier = Modifier.weight(1f))
-                                            }
-                                        }
-                                    }
+                                Text(
+                                    text = if (isId) "Mulai Bangun Portofolio Anda" else "Start Building Your Portfolio",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.textPrimary
+                                    ),
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = if (isId) {
+                                        "Catat saham AS, saham IDX, ETF, atau kripto untuk memantau pertumbuhan, P&L real-time, dan strategi alokasi AI."
+                                    } else {
+                                        "Add US stocks, IDX stocks, ETFs, or crypto to track real-time growth, P&L, and AI allocation insights."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = tpColors.textMuted,
+                                        lineHeight = 18.sp
+                                    ),
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Button(
+                                    onClick = {
+                                        haptics.tap()
+                                        showAddDialog = true
+                                    },
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = tpColors.blueAccent,
+                                        contentColor = Color.White
+                                    ),
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = if (isId) "Tambah Aset Pertama" else "Add First Asset",
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                             }
                         }
@@ -1439,24 +1884,39 @@ fun PortfolioScreen(
                     }
                 } else {
                     item(key = "portfolio_rebalance_empty") {
-                        AppleInsetGroupedCard(
-                            cornerRadius = ConcentricTokens.CardRadius,
-                            elevation = 6.dp,
+                        Ios3DCard(
+                            cornerRadius = ConcentricTokens.HeroRadius,
+                            elevation = 8.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(24.dp),
+                                    .padding(horizontal = 22.dp, vertical = 26.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(tpColors.blueSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Balance,
+                                        contentDescription = null,
+                                        tint = tpColors.blueAccent,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
                                 Text(
                                     text = if (isId) "Belum Ada Aset untuk Alokasi AI" else "No Holdings for AI Allocation",
-                                    style = MaterialTheme.typography.titleSmall.copy(
+                                    style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Bold,
                                         color = tpColors.textPrimary
-                                    )
+                                    ),
+                                    textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = if (isId) {
@@ -1464,20 +1924,33 @@ fun PortfolioScreen(
                                     } else {
                                         "Add at least one holding to your portfolio to unlock volatility-weighted allocation & AI rebalancing strategy."
                                     },
-                                    style = MaterialTheme.typography.bodySmall.copy(color = tpColors.textMuted)
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = tpColors.textMuted,
+                                        lineHeight = 18.sp
+                                    ),
+                                    textAlign = TextAlign.Center
                                 )
-                                Spacer(Modifier.height(4.dp))
-                                OutlinedButton(
+                                Spacer(Modifier.height(2.dp))
+                                Button(
                                     onClick = {
                                         haptics.tap()
                                         showAddDialog = true
                                     },
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(1.dp, tpColors.blueAccent)
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = tpColors.blueAccent,
+                                        contentColor = Color.White
+                                    ),
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = if (isId) "Tambah Aset Portofolio" else "Add Portfolio Asset",
-                                        color = tpColors.blueAccent,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -2072,7 +2545,7 @@ fun HoldingFormDialog(
                     }
                 }
 
-                // Segmented Currency Selector (USD $ / IDR Rp) with auto-conversion
+                // Segmented Currency Selector (USD $ / IDR Rp) with Liquid Glass iOS capsule
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = if (isId) "Mata Uang Input Modal / Harga" else "Input Currency",
@@ -2081,51 +2554,52 @@ fun HoldingFormDialog(
                             color = tpColors.textMuted
                         )
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    LiquidGlassChromeSurface(
+                        shape = CircleShape,
+                        cornerRadius = 50.dp,
+                        elevation = 4.dp,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        listOf(
-                            HoldingInputCurrency.USD to "USD ($)",
-                            HoldingInputCurrency.IDR to "IDR (Rp)"
-                        ).forEach { (cur, label) ->
-                            val isSelected = selectedCurrency == cur
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("holding_currency_${cur.code.lowercase()}")
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(
-                                        if (isSelected) {
-                                            if (tpColors.isDark) tpColors.pillBg else Color.White
-                                        } else Color.Transparent
-                                    )
-                                    .clickable {
-                                        if (!isSelected) {
-                                            haptics.selectionTick()
-                                            amountInput = PortfolioHoldingMathEngine.convertAmountInput(
-                                                rawText = amountInput,
-                                                from = selectedCurrency,
-                                                to = cur,
-                                                usdToIdrRate = effectiveRate
-                                            )
-                                            selectedCurrency = cur
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(
+                                HoldingInputCurrency.USD to "USD ($)",
+                                HoldingInputCurrency.IDR to "IDR (Rp)"
+                            ).forEach { (cur, label) ->
+                                val isSelected = selectedCurrency == cur
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("holding_currency_${cur.code.lowercase()}")
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
+                                        .clickable {
+                                            if (!isSelected) {
+                                                haptics.selectionTick()
+                                                amountInput = PortfolioHoldingMathEngine.convertAmountInput(
+                                                    rawText = amountInput,
+                                                    from = selectedCurrency,
+                                                    to = cur,
+                                                    usdToIdrRate = effectiveRate
+                                                )
+                                                selectedCurrency = cur
+                                            }
                                         }
-                                    }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) tpColors.blueAccent else tpColors.textMuted
+                                        .padding(vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isSelected) Color.White else tpColors.textMuted
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -2140,70 +2614,71 @@ fun HoldingFormDialog(
                             color = tpColors.textMuted
                         )
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    LiquidGlassChromeSurface(
+                        shape = CircleShape,
+                        cornerRadius = 50.dp,
+                        elevation = 4.dp,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        listOf(
-                            HoldingInputBasis.AVG_PRICE_PER_UNIT to (if (isId) "Harga / Unit" else "Avg Price / Unit"),
-                            HoldingInputBasis.TOTAL_COST_BASIS to (if (isId) "Total Modal" else "Total Invested")
-                        ).forEach { (basis, label) ->
-                            val isSelected = selectedBasis == basis
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("holding_basis_${basis.name.lowercase()}")
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(
-                                        if (isSelected) {
-                                            if (tpColors.isDark) tpColors.pillBg else Color.White
-                                        } else Color.Transparent
-                                    )
-                                    .clickable {
-                                        if (!isSelected) {
-                                            haptics.selectionTick()
-                                            val hasValidQty = (parsedQty ?: 0.0) > 0.0
-                                            amountInput = if (!hasValidQty) {
-                                                // Never carry a pre-filled live per-unit price into Total Modal when quantity is still blank
-                                                if (basis == HoldingInputBasis.TOTAL_COST_BASIS && !isAmountUserEdited) {
-                                                    ""
-                                                } else if (basis == HoldingInputBasis.AVG_PRICE_PER_UNIT && amountInput.isBlank() && liveNativePrice != null) {
-                                                    val unitInCur = PortfolioHoldingMathEngine.nativeToInputCurrency(
-                                                        nativeAmount = liveNativePrice,
-                                                        isIdxAsset = isIdxAsset,
-                                                        targetCurrency = selectedCurrency,
-                                                        usdToIdrRate = effectiveRate
-                                                    )
-                                                    PortfolioHoldingMathEngine.formatEditableAmount(unitInCur, selectedCurrency)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(
+                                HoldingInputBasis.AVG_PRICE_PER_UNIT to (if (isId) "Harga / Unit" else "Avg Price / Unit"),
+                                HoldingInputBasis.TOTAL_COST_BASIS to (if (isId) "Total Modal" else "Total Invested")
+                            ).forEach { (basis, label) ->
+                                val isSelected = selectedBasis == basis
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("holding_basis_${basis.name.lowercase()}")
+                                        .clip(CircleShape)
+                                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
+                                        .clickable {
+                                            if (!isSelected) {
+                                                haptics.selectionTick()
+                                                val hasValidQty = (parsedQty ?: 0.0) > 0.0
+                                                amountInput = if (!hasValidQty) {
+                                                    // Never carry a pre-filled live per-unit price into Total Modal when quantity is still blank
+                                                    if (basis == HoldingInputBasis.TOTAL_COST_BASIS && !isAmountUserEdited) {
+                                                        ""
+                                                    } else if (basis == HoldingInputBasis.AVG_PRICE_PER_UNIT && amountInput.isBlank() && liveNativePrice != null) {
+                                                        val unitInCur = PortfolioHoldingMathEngine.nativeToInputCurrency(
+                                                            nativeAmount = liveNativePrice,
+                                                            isIdxAsset = isIdxAsset,
+                                                            targetCurrency = selectedCurrency,
+                                                            usdToIdrRate = effectiveRate
+                                                        )
+                                                        PortfolioHoldingMathEngine.formatEditableAmount(unitInCur, selectedCurrency)
+                                                    } else {
+                                                        amountInput
+                                                    }
                                                 } else {
-                                                    amountInput
+                                                    PortfolioHoldingMathEngine.convertBasisInput(
+                                                        rawAmountText = amountInput,
+                                                        rawQuantityText = quantityInput,
+                                                        from = selectedBasis,
+                                                        to = basis,
+                                                        currency = selectedCurrency
+                                                    )
                                                 }
-                                            } else {
-                                                PortfolioHoldingMathEngine.convertBasisInput(
-                                                    rawAmountText = amountInput,
-                                                    rawQuantityText = quantityInput,
-                                                    from = selectedBasis,
-                                                    to = basis,
-                                                    currency = selectedCurrency
-                                                )
+                                                selectedBasis = basis
                                             }
-                                            selectedBasis = basis
                                         }
-                                    }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) tpColors.blueAccent else tpColors.textMuted
+                                        .padding(vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (isSelected) Color.White else tpColors.textMuted
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -2444,10 +2919,12 @@ fun HoldingFormDialog(
                             haptics.tap()
                             onDismiss()
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp),
+                        shape = CircleShape
                     ) {
-                        Text(if (isId) "Batal" else "Cancel", color = tpColors.textMuted)
+                        Text(if (isId) "Batal" else "Cancel", color = tpColors.textMuted, fontWeight = FontWeight.SemiBold)
                     }
                     Button(
                         onClick = {
@@ -2469,9 +2946,10 @@ fun HoldingFormDialog(
                         },
                         modifier = Modifier
                             .weight(1.4f)
+                            .heightIn(min = 48.dp)
                             .testTag("holding_save_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = CircleShape
                     ) {
                         Text(
                             text = if (isId) "Simpan Posisi" else "Save Position",
@@ -2656,17 +3134,32 @@ private fun RegisteredHoldingsBottomSheet(
 
                 is PortfolioListUiState.Success -> {
                     if (holdings.isEmpty()) {
-                        AppleInsetGroupedCard(
-                            cornerRadius = ConcentricTokens.CardRadius,
-                            elevation = 6.dp,
+                        Ios3DCard(
+                            cornerRadius = ConcentricTokens.HeroRadius,
+                            elevation = 8.dp,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(tpColors.blueSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AccountBalanceWallet,
+                                        contentDescription = null,
+                                        tint = tpColors.blueAccent,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                                 Text(
                                     text = if (isId) "Belum ada aset terdaftar" else "No registered assets yet",
                                     style = MaterialTheme.typography.titleSmall.copy(
@@ -2674,28 +3167,31 @@ private fun RegisteredHoldingsBottomSheet(
                                         color = tpColors.textPrimary
                                     )
                                 )
-                                Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = if (isId) {
                                         "Tambahkan saham AS, IDX, emas, atau kripto untuk memantau nilai dan P&L real-time di sini."
                                     } else {
                                         "Add US stocks, IDX stocks, gold, or crypto to monitor live value and P&L here."
                                     },
-                                    style = MaterialTheme.typography.bodySmall.copy(color = tpColors.textMuted)
+                                    style = MaterialTheme.typography.bodySmall.copy(color = tpColors.textMuted),
+                                    textAlign = TextAlign.Center
                                 )
-                                Spacer(Modifier.height(14.dp))
-                                OutlinedButton(
+                                Spacer(Modifier.height(4.dp))
+                                Button(
                                     onClick = {
                                         haptics.tap()
                                         onAddNew()
                                     },
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(1.dp, tpColors.blueAccent),
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = tpColors.blueAccent,
+                                        contentColor = Color.White
+                                    ),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Text(
                                         text = if (isId) "Tambah Aset Pertama" else "Add First Asset",
-                                        color = tpColors.blueAccent
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
@@ -2708,11 +3204,12 @@ private fun RegisteredHoldingsBottomSheet(
                             contentPadding = PaddingValues(bottom = 8.dp)
                         ) {
                             item(key = "registered_holdings_inset_group") {
-                                AppleInsetGroupedCard(
-                                    cornerRadius = ConcentricTokens.CardRadius,
-                                    elevation = 6.dp,
+                                Ios3DCard(
+                                    cornerRadius = ConcentricTokens.HeroRadius,
+                                    elevation = 8.dp,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
                                     holdings.forEachIndexed { idx, holding ->
                                         val resolved = holding.toResolvedAsset()
                                         val snap = snapshots[holding.tvSymbol]
@@ -2911,6 +3408,7 @@ private fun RegisteredHoldingsBottomSheet(
                                         if (idx < holdings.lastIndex) {
                                             AppleInsetHairlineDivider(startIndent = 14.dp, endIndent = 14.dp)
                                         }
+                                    }
                                     }
                                 }
                             }

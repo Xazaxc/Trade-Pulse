@@ -619,7 +619,13 @@ fun TradePulseApp(
                                                 .setFirstInstallOnboardingCompleted(context, false)
                                             showFirstLaunchPopup = true
                                         },
-                                        hasCompletedFirstLaunchOnboarding = !showFirstLaunchPopup
+                                        hasCompletedFirstLaunchOnboarding = !showFirstLaunchPopup,
+                                        gemmaBackgroundStateFlow = tradePulseVm.gemmaBackgroundStateFlow,
+                                        onToggleGemmaBackgroundEnabled = { tradePulseVm.toggleGemmaBackgroundEnabled(it) },
+                                        onToggleGemmaBackgroundRole = { role, enabled ->
+                                            tradePulseVm.toggleGemmaBackgroundRole(role, enabled)
+                                        },
+                                        onRunGemmaBackgroundNow = { tradePulseVm.runGemmaBackgroundNow(forceRun = true) }
                                     )
                                 }
 

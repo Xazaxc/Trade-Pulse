@@ -40,12 +40,14 @@ object PriceAlertEvaluator {
 
     const val DEFAULT_COOLDOWN_MS = 45L * 60L * 1000L // 45 minutes
 
+    @JvmOverloads
     fun evaluate(
         alert: PriceAlertRule,
         livePrice: Double,
         candles: List<Candle>,
         nowMillis: Long = System.currentTimeMillis(),
-        cooldownMillis: Long = DEFAULT_COOLDOWN_MS
+        cooldownMillis: Long = DEFAULT_COOLDOWN_MS,
+        useClosedBarOnly: Boolean = false
     ): AlertTriggerEvaluation {
         if (!alert.enabled || !livePrice.isFinite() || livePrice <= 0.0 || alert.threshold <= 0.0) {
             return AlertTriggerEvaluation(false, "", "")
@@ -53,7 +55,7 @@ object PriceAlertEvaluator {
         if (alert.lastTriggeredAtMillis > 0L && (nowMillis - alert.lastTriggeredAtMillis) < cooldownMillis) {
             return AlertTriggerEvaluation(false, "", "")
         }
-
+        val structuralCandles = if (useClosedBarOnly && candles.size > 21) candles.dropLast(1) else candles
         val type = alert.alertTypeEnum()
         return when (type) {
             PriceAlertType.PRICE_ABOVE -> {
@@ -77,7 +79,7 @@ object PriceAlertEvaluator {
             }
 
             PriceAlertType.RSI_OVERBOUGHT -> {
-                val rsi = ChartIndicatorEngine.computeRsiSeries(candles, 14).values.lastOrNull()
+                val rsi = ChartIndicatorEngine.computeRsiSeries(structuralCandles, 14).values.lastOrNull()
                 if (rsi != null && rsi.isFinite() && rsi >= alert.threshold) {
                     AlertTriggerEvaluation(
                         triggered = true,
@@ -88,7 +90,7 @@ object PriceAlertEvaluator {
             }
 
             PriceAlertType.RSI_OVERSOLD -> {
-                val rsi = ChartIndicatorEngine.computeRsiSeries(candles, 14).values.lastOrNull()
+                val rsi = ChartIndicatorEngine.computeRsiSeries(structuralCandles, 14).values.lastOrNull()
                 if (rsi != null && rsi.isFinite() && rsi <= alert.threshold) {
                     AlertTriggerEvaluation(
                         triggered = true,
@@ -99,9 +101,9 @@ object PriceAlertEvaluator {
             }
 
             PriceAlertType.VOLUME_BREAKOUT -> {
-                if (candles.size < 5) return AlertTriggerEvaluation(false, "", "")
-                val latestVol = candles.last().volume.toDouble()
-                val prior = candles.dropLast(1).takeLast(20).map { it.volume.toDouble() }.filter { it > 0.0 }
+                if (structuralCandles.size < 5) return AlertTriggerEvaluation(false, "", "")
+                val latestVol = structuralCandles.last().volume.toDouble()
+                val prior = structuralCandles.dropLast(1).takeLast(20).map { it.volume.toDouble() }.filter { it > 0.0 }
                 if (prior.isEmpty() || latestVol <= 0.0) return AlertTriggerEvaluation(false, "", "")
                 val avgVol = prior.average()
                 val ratio = latestVol / avgVol
@@ -155,7 +157,8 @@ class MarketPriceAlertWorker(
                     alert = alert,
                     livePrice = livePrice,
                     candles = candles,
-                    nowMillis = now
+                    nowMillis = now,
+                    useClosedBarOnly = true
                 )
                 if (eval.triggered) {
                     val notifId = (alert.id.hashCode() and 0x7fffffff)

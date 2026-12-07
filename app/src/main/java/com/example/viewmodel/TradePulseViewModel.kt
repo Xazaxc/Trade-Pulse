@@ -56,6 +56,9 @@ import com.example.domain.Candle
 import com.example.domain.CrashFaultDomain
 import com.example.domain.DeviceTrafficAndLagProfile
 import com.example.domain.FalseCodeSelfRepairAndEquilibriumEngine
+import com.example.domain.GemmaBackgroundEngine
+import com.example.domain.GemmaBackgroundRole
+import com.example.domain.GemmaBackgroundState
 import com.example.domain.LiveAppDeepRepairRequest
 import com.example.domain.LiveAppDetailSnapshot
 import com.example.domain.LiveAppRepairPlan
@@ -279,6 +282,8 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     private val _cloudBackupStatus = MutableStateFlow(CloudBackupStatusSnapshot())
     val cloudBackupStatusFlow: StateFlow<CloudBackupStatusSnapshot> = _cloudBackupStatus.asStateFlow()
 
+    val gemmaBackgroundStateFlow: StateFlow<GemmaBackgroundState> = GemmaBackgroundEngine.stateFlow
+
     val cachedSnapshots: StateFlow<Map<String, MarketAssetSnapshot>> =
         marketRepository.observeCachedSnapshots()
             .stateIn(
@@ -343,6 +348,8 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     @Volatile private var lastWsLogMillis: Long = 0L
     @Volatile private var lastTechRecomputeLogMillis: Long = 0L
     @Volatile private var lastSmartSignalSweepMillis: Long = 0L
+    @Volatile private var lastGemmaBgCycleMillis: Long = 0L
+    private var gemmaBackgroundJob: Job? = null
     private val pendingGlobalQuotes = ConcurrentHashMap<String, Pair<ResolvedAsset, TradingViewLiveQuote>>()
 
     // Tracks freshest WebSocket tick timestamps per canonical tvSymbol so HTTP scanner fallback
@@ -423,6 +430,12 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         )
         observeChartPreferencesDataStore()
         AutonomousLearningBrainEngine.latestUsdIdrRate = _uiState.value.usdToIdrRate
+        preferencesStore.load().let { saved ->
+            GemmaBackgroundEngine.applyPersistedConfig(
+                enabled = saved.gemmaBgEnabled,
+                rolesMask = saved.gemmaBgRolesMask
+            )
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val appCtx = application.applicationContext
             AppTelemetryStore.init(appCtx)
@@ -955,6 +968,19 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         if (newSynthGen > prevSynthGen) {
             triggerAutoCloudBackupSilently(reason = "ApexAlgoPromoted(Gen-$newSynthGen)", delayMs = 450L)
         }
+        runCatching {
+            GemmaBackgroundEngine.runBackgroundCycle(
+                snapshots = mergedSnaps,
+                headlines = stateSnap.headlines,
+                language = stateSnap.language,
+                usdToIdrRate = stateSnap.usdToIdrRate,
+                runSource = "AutoLearn",
+                forceRun = false,
+                cloudDistillFn = if (allowCloudDistillation) {
+                    { prompt -> geminiAiService.distillBackgroundMacroTheme(prompt) }
+                } else null
+            )
+        }
     }
 
     /**
@@ -966,6 +992,17 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
             val lang = _uiState.value.language
             val prevGen = com.example.domain.AutonomousAlgorithmSynthesizerEngine.activeAlgorithmFlow.value.generation
             val outcome = com.example.domain.AutonomousAlgorithmSynthesizerEngine.synthesizeNextGenerationNow(language = lang)
+            runCatching {
+                val cur = _uiState.value
+                GemmaBackgroundEngine.runBackgroundCycle(
+                    snapshots = cur.snapshots,
+                    headlines = cur.headlines,
+                    language = lang,
+                    usdToIdrRate = cur.usdToIdrRate,
+                    runSource = "AlgoSynth",
+                    forceRun = false
+                )
+            }
             val ctx = getApplication<Application>().applicationContext
             _systemTelemetry.value = AppTelemetryStore.collectSnapshot(ctx, aiCacheStore)
             if (outcome.generation > prevGen) {
@@ -2547,6 +2584,13 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                             reason = CacheOffloadWorker.REASON_INTENSIVE_ANALYSIS
                         )
                     }
+                }
+
+                // 7. Lightweight Gemma 3 1B Background Calibration Cycle (throttled every 60s when enabled)
+                if (GemmaBackgroundEngine.stateFlow.value.enabled &&
+                    (!silent || GemmaBackgroundEngine.stateFlow.value.cyclesCompleted == 0)
+                ) {
+                    runGemmaBackgroundNow(forceRun = false)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -4624,6 +4668,48 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         goldHoldingsRepository.setManualAntamOverride(retailPerGramIdr, buybackPerGramIdr)
         if (retailPerGramIdr == null || buybackPerGramIdr == null) {
             refreshAntamGoldPrice()
+        }
+    }
+
+    fun toggleGemmaBackgroundEnabled(enabled: Boolean) {
+        preferencesStore.saveGemmaBgEnabled(enabled)
+        GemmaBackgroundEngine.setEnabled(enabled)
+        analyzedStockCache.clear()
+        if (enabled && GemmaBackgroundEngine.stateFlow.value.cyclesCompleted == 0) {
+            runGemmaBackgroundNow(forceRun = false)
+        }
+    }
+
+    fun toggleGemmaBackgroundRole(role: GemmaBackgroundRole, isEnabled: Boolean) {
+        GemmaBackgroundEngine.setRoleEnabled(role, isEnabled)
+        val newMask = GemmaBackgroundRole.encodeMask(GemmaBackgroundEngine.stateFlow.value.enabledRoles)
+        preferencesStore.saveGemmaBgRolesMask(newMask)
+        analyzedStockCache.clear()
+    }
+
+    fun runGemmaBackgroundNow(forceRun: Boolean = true) {
+        val nowMs = System.currentTimeMillis()
+        if (!forceRun && (nowMs - lastGemmaBgCycleMillis) < 60_000L) return
+        if (gemmaBackgroundJob?.isActive == true && !forceRun) return
+        if (forceRun) {
+            gemmaBackgroundJob?.cancel()
+        }
+        lastGemmaBgCycleMillis = nowMs
+        gemmaBackgroundJob = viewModelScope.launch(Dispatchers.IO) {
+            val snap = _uiState.value
+            val mergedSnaps = cachedSnapshots.value + snap.snapshots
+            GemmaBackgroundEngine.runBackgroundCycle(
+                snapshots = mergedSnaps,
+                headlines = snap.headlines,
+                language = snap.language,
+                usdToIdrRate = snap.usdToIdrRate,
+                runSource = if (forceRun) "Manual" else "MarketSync",
+                forceRun = forceRun,
+                cloudDistillFn = { prompt -> geminiAiService.distillBackgroundMacroTheme(prompt) }
+            )
+            analyzedStockCache.clear()
+            val ctx = getApplication<Application>().applicationContext
+            _systemTelemetry.value = AppTelemetryStore.collectSnapshot(ctx, aiCacheStore)
         }
     }
 }

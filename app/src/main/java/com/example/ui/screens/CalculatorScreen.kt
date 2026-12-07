@@ -76,6 +76,7 @@ import com.example.domain.AdaptiveMlLearningEngine
 import com.example.domain.CognitivePsychologyEngine
 import com.example.domain.PortfolioHoldingMathEngine
 import com.example.domain.TechnicalAnalysisResult
+import com.example.domain.UnifiedPositionSizingService
 import com.example.domain.UnifiedQuantFormulaEngine
 import com.example.domain.UserPsychologyProfile
 import com.example.ui.components.Ios3DCard
@@ -248,6 +249,8 @@ fun CalculatorScreen(
         entryText = formatCalcInputPrice(midEntry, idx)
         stopLossText = formatCalcInputPrice(plan.stopLoss, idx)
         targetText = formatCalcInputPrice(plan.tp1, idx)
+        val unifiedRiskPct = UnifiedPositionSizingService.recommendedCalculatorRiskPct(analysis)
+        riskPercentText = String.format(Locale.US, "%.1f", unifiedRiskPct)
     }
 
     fun fmtPositionCurrency(value: Double): String {

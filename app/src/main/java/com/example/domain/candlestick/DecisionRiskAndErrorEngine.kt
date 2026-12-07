@@ -1,6 +1,7 @@
 package com.example.domain.candlestick
 
 import com.example.domain.Candle
+import com.example.domain.UnifiedPositionSizingService
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -301,35 +302,28 @@ object DecisionRiskAndErrorEngine {
         realizedAnnualVol: Double,
         isDriftOrTrapActive: Boolean
     ): KellyVolatilitySizing {
-        val p = (winProbability.takeIf { it.isFinite() } ?: 0.50).coerceIn(0.05, 0.95)
-        val q = 1.0 - p
-        val safeEntry = entryPrice.takeIf { it.isFinite() && it > 0.0 } ?: 100.0
-        val finiteAtr = atr14.takeIf { it.isFinite() && it > 0.0 } ?: 0.0
-        val safeAtr = max(finiteAtr, safeEntry * 0.006)
-        val safeStop = stopLossPrice.takeIf { it.isFinite() && it > 0.0 } ?: (safeEntry - safeAtr)
-        val safeTarget = targetPrice.takeIf { it.isFinite() && it > 0.0 } ?: (safeEntry + 1.5 * safeAtr)
-        val risk = max(abs(safeEntry - safeStop), 0.5 * safeAtr)
-        val reward = max(abs(safeTarget - safeEntry), 0.75 * safeAtr)
-        val b = (reward / risk).coerceIn(0.35, 6.0)
-
-        val fullKelly = ((p * b) - q) / b
-        val fractionalKelly = (max(0.0, fullKelly) * QUARTER_KELLY_MULTIPLIER).coerceIn(0.0, MAX_POSITION_FRACTION)
-
-        val safeVol = max(realizedAnnualVol.takeIf { it.isFinite() && it > 0.0 } ?: 0.25, 0.08)
-        val volTargetFrac = (TARGET_ANNUAL_VOL / safeVol).coerceIn(0.03, 0.35)
-
-        val baseAlloc = min(fractionalKelly, volTargetFrac)
-        val dampedAlloc = if (isDriftOrTrapActive) baseAlloc * 0.5 else baseAlloc
-
+        val haircut = UnifiedPositionSizingService.computeUnifiedKellyHaircut(
+            isAdwinDrift = isDriftOrTrapActive,
+            isTrapDetected = isDriftOrTrapActive
+        )
+        val unified = UnifiedPositionSizingService.computeUnifiedSizing(
+            winProbability = winProbability,
+            entryPrice = entryPrice,
+            stopLossPrice = stopLossPrice,
+            targetPrice = targetPrice,
+            atr14 = atr14,
+            realizedAnnualVolFraction = realizedAnnualVol,
+            haircut = haircut
+        )
         return KellyVolatilitySizing(
-            fullKellyFraction = fullKelly,
-            fractionalKellyFraction = fractionalKelly,
-            volatilityTargetFraction = volTargetFrac,
-            recommendedPositionPct = (dampedAlloc * 100.0).coerceIn(0.0, MAX_POSITION_FRACTION * 100.0),
-            payoffRatioB = b,
-            realizedAnnualVolPct = safeVol * 100.0,
+            fullKellyFraction = unified.fullKellyFraction,
+            fractionalKellyFraction = unified.fractionalKellyFraction,
+            volatilityTargetFraction = unified.volatilityTargetFraction,
+            recommendedPositionPct = unified.recommendedPositionPct,
+            payoffRatioB = unified.payoffRatioB,
+            realizedAnnualVolPct = unified.realizedAnnualVolPct,
             atrStopLossPrice = stopLossPrice,
-            riskReducedByAlert = isDriftOrTrapActive
+            riskReducedByAlert = isDriftOrTrapActive || haircut.multiplier < 0.99
         )
     }
 

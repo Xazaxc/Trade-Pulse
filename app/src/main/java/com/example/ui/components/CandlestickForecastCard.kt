@@ -300,6 +300,8 @@ fun CandlestickForecastCard(
         tickBuffer.size
     ) {
         if (projectionMode == ProjectionHorizonMode.PER_SECOND_1S) {
+            val isLive = sessionMode != LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
+            val marketProfile = com.example.domain.AssetMarketProfile.resolve(null, symbol, isLive)
             PerSecondCandlestickEngine.computePerSecondProjection(
                 baseCandles = calibration.liveSyncedCandles.ifEmpty { candles },
                 baseForecast = calibration.calibratedForecast,
@@ -309,7 +311,9 @@ fun CandlestickForecastCard(
                 language = language,
                 nowMillis = secondPulseMillis,
                 selectedDuration = selectedDuration,
-                symbol = symbol
+                symbol = symbol,
+                marketProfile = marketProfile,
+                previousDirection = calibration.calibratedForecast.direction
             )
         } else {
             null

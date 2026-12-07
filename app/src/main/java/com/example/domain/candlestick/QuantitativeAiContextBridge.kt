@@ -4,12 +4,25 @@ import com.example.data.MarketAssetSnapshot
 import com.example.data.MarketHeadline
 import com.example.data.NewsSentiment
 import com.example.data.ResolvedAsset
+import com.example.domain.AnalysisCacheVersion
+import com.example.domain.AssetMarketProfile
 import com.example.domain.Candle
 import com.example.domain.CandlestickForwardForecast
+import com.example.domain.ExtendedSwarmSignals
+import com.example.domain.GemmaBackgroundEngine
+import com.example.domain.LocalVectorRagEngine
 import com.example.domain.PortfolioRebalancePlan
+import com.example.domain.SwarmConsensusReport
 import com.example.domain.TechnicalAnalysisResult
+import com.example.domain.TradePsychologyTag
+import com.example.domain.TradingJournalAnalyticsReport
+import com.example.domain.UnifiedPositionSizingService
 import com.example.domain.UnifiedQuantFormulaEngine
+import com.example.domain.UnifiedRegimeAndTrapState
+import com.example.domain.UserPsychologyProfile
 import com.example.util.AppLanguage
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -34,6 +47,25 @@ object QuantitativeAiContextBridge {
     private const val MIN_CANDLES_FOR_CLOSED_LOOP = 16
 
     private val forecastCache = ConcurrentHashMap<String, CandlestickForwardForecast>()
+
+    @Volatile
+    private var livePsychologyProfile: UserPsychologyProfile? = null
+
+    @Volatile
+    private var liveJournalReport: TradingJournalAnalyticsReport? = null
+
+    fun updateBehavioralContext(
+        psychologyProfile: UserPsychologyProfile?,
+        journalReport: TradingJournalAnalyticsReport?
+    ) {
+        livePsychologyProfile = psychologyProfile
+        liveJournalReport = journalReport
+    }
+
+    fun invalidateCache() {
+        forecastCache.clear()
+        AnalysisCacheVersion.bump()
+    }
 
     data class PortfolioHoldingQuantDigest(
         val symbol: String,
@@ -170,14 +202,16 @@ object QuantitativeAiContextBridge {
         val lastBar = candles.last()
         val lastClose = lastBar.close
         val sentBucket = newsSentimentScore?.let { (it * 10.0).roundToInt() } ?: 999
+        val cacheVer = AnalysisCacheVersion.current()
         val key = "${snapshot.asset.tvSymbol}|${candles.size}|" +
-            "${String.format(Locale.US, "%.5f_%.5f_%.5f", lastBar.high, lastBar.low, lastClose)}|${lastBar.volume}|$sentBucket|${language.code}"
+            "${String.format(Locale.US, "%.5f_%.5f_%.5f", lastBar.high, lastBar.low, lastClose)}|${lastBar.volume}|$sentBucket|${language.code}|v$cacheVer"
         forecastCache[key]?.let { return it }
 
         val recent = candles.takeLast(25)
         val support = recent.minOf { it.low }
         val resistance = recent.maxOf { it.high }
         val decimals = inferDecimalsFromScale(snapshot.priceScale, lastClose)
+        val marketProfile = AssetMarketProfile.resolve(snapshot.asset.category, snapshot.asset.symbol, true)
 
         val forecast = CandlestickProjectionPipeline.run(
             rawCandles = candles,
@@ -186,7 +220,8 @@ object QuantitativeAiContextBridge {
             decimals = decimals,
             language = language,
             newsSentimentScore = newsSentimentScore,
-            ghostHorizon = 5
+            ghostHorizon = 5,
+            marketProfile = marketProfile
         )
         if (forecastCache.size >= MAX_CACHE_ENTRIES) {
             forecastCache.clear()
@@ -308,6 +343,143 @@ object QuantitativeAiContextBridge {
                 if (topShap.isNotBlank()) append("SHAP_Top3=[$topShap].")
             }
         }
+    }
+
+    /**
+     * Pillar 6: Builds a compact, verified JSON contract for Cloud Gemini (`gemini-4-hydrogen` /
+     * `gemini-3.5-flash-lite`) combining:
+     *  - Swarm consensus & top node debate (`peerMessages`)
+     *  - HMM regime + `UnifiedRegimeAndTrapState` (ADWIN, BOCPD, Historical Trap, VPIN-Hawkes, Cloud Trap Veto)
+     *  - Top evidence from the single consolidated `LocalVectorRagEngine`
+     *  - Active behavioral bias alerts (FOMO / Revenge Trading / Discipline) from `CognitivePsychologyEngine`
+     *    & `TradingJournalAnalyticsEngine`
+     *  - Locked Entry / TP1 / TP2 / SL / Invalidation / Unified Kelly figures that AI MUST match verbatim.
+     */
+    fun buildStructuredQuantAiJson(
+        symbol: String,
+        analysis: TechnicalAnalysisResult?,
+        swarm: SwarmConsensusReport?,
+        ext: ExtendedSwarmSignals?,
+        snapshots: Map<String, MarketAssetSnapshot>,
+        headlines: List<MarketHeadline>,
+        language: AppLanguage,
+        psychologyProfile: UserPsychologyProfile? = livePsychologyProfile,
+        journalReport: TradingJournalAnalyticsReport? = liveJournalReport
+    ): String {
+        val isId = language == AppLanguage.ID
+        val fc = analysis?.candlestickForecast
+        val plan = analysis?.tradingPlan
+        val regimeAndTrap = ext?.regimeAndTrapState ?: UnifiedRegimeAndTrapState.evaluate(
+            adwinDriftDetected = fc?.driftReport?.isDriftDetected == true,
+            bocpdProb = ext?.bocpdProb ?: 0.15,
+            fomcShieldActive = ext?.fomcShieldActive == true,
+            historicalTrapWarning = fc?.trapAlert?.isTrapWarning == true,
+            vpinHawkesDivergence = swarm?.newsVsFlowDivergence == true,
+            macroRiskScorePct = GemmaBackgroundEngine.getActiveMacroRiskScorePct(),
+            catalystAssessment = GemmaBackgroundEngine.getCloudCatalystAssessment(symbol)
+        )
+
+        val rag = runCatching {
+            LocalVectorRagEngine.retrieveAndSynthesizeRagContext(
+                question = "$symbol market outlook catalyst risk",
+                customNote = symbol,
+                snapshots = snapshots,
+                headlines = headlines,
+                language = language,
+                topK = 3
+            )
+        }.getOrNull()
+
+        val biasWarnings = JSONArray()
+        psychologyProfile?.let { prof ->
+            if (prof.isCalibrated && prof.fomoResistanceScore < 50) {
+                biasWarnings.put(
+                    if (isId) "Bias FOMO terdeteksi (skor ${prof.fomoResistanceScore}/100): hindari mengejar breakout tanpa konfirmasi."
+                    else "FOMO bias alert (score ${prof.fomoResistanceScore}/100): avoid chasing extended candles."
+                )
+            }
+            if (prof.isCalibrated && prof.lossComposureScore < 50) {
+                biasWarnings.put(
+                    if (isId) "Risiko revenge trading (ketenangan rugi ${prof.lossComposureScore}/100): patuhi batas rugi & jeda setelah cut-loss."
+                    else "Revenge trading risk (loss composure ${prof.lossComposureScore}/100): respect hard stops & cool down after losses."
+                )
+            }
+            if (prof.isCalibrated && prof.disciplineScore < 50) {
+                biasWarnings.put(
+                    if (isId) "Disiplin rencana rendah (${prof.disciplineScore}/100): kunci SL dan hindari menggeser invalidation level."
+                    else "Low plan discipline (${prof.disciplineScore}/100): lock SL and never widen the invalidation level."
+                )
+            }
+        }
+        journalReport?.let { jr ->
+            val fomoTrades = jr.psychologyBreakdown.firstOrNull { it.tag == TradePsychologyTag.FOMO }
+            if (fomoTrades != null && fomoTrades.tradeCount >= 2 && fomoTrades.avgPnlPct < 0.0) {
+                biasWarnings.put(
+                    if (isId) "Jurnal: ${fomoTrades.tradeCount} entri FOMO historis rata-rata PnL ${String.format(Locale.US, "%+.1f%%", fomoTrades.avgPnlPct)}."
+                    else "Journal: ${fomoTrades.tradeCount} FOMO trades averaged ${String.format(Locale.US, "%+.1f%%", fomoTrades.avgPnlPct)} PnL."
+                )
+            }
+            val revengeTrades = jr.psychologyBreakdown.firstOrNull { it.tag == TradePsychologyTag.REVENGE }
+            if (revengeTrades != null && revengeTrades.tradeCount >= 1) {
+                biasWarnings.put(
+                    if (isId) "Jurnal: terdeteksi ${revengeTrades.tradeCount} transaksi revenge trading — wajib batasi ukuran posisi."
+                    else "Journal: ${revengeTrades.tradeCount} revenge trade(s) logged — strictly cap sizing."
+                )
+            }
+        }
+
+        val debateArr = JSONArray()
+        swarm?.peerMessages?.take(3)?.forEach { msg ->
+            val msgText = if (isId) msg.messageId else msg.messageEn
+            debateArr.put("${msg.senderNode}->${msg.recipientNode}: ${msgText.take(90)}")
+        }
+
+        val ragArr = JSONArray()
+        rag?.retrievedChunks?.take(3)?.forEach { sc ->
+            val t = if (isId) sc.chunk.titleId else sc.chunk.titleEn
+            ragArr.put(t.take(80))
+        }
+
+        val unifiedKellyPct = ext?.safeKellyPct
+            ?: fc?.riskSizing?.recommendedPositionPct
+            ?: analysis?.let { UnifiedPositionSizingService.recommendedCalculatorRiskPct(it) * 4.0 }
+            ?: 8.0
+        val invalidationPrice = fc?.invalidationPrice?.takeIf { it > 0.0 }
+            ?: plan?.stopLoss?.takeIf { it > 0.0 }
+            ?: analysis?.levels?.support
+            ?: 0.0
+
+        val root = JSONObject().apply {
+            put("symbol", symbol.uppercase(Locale.US))
+            put("consensusBullishPct", ext?.calibratedBullishPct ?: swarm?.swarmBullishPosteriorPct ?: fc?.bullishProbabilityPct ?: 50)
+            put("swarmAgreementPct", swarm?.interAgentAgreementPct ?: 75)
+            put("hmmRegime", fc?.hmmRegime?.regime?.name ?: "SIDEWAYS")
+            put("unifiedRegimeAndTrap", JSONObject().apply {
+                put("isRegimeShift", regimeAndTrap.isRegimeShift)
+                put("isTrapDetected", regimeAndTrap.isTrapDetected)
+                put("macroStressLevel", regimeAndTrap.macroStressLevel.name)
+                regimeAndTrap.catalystAssessment?.let { cc ->
+                    put("catalystType", cc.catalystType.name)
+                    put("catalystSeverity", cc.severity.name)
+                    put("cloudTrapWarning", cc.trapWarning)
+                }
+            })
+            put("lockedExecutionPlan", JSONObject().apply {
+                if (plan != null) {
+                    put("entryLow", plan.entryLow)
+                    put("entryHigh", plan.entryHigh)
+                    put("tp1", plan.tp1)
+                    put("tp2", plan.tp2)
+                    put("stopLoss", plan.stopLoss)
+                }
+                put("invalidationLevel", invalidationPrice)
+                put("unifiedKellyCapPct", String.format(Locale.US, "%.1f", unifiedKellyPct).toDouble())
+            })
+            put("swarmDebate", debateArr)
+            put("ragEvidence", ragArr)
+            put("behavioralBiasWarnings", biasWarnings)
+        }
+        return root.toString()
     }
 
     // =========================================================================

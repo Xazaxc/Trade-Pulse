@@ -231,9 +231,7 @@ object AlgorithmSelfHealingSupervisor {
         val outcomes = ArrayList<AlgorithmCheckOutcome>(monitors.size)
 
         for (monitor in monitors) {
-            val outcome = runCatching {
-                monitor.verifyAndSelfHeal(ctx)
-            }.getOrElse { err ->
+            val outcome = if (!UnifiedCircuitBreakerAndTelemetry.canExecute(monitor.monitorId)) {
                 AlgorithmCheckOutcome(
                     monitorId = monitor.monitorId,
                     displayName = monitor.displayName,
@@ -241,8 +239,42 @@ object AlgorithmSelfHealingSupervisor {
                     status = MonitorStatus.DEGRADED,
                     anomalyFound = true,
                     repaired = false,
-                    metricNote = "Exception: ${err.message ?: err::class.java.simpleName}"
+                    metricNote = "Circuit breaker OPEN — cooling down after repeated faults"
                 )
+            } else {
+                val t0 = System.nanoTime()
+                try {
+                    val res = monitor.verifyAndSelfHeal(ctx)
+                    val elapsedMs = ((System.nanoTime() - t0) / 1_000_000L).coerceAtLeast(0L)
+                    if (res.status == MonitorStatus.DEGRADED && !res.repaired) {
+                        UnifiedCircuitBreakerAndTelemetry.recordFailure(
+                            moduleId = monitor.monitorId,
+                            error = IllegalStateException(res.metricNote),
+                            latencyMs = elapsedMs
+                        )
+                    } else {
+                        UnifiedCircuitBreakerAndTelemetry.recordSuccess(monitor.monitorId, elapsedMs)
+                    }
+                    res
+                } catch (ce: kotlinx.coroutines.CancellationException) {
+                    throw ce
+                } catch (err: Exception) {
+                    val elapsedMs = ((System.nanoTime() - t0) / 1_000_000L).coerceAtLeast(0L)
+                    UnifiedCircuitBreakerAndTelemetry.recordFailure(
+                        moduleId = monitor.monitorId,
+                        error = err,
+                        latencyMs = elapsedMs
+                    )
+                    AlgorithmCheckOutcome(
+                        monitorId = monitor.monitorId,
+                        displayName = monitor.displayName,
+                        flowchartStep = monitor.flowchartStep,
+                        status = MonitorStatus.DEGRADED,
+                        anomalyFound = true,
+                        repaired = false,
+                        metricNote = "Exception: ${err.message ?: err::class.java.simpleName}"
+                    )
+                }
             }
             outcomes.add(outcome)
 

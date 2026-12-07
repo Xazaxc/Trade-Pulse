@@ -27,6 +27,7 @@ import com.example.data.local.AdaptiveMlPersistenceManager
 import com.example.data.local.AppPreferencesStore
 import com.example.domain.AppExecutionLogBus
 import com.example.domain.AutonomousLearningBrainEngine
+import com.example.domain.GemmaBackgroundEngine
 import com.example.domain.PretrainedLocalLmEngine
 import com.example.domain.ProcessLogCategory
 import com.example.domain.ProcessLogSeverity
@@ -88,7 +89,14 @@ class AutonomousLmTrainingWorker(
 
         return runCatching {
             val prefsStore = AppPreferencesStore(ctx)
-            val prefLanguage = runCatching { prefsStore.load().language }.getOrDefault(com.example.util.AppLanguage.ID)
+            val savedPrefs = runCatching { prefsStore.load() }.getOrNull()
+            val prefLanguage = savedPrefs?.language ?: com.example.util.AppLanguage.ID
+            if (savedPrefs != null) {
+                GemmaBackgroundEngine.applyPersistedConfig(
+                    enabled = savedPrefs.gemmaBgEnabled,
+                    rolesMask = savedPrefs.gemmaBgRolesMask
+                )
+            }
 
             PretrainedLocalLmEngine.ensureLoaded(ctx)
             val persistence = AdaptiveMlPersistenceManager(ctx)
@@ -142,6 +150,16 @@ class AutonomousLmTrainingWorker(
                 allowCloudDistillation = false,
                 ecoMode = battery.ecoMode
             )
+
+            runCatching {
+                GemmaBackgroundEngine.runBackgroundCycle(
+                    snapshots = enrichedSnapshots,
+                    headlines = mergedHeadlines,
+                    language = prefLanguage,
+                    usdToIdrRate = AutonomousLearningBrainEngine.latestUsdIdrRate,
+                    runSource = "WorkManager"
+                )
+            }
 
             val finishedMs = System.currentTimeMillis()
             val summaryId = "Belajar ${if (battery.ecoMode) "Eco" else "Penuh"} selesai (${battery.batteryPct}%): ${enrichedSnapshots.size} aset, +${sessionState.trainedBarsDelta} bar, OOS ${calibrationSnap.walkForwardDirectionalAccuracyPct}%, Kognitif ${calibrationSnap.cognitiveMasteryPct}%."
@@ -222,7 +240,7 @@ class AutonomousLmTrainingWorker(
 object AutonomousLmTrainingScheduler {
 
     const val BIWEEKLY_INTERVAL_DAYS = 14
-    const val BACKGROUND_INTERVAL_MINUTES = 15L
+    const val BACKGROUND_INTERVAL_MINUTES = 120L
     const val CHARGING_DEEP_INTERVAL_HOURS = 2L
     const val BACKGROUND_CATCHUP_HOURS = 2L
     const val UNIQUE_PERIODIC_WORK_NAME = "tradepulse_biweekly_autonomous_lm_learning"
@@ -311,24 +329,27 @@ object AutonomousLmTrainingScheduler {
     }
 
     /**
-     * Registers a 15-minute periodic background worker so market fetching, room candle enrichment,
-     * ML training, and Cloud sync keep running autonomously even when rarely opened.
-     * Uses UPDATE policy so existing installs immediately pick up battery-adaptive improvements.
+     * Pillar 7: Battery-safe periodic background learning — scheduled ONLY while charging + idle
+     * (every 2 hours) instead of waking the radio/CPU every 15 minutes on battery.
      */
     fun scheduleContinuousBackgroundLearning(context: Context) {
-        val constraints = Constraints.Builder()
+        val constraintsBuilder = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
-            .build()
+            .setRequiresCharging(true)
+            .setRequiresBatteryNotLow(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            constraintsBuilder.setRequiresDeviceIdle(true)
+        }
+        val constraints = constraintsBuilder.build()
 
         val continuousRequest = PeriodicWorkRequestBuilder<AutonomousLmTrainingWorker>(
             repeatInterval = BACKGROUND_INTERVAL_MINUTES,
             repeatIntervalTimeUnit = TimeUnit.MINUTES,
-            flexTimeInterval = 5L,
+            flexTimeInterval = 30L,
             flexTimeIntervalUnit = TimeUnit.MINUTES
         )
             .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 5L, TimeUnit.MINUTES)
-            .setInputData(workDataOf(AutonomousLmTrainingWorker.KEY_REASON to AutonomousLmTrainingWorker.REASON_CONTINUOUS_15M))
+            .setInputData(workDataOf(AutonomousLmTrainingWorker.KEY_REASON to AutonomousLmTrainingWorker.REASON_CHARGING_DEEP))
             .build()
 
         runCatching {

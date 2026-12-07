@@ -203,7 +203,11 @@ class CandlestickProjectionPipelineTest {
         assertEquals(0.11875, sizing.fractionalKellyFraction, 1e-6)
         assertEquals(11.875, sizing.recommendedPositionPct, 1e-4)
 
-        // When ADWIN drift or trap alert is active, allocation must be halved cleanly
+        // Pillar 3: When ADWIN drift or trap alert is active, allocation is scaled by UnifiedPositionSizingService bounded haircut
+        val expectedHaircut = com.example.domain.UnifiedPositionSizingService.computeUnifiedKellyHaircut(
+            isAdwinDrift = true,
+            isTrapDetected = true
+        ).multiplier
         val damped = DecisionRiskAndErrorEngine.computeKellyVolatilitySizing(
             winProbability = 0.65,
             entryPrice = 100.0,
@@ -213,7 +217,9 @@ class CandlestickProjectionPipelineTest {
             realizedAnnualVol = 0.20,
             isDriftOrTrapActive = true
         )
-        assertEquals(11.875 / 2.0, damped.recommendedPositionPct, 1e-4)
+        assertEquals(11.875 * expectedHaircut, damped.recommendedPositionPct, 1e-4)
+        assertTrue(damped.recommendedPositionPct < 11.875)
+        assertTrue(damped.recommendedPositionPct >= 11.875 * 0.50 - 1e-4)
         assertTrue(damped.riskReducedByAlert)
 
         // Negative expectancy (p = 0.30, b = 1.0 -> f* = -0.40) must clamp position sizing to 0.0%

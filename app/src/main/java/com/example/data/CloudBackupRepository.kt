@@ -174,9 +174,13 @@ class CloudBackupRepository(
     }
 
     private val appContext: Context = context.applicationContext
-    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
-    private val firestore: FirebaseFirestore by lazy {
-        FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+    private val auth: FirebaseAuth? by lazy {
+        runCatching { FirebaseAuth.getInstance() }.getOrNull()
+    }
+    private val firestore: FirebaseFirestore? by lazy {
+        runCatching {
+            FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+        }.getOrNull()
     }
     private val db: TradePulseDatabase by lazy { TradePulseDatabase.getInstance(appContext) }
     private val portfolioDao: LocalPortfolioDao by lazy { db.localPortfolioDao() }
@@ -185,7 +189,7 @@ class CloudBackupRepository(
     private val mlDao: AdaptiveMlDao by lazy { db.adaptiveMlDao() }
 
     fun getSignedInAccount(): CloudAccountInfo? {
-        val user = auth.currentUser ?: return null
+        val user = auth?.currentUser ?: return null
         return CloudAccountInfo(
             uid = user.uid,
             email = user.email.orEmpty(),
@@ -195,7 +199,7 @@ class CloudBackupRepository(
         )
     }
 
-    fun isInitialReconcileCompleted(uid: String? = auth.currentUser?.uid): Boolean {
+    fun isInitialReconcileCompleted(uid: String? = auth?.currentUser?.uid): Boolean {
         val id = uid ?: return true
         return reconciledUids.contains(id)
     }
@@ -214,10 +218,15 @@ class CloudBackupRepository(
                 lastBackupEpochMs = 0L
             )
         }
+        val dbFirestore = firestore ?: return@withContext CloudBackupStatusSnapshot(
+            account = account,
+            lastBackupEpochMs = AppTelemetryStore.getLastRealCloudBackupEpochMs(appContext),
+            errorMessage = "Firebase Cloud belum dikonfigurasi pada build ini."
+        )
 
         val path = "users/${account.uid}/backups/$BACKUP_DOC_ID"
         try {
-            val doc = firestore
+            val doc = dbFirestore
                 .collection("users").document(account.uid)
                 .collection("backups").document(BACKUP_DOC_ID)
                 .get()
@@ -284,7 +293,14 @@ class CloudBackupRepository(
         silent: Boolean = false,
         includePortfolioCollections: Boolean = true
     ): Result<CloudBackupResult> = withContext(Dispatchers.IO) {
-        val uid = auth.currentUser?.uid
+        val firebaseAuth = auth
+        val dbFirestore = firestore
+        if (firebaseAuth == null || dbFirestore == null) {
+            return@withContext Result.failure(
+                IllegalStateException("Firebase Cloud belum dikonfigurasi pada build ini.")
+            )
+        }
+        val uid = firebaseAuth.currentUser?.uid
             ?: return@withContext Result.failure(IllegalStateException("Masuk dengan akun Google terlebih dahulu untuk mencadangkan ke Cloud."))
 
         val basePath = "users/$uid"
@@ -306,7 +322,7 @@ class CloudBackupRepository(
             val mlWeights = mlDao.getWeights(MODEL_KEY)
             val prefs = preferencesStore.load()
 
-            val userRef = firestore.collection("users").document(uid)
+            val userRef = dbFirestore.collection("users").document(uid)
             val holdingsCol = userRef.collection("holdings")
             val goldHoldingsCol = userRef.collection("goldHoldings")
             val watchlistCol = userRef.collection("watchlist")
@@ -621,13 +637,20 @@ class CloudBackupRepository(
      * zero manual taps and zero empty-device overwrites.
      */
     suspend fun reconcileCloudOnSessionStart(): Result<CloudRestoreResult> = withContext(Dispatchers.IO) {
-        val uid = auth.currentUser?.uid
+        val firebaseAuth = auth
+        val dbFirestore = firestore
+        if (firebaseAuth == null || dbFirestore == null) {
+            return@withContext Result.failure(
+                IllegalStateException("Firebase Cloud belum dikonfigurasi pada build ini.")
+            )
+        }
+        val uid = firebaseAuth.currentUser?.uid
             ?: return@withContext Result.failure(IllegalStateException("Belum masuk akun Google."))
 
         val basePath = "users/$uid"
         try {
             AutonomousAlgorithmSynthesizerEngine.initPersistence(appContext)
-            val userRef = firestore.collection("users").document(uid)
+            val userRef = dbFirestore.collection("users").document(uid)
             val holdingsSnap = userRef.collection("holdings").get().await()
             val goldHoldingsSnap = userRef.collection("goldHoldings").get().await()
             val watchlistSnap = userRef.collection("watchlist").get().await()
@@ -775,7 +798,14 @@ class CloudBackupRepository(
      * synthesized AI generations, and app preferences from Firebase Firestore into local storage.
      */
     suspend fun restoreFromCloud(): Result<CloudRestoreResult> = withContext(Dispatchers.IO) {
-        val uid = auth.currentUser?.uid
+        val firebaseAuth = auth
+        val dbFirestore = firestore
+        if (firebaseAuth == null || dbFirestore == null) {
+            return@withContext Result.failure(
+                IllegalStateException("Firebase Cloud belum dikonfigurasi pada build ini.")
+            )
+        }
+        val uid = firebaseAuth.currentUser?.uid
             ?: return@withContext Result.failure(IllegalStateException("Masuk dengan akun Google terlebih dahulu untuk memulihkan data."))
 
         val basePath = "users/$uid"
@@ -790,7 +820,7 @@ class CloudBackupRepository(
                 detailEn = "Connecting to Firebase Firestore backup...",
                 cacheMb = 0.0
             )
-            val userRef = firestore.collection("users").document(uid)
+            val userRef = dbFirestore.collection("users").document(uid)
             val holdingsSnap = userRef.collection("holdings").get().await()
             val goldHoldingsSnap = userRef.collection("goldHoldings").get().await()
             val watchlistSnap = userRef.collection("watchlist").get().await()
@@ -1134,7 +1164,7 @@ class CloudBackupRepository(
     }
 
     suspend fun signOut() {
-        val currentUid = auth.currentUser?.uid
+        val currentUid = auth?.currentUser?.uid
         withContext(NonCancellable + Dispatchers.IO) {
             if (currentUid != null) {
                 reconciledUids.remove(currentUid)
@@ -1143,7 +1173,7 @@ class CloudBackupRepository(
                 val cm = androidx.credentials.CredentialManager.create(appContext)
                 cm.clearCredentialState(androidx.credentials.ClearCredentialStateRequest())
             }
-            runCatching { auth.signOut() }
+            runCatching { auth?.signOut() }
         }
     }
 
@@ -1190,7 +1220,7 @@ class CloudBackupRepository(
         operationType: CloudOperationType,
         path: String
     ) {
-        val user = auth.currentUser
+        val user = auth?.currentUser
         val payload = JSONObject().apply {
             put("error", error.message ?: "Unknown Firestore error")
             put("operationType", operationType.name)

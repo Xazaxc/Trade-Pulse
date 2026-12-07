@@ -1,0 +1,179 @@
+﻿2026-12-07T05:30:04.0604661Z Post job cleanup.
+2026-12-07T05:30:04.3553544Z In post-action step
+2026-12-07T05:30:04.3562934Z Enhanced Caching: This build is using the proprietary 'gradle-actions-caching' provider for optimized caching support. See https://github.com/gradle/actions/blob/main/DISTRIBUTION.md for terms of use and opt-out instructions.
+2026-12-07T05:30:04.4391856Z ##[group]Stopping Gradle daemons
+2026-12-07T05:30:04.4393636Z Stopping Gradle daemons for /home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-9.3.1
+2026-12-07T05:30:04.4413845Z [command]/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-9.3.1/bin/gradle --stop
+2026-12-07T05:30:05.1667141Z No Gradle daemons are running.
+2026-12-07T05:30:05.1790352Z ##[endgroup]
+2026-12-07T05:30:05.1791196Z Not performing cache-cleanup due to build failure
+2026-12-07T05:30:05.1792897Z ##[group]Caching Gradle state
+2026-12-07T05:30:05.2228649Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:05.8101336Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:05.9418480Z Sent 60877 of 60877 (100.0%), 0.9 MBs/sec
+2026-12-07T05:30:06.0391657Z Saved cache entry with key gradle-instrumented-jars-v2-bb910fcacf708cb42c10c2b5b22b5d19 from /home/runner/.gradle/caches/jars-*/*/ in 249ms
+2026-12-07T05:30:06.1280269Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:06.1584621Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:06.2689563Z Sent 92945 of 92945 (100.0%), 1.7 MBs/sec
+2026-12-07T05:30:06.2971994Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:06.3025554Z Sent 91219 of 91219 (100.0%), 1.4 MBs/sec
+2026-12-07T05:30:06.3307737Z Saved cache entry with key gradle-kotlin-dsl-v2-71504cde25c74ca69da8af2dd74c9bbb from /home/runner/.gradle/caches/*/kotlin-dsl/accessors/*/,/home/runner/.gradle/caches/*/kotlin-dsl/scripts/*/ in 270ms
+2026-12-07T05:30:06.3902191Z Sent 41993399 of 41993399 (100.0%), 71.5 MBs/sec
+2026-12-07T05:30:06.3926222Z Saved cache entry with key gradle-groovy-dsl-v2-057dd9ac931c9e5e19b427f2b55ce086 from /home/runner/.gradle/caches/*/groovy-dsl/*/ in 303ms
+2026-12-07T05:30:06.4735184Z Saved cache entry with key gradle-generated-gradle-jars-v2-cb4b032a7d08b9bf1e84e9eacaebcc29 from /home/runner/.gradle/caches/9.3.1/generated-gradle-jars/gradle-api-9.3.1.jar in 1270ms
+2026-12-07T05:30:06.8862785Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:07.1078564Z Sent 63256779 of 63256779 (100.0%), 104.9 MBs/sec
+2026-12-07T05:30:07.1830722Z Saved cache entry with key gradle-build-cache-v2-1235d633cf2e49e30887de12e395a54d from /home/runner/.gradle/caches/build-cache-*/* in 1166ms
+2026-12-07T05:30:08.0567383Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:09.3381179Z Sent 55068206 of 390612526 (14.1%), 52.5 MBs/sec
+2026-12-07T05:30:09.7695531Z Sent 390612526 of 390612526 (100.0%), 260.1 MBs/sec
+2026-12-07T05:30:09.8906244Z Saved cache entry with key gradle-dependencies-v2-0d575e5db59597031f37966f26010244 from /home/runner/.gradle/caches/modules-*/files-*/*/*/*/*/ in 4125ms
+2026-12-07T05:30:11.6620468Z Sent 33680563 of 235007155 (14.3%), 32.1 MBs/sec
+2026-12-07T05:30:11.9272652Z Sent 235007155 of 235007155 (100.0%), 176.9 MBs/sec
+2026-12-07T05:30:12.0169742Z Saved cache entry with key gradle-transforms-v2-bd9d7b2cb483eb6db93ac67812abcbe8 from /home/runner/.gradle/caches/transforms-4/*/,/home/runner/.gradle/caches/*/transforms/*/ in 4675ms
+2026-12-07T05:30:13.3060326Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/Trade-Pulse/Trade-Pulse --files-from manifest.txt --use-compress-program zstdmt
+2026-12-07T05:30:13.5230828Z Sent 891657 of 891657 (100.0%), 15.5 MBs/sec
+2026-12-07T05:30:13.5823993Z Saved cache entry with key gradle-home-v2|Linux-X64|build-and-release[fe148cf0cec6ebb709d02ed484d9b5da]-6cc2eea62dac9a26ad0f837e50729442176b215d from /home/runner/.gradle/caches,/home/runner/.gradle/notifications,/home/runner/.gradle/.setup-gradle in 296ms
+2026-12-07T05:30:13.5826305Z ##[endgroup]
+2026-12-07T05:30:13.5833246Z ##[group]Generating Job Summary
+2026-12-07T05:30:13.5843171Z 
+2026-12-07T05:30:13.5843262Z 
+2026-12-07T05:30:13.5843509Z <table>
+2026-12-07T05:30:13.5843933Z     <tr>
+2026-12-07T05:30:13.5844510Z         <th>Gradle Root Project</th>
+2026-12-07T05:30:13.5845141Z         <th>Requested Tasks</th>
+2026-12-07T05:30:13.5845730Z         <th>Gradle Version</th>
+2026-12-07T05:30:13.5846294Z         <th>Build Outcome</th>
+2026-12-07T05:30:13.5847131Z         <th>Build&nbsp;Scan®</th>
+2026-12-07T05:30:13.5847635Z     </tr>
+2026-12-07T05:30:13.5848186Z     <tr>
+2026-12-07T05:30:13.5848641Z         <td>Trade Pulse</td>
+2026-12-07T05:30:13.5849233Z         <td>:app:assembleDebug</td>
+2026-12-07T05:30:13.5849980Z         <td align='center'>9.3.1 :information_source:</td>
+2026-12-07T05:30:13.5850687Z         <td align='center'>:x:</td>
+2026-12-07T05:30:13.5852429Z         <td><a href="https://scans.gradle.com" rel="nofollow" target="_blank"><img src="https://img.shields.io/badge/Not%20published-lightgrey" alt="Build Scan not published" /></a></td>
+2026-12-07T05:30:13.5853778Z     </tr>
+2026-12-07T05:30:13.5854167Z </table>
+2026-12-07T05:30:13.5854402Z 
+2026-12-07T05:30:13.5856242Z <p>:information_source: Gradle version is out of date — consider upgrading. See <a href="https://docs.gradle.org/current/userguide/feature_lifecycle.html#eol_support">Gradle release lifecycle</a></p>
+2026-12-07T05:30:13.5857603Z 
+2026-12-07T05:30:13.5858042Z ============================
+2026-12-07T05:30:13.5858759Z <h4>Gradle State Caching - ⚡ Enhanced</h4>
+2026-12-07T05:30:13.5859155Z 
+2026-12-07T05:30:13.5861466Z **[Enhanced Caching](https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#enhanced-caching)** uses the proprietary `gradle-actions-caching` provider. See [DISTRIBUTION.md](https://github.com/gradle/actions/blob/main/DISTRIBUTION.md) for terms of use and opt-out instructions.
+2026-12-07T05:30:13.5863397Z 
+2026-12-07T05:30:13.5863574Z <details>
+2026-12-07T05:30:13.5864412Z <summary>Entries: 0 restored (0Mb), 8 saved (698Mb) - Expand for more details</summary>
+2026-12-07T05:30:13.5865039Z 
+2026-12-07T05:30:13.5866875Z [Cache was enabled](https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#caching-build-state-between-jobs) — Gradle User Home was restored from the cache and saved for use by subsequent jobs.
+2026-12-07T05:30:13.5869183Z 
+2026-12-07T05:30:13.5870646Z [Cache cleanup](https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#configuring-cache-cleanup) was skipped due to a build failure. Use `cache-cleanup: always` to override.
+2026-12-07T05:30:13.5871922Z 
+2026-12-07T05:30:13.5872100Z <table>
+2026-12-07T05:30:13.5872852Z     <tr><td></td><th>Count</th><th>Total Size (Mb)</th><th>Total Time (ms)</th></tr>
+2026-12-07T05:30:13.5873675Z     <tr><td>Entries Restored</td>
+2026-12-07T05:30:13.5874224Z         <td>0</td>
+2026-12-07T05:30:13.5874689Z         <td>0</td>
+2026-12-07T05:30:13.5875131Z         <td>0</td>
+2026-12-07T05:30:13.5875541Z     </tr>
+2026-12-07T05:30:13.5876005Z     <tr><td>Entries Saved</td>
+2026-12-07T05:30:13.5876529Z         <td>8</td>
+2026-12-07T05:30:13.5876982Z         <td>698</td>
+2026-12-07T05:30:13.5877463Z         <td>12354</td>
+2026-12-07T05:30:13.5878350Z     </tr>
+2026-12-07T05:30:13.5878732Z </table>
+2026-12-07T05:30:13.5878946Z 
+2026-12-07T05:30:13.5879115Z <pre>
+2026-12-07T05:30:13.5879563Z Entry: Gradle User Home
+2026-12-07T05:30:13.5880904Z     Requested Key : gradle-home-v2|Linux-X64|build-and-release[fe148cf0cec6ebb709d02ed484d9b5da]-6cc2eea62dac9a26ad0f837e50729442176b215d
+2026-12-07T05:30:13.5882099Z     Restored  Key : 
+2026-12-07T05:30:13.5882581Z               Size: 
+2026-12-07T05:30:13.5883035Z               Time: 
+2026-12-07T05:30:13.5883604Z               (Entry not restored: no match found)
+2026-12-07T05:30:13.5885036Z     Saved     Key : gradle-home-v2|Linux-X64|build-and-release[fe148cf0cec6ebb709d02ed484d9b5da]-6cc2eea62dac9a26ad0f837e50729442176b215d
+2026-12-07T05:30:13.5886242Z               Size: 1 MB (891657 B)
+2026-12-07T05:30:13.5886823Z               Time: 296 ms
+2026-12-07T05:30:13.5887342Z               (Entry saved)
+2026-12-07T05:30:13.5887784Z ---
+2026-12-07T05:30:13.5889322Z Entry: caches/9.3.1/generated-gradle-jars/gradle-api-9.3.1.jar
+2026-12-07T05:30:13.5890098Z     Requested Key : 
+2026-12-07T05:30:13.5890638Z     Restored  Key : 
+2026-12-07T05:30:13.5891097Z               Size: 
+2026-12-07T05:30:13.5891567Z               Time: 
+2026-12-07T05:30:13.5892146Z               (Entry not restored: not requested)
+2026-12-07T05:30:13.5893249Z     Saved     Key : gradle-generated-gradle-jars-v2-cb4b032a7d08b9bf1e84e9eacaebcc29
+2026-12-07T05:30:13.5894189Z               Size: 40 MB (41993399 B)
+2026-12-07T05:30:13.5894771Z               Time: 1270 ms
+2026-12-07T05:30:13.5895288Z               (Entry saved)
+2026-12-07T05:30:13.5895737Z ---
+2026-12-07T05:30:13.5896160Z Entry: dependencies
+2026-12-07T05:30:13.5896631Z     Requested Key : 
+2026-12-07T05:30:13.5897117Z     Restored  Key : 
+2026-12-07T05:30:13.5897577Z               Size: 
+2026-12-07T05:30:13.5900310Z               Time: 
+2026-12-07T05:30:13.5901023Z               (Entry not restored: not requested)
+2026-12-07T05:30:13.5902009Z     Saved     Key : gradle-dependencies-v2-0d575e5db59597031f37966f26010244
+2026-12-07T05:30:13.5902875Z               Size: 373 MB (390612526 B)
+2026-12-07T05:30:13.5903484Z               Time: 4125 ms
+2026-12-07T05:30:13.5903998Z               (Entry saved)
+2026-12-07T05:30:13.5904443Z ---
+2026-12-07T05:30:13.5904891Z Entry: instrumented-jars
+2026-12-07T05:30:13.5905413Z     Requested Key : 
+2026-12-07T05:30:13.5905890Z     Restored  Key : 
+2026-12-07T05:30:13.5906352Z               Size: 
+2026-12-07T05:30:13.5906824Z               Time: 
+2026-12-07T05:30:13.5907402Z               (Entry not restored: not requested)
+2026-12-07T05:30:13.5908570Z     Saved     Key : gradle-instrumented-jars-v2-bb910fcacf708cb42c10c2b5b22b5d19
+2026-12-07T05:30:13.5909454Z               Size: 0 MB (60877 B)
+2026-12-07T05:30:13.5910019Z               Time: 249 ms
+2026-12-07T05:30:13.5910541Z               (Entry saved)
+2026-12-07T05:30:13.5910982Z ---
+2026-12-07T05:30:13.5911402Z Entry: build-cache
+2026-12-07T05:30:13.5912111Z     Requested Key : 
+2026-12-07T05:30:13.5912652Z     Restored  Key : 
+2026-12-07T05:30:13.5913115Z               Size: 
+2026-12-07T05:30:13.5913574Z               Time: 
+2026-12-07T05:30:13.5914130Z               (Entry not restored: not requested)
+2026-12-07T05:30:13.5915049Z     Saved     Key : gradle-build-cache-v2-1235d633cf2e49e30887de12e395a54d
+2026-12-07T05:30:13.5915867Z               Size: 60 MB (63256779 B)
+2026-12-07T05:30:13.5916443Z               Time: 1166 ms
+2026-12-07T05:30:13.5916963Z               (Entry saved)
+2026-12-07T05:30:13.5917396Z ---
+2026-12-07T05:30:13.5917967Z Entry: kotlin-dsl
+2026-12-07T05:30:13.5918456Z     Requested Key : 
+2026-12-07T05:30:13.5918934Z     Restored  Key : 
+2026-12-07T05:30:13.5919406Z               Size: 
+2026-12-07T05:30:13.5919857Z               Time: 
+2026-12-07T05:30:13.5920413Z               (Entry not restored: not requested)
+2026-12-07T05:30:13.5921326Z     Saved     Key : gradle-kotlin-dsl-v2-71504cde25c74ca69da8af2dd74c9bbb
+2026-12-07T05:30:13.5922139Z               Size: 0 MB (92945 B)
+2026-12-07T05:30:13.5922890Z               Time: 270 ms
+2026-12-07T05:30:13.5923409Z               (Entry saved)
+2026-12-07T05:30:13.5923853Z ---
+2026-12-07T05:30:13.5924276Z Entry: groovy-dsl
+2026-12-07T05:30:13.5924746Z     Requested Key : 
+2026-12-07T05:30:13.5925220Z     Restored  Key : 
+2026-12-07T05:30:13.5925688Z               Size: 
+2026-12-07T05:30:13.5926137Z               Time: 
+2026-12-07T05:30:13.5926710Z               (Entry not restored: not requested)
+2026-12-07T05:30:13.5927673Z     Saved     Key : gradle-groovy-dsl-v2-057dd9ac931c9e5e19b427f2b55ce086
+2026-12-07T05:30:13.5928630Z               Size: 0 MB (91219 B)
+2026-12-07T05:30:13.5929185Z               Time: 303 ms
+2026-12-07T05:30:13.5929694Z               (Entry saved)
+2026-12-07T05:30:13.5930129Z ---
+2026-12-07T05:30:13.5930548Z Entry: transforms
+2026-12-07T05:30:13.5931009Z     Requested Key : 
+2026-12-07T05:30:13.5931488Z     Restored  Key : 
+2026-12-07T05:30:13.5931942Z               Size: 
+2026-12-07T05:30:13.5932393Z               Time: 
+2026-12-07T05:30:13.5932956Z               (Entry not restored: not requested)
+2026-12-07T05:30:13.5933861Z     Saved     Key : gradle-transforms-v2-bd9d7b2cb483eb6db93ac67812abcbe8
+2026-12-07T05:30:13.5934678Z               Size: 224 MB (235007155 B)
+2026-12-07T05:30:13.5935261Z               Time: 4675 ms
+2026-12-07T05:30:13.5935768Z               (Entry saved)
+2026-12-07T05:30:13.5936217Z </pre>
+2026-12-07T05:30:13.5936591Z </details>
+2026-12-07T05:30:13.5936809Z 
+2026-12-07T05:30:13.5937306Z ##[endgroup]
+2026-12-07T05:30:13.5942603Z ##[notice]Gradle 9.3.1 is out of date: consider updating to the latest Gradle version. See https://docs.gradle.org/current/userguide/feature_lifecycle.html#eol_support
+2026-12-07T05:30:13.5944949Z Completed post-action step

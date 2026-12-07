@@ -1,0 +1,97 @@
+﻿2026-12-07T05:25:22.5278913Z ##[group]Run SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+2026-12-07T05:25:22.5279644Z [36;1mSDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"[0m
+2026-12-07T05:25:22.5280092Z [36;1mexport ANDROID_HOME="$SDK_ROOT"[0m
+2026-12-07T05:25:22.5280401Z [36;1mexport ANDROID_SDK_ROOT="$SDK_ROOT"[0m
+2026-12-07T05:25:22.5280729Z [36;1mecho "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"[0m
+2026-12-07T05:25:22.5281114Z [36;1mecho "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"[0m
+2026-12-07T05:25:22.5281423Z [36;1m[0m
+2026-12-07T05:25:22.5281616Z [36;1mfind_sdkmanager() {[0m
+2026-12-07T05:25:22.5281851Z [36;1m  local mgr=""[0m
+2026-12-07T05:25:22.5282169Z [36;1m  if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then[0m
+2026-12-07T05:25:22.5282595Z [36;1m    mgr="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"[0m
+2026-12-07T05:25:22.5282969Z [36;1m  elif [ -d "$SDK_ROOT/cmdline-tools" ]; then[0m
+2026-12-07T05:25:22.5283505Z [36;1m    mgr=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)[0m
+2026-12-07T05:25:22.5284020Z [36;1m  fi[0m
+2026-12-07T05:25:22.5284229Z [36;1m  if [ -z "$mgr" ]; then[0m
+2026-12-07T05:25:22.5284528Z [36;1m    mgr=$(command -v sdkmanager || true)[0m
+2026-12-07T05:25:22.5284813Z [36;1m  fi[0m
+2026-12-07T05:25:22.5284998Z [36;1m  echo "$mgr"[0m
+2026-12-07T05:25:22.5285203Z [36;1m}[0m
+2026-12-07T05:25:22.5285385Z [36;1m[0m
+2026-12-07T05:25:22.5285588Z [36;1mSDKMANAGER=$(find_sdkmanager)[0m
+2026-12-07T05:25:22.5285927Z [36;1mecho "Initial SDK_ROOT=$SDK_ROOT SDKMANAGER=$SDKMANAGER"[0m
+2026-12-07T05:25:22.5286273Z [36;1mif [ -n "$SDKMANAGER" ]; then[0m
+2026-12-07T05:25:22.5286587Z [36;1m  yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true[0m
+2026-12-07T05:25:22.5287049Z [36;1m  "$SDKMANAGER" --install "cmdline-tools;latest" >/dev/null 2>&1 || true[0m
+2026-12-07T05:25:22.5287455Z [36;1m  SDKMANAGER=$(find_sdkmanager)[0m
+2026-12-07T05:25:22.5287754Z [36;1m  echo "Active SDKMANAGER=$SDKMANAGER"[0m
+2026-12-07T05:25:22.5288323Z [36;1m  yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true[0m
+2026-12-07T05:25:22.5288851Z [36;1m  "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-36.1" || \[0m
+2026-12-07T05:25:22.5289517Z [36;1m    "$SDKMANAGER" --install "platform-tools" "build-tools;36.0.0" "platforms;android-36"[0m
+2026-12-07T05:25:22.5290049Z [36;1m  yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true[0m
+2026-12-07T05:25:22.5290552Z [36;1melse[0m
+2026-12-07T05:25:22.5290870Z [36;1m  echo "::warning::sdkmanager not found; relying on AGP auto-download"[0m
+2026-12-07T05:25:22.5291237Z [36;1mfi[0m
+2026-12-07T05:25:22.5291523Z [36;1mls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" || true[0m
+2026-12-07T05:25:22.5328291Z shell: /usr/bin/bash -e {0}
+2026-12-07T05:25:22.5328574Z env:
+2026-12-07T05:25:22.5328891Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-07T05:25:22.5329424Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-07T05:25:22.5329845Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-07T05:25:22.5330148Z   ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+2026-12-07T05:25:22.5330427Z ##[endgroup]
+2026-12-07T05:25:22.5413318Z Initial SDK_ROOT=/usr/local/lib/android/sdk SDKMANAGER=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
+2026-12-07T05:25:26.1461690Z yes: standard output: Broken pipe
+2026-12-07T05:25:29.9916278Z Active SDKMANAGER=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
+2026-12-07T05:25:31.8368330Z yes: standard output: Broken pipe
+2026-12-07T05:25:32.5518184Z Warning: Observed package id 'cmdline-tools;latest' in inconsistent location '/usr/local/lib/android/sdk/cmdline-tools/latest-2' (Expected '/usr/local/lib/android/sdk/cmdline-tools/latest')
+2026-12-07T05:25:32.6919364Z Loading package information...                                                  
+2026-12-07T05:25:32.7260194Z Warning: Observed package id 'cmdline-tools;latest' in inconsistent location '/usr/local/lib/android/sdk/cmdline-tools/latest-2' (Expected '/usr/local/lib/android/sdk/cmdline-tools/latest')
+2026-12-07T05:25:32.7889800Z Loading local repository...                                                     
+2026-12-07T05:25:32.7891605Z [                                       ] 3% Loading local repository...        
+2026-12-07T05:25:32.7923570Z [                                       ] 3% Fetch remote repository...         
+2026-12-07T05:25:33.1560570Z [=                                      ] 3% Fetch remote repository...         
+2026-12-07T05:25:33.2159496Z [=                                      ] 4% Fetch remote repository...         
+2026-12-07T05:25:33.2521987Z [=                                      ] 5% Fetch remote repository...         
+2026-12-07T05:25:33.2934924Z [==                                     ] 5% Fetch remote repository...         
+2026-12-07T05:25:33.4113241Z [==                                     ] 6% Fetch remote repository...         
+2026-12-07T05:25:33.4819298Z [==                                     ] 7% Fetch remote repository...         
+2026-12-07T05:25:33.4849028Z [==                                     ] 7% Computing updates...               
+2026-12-07T05:25:33.4938992Z [===                                    ] 8% Computing updates...               
+2026-12-07T05:25:33.5009120Z [===                                    ] 10% Computing updates...              
+2026-12-07T05:25:33.5010410Z [=======================================] 100% Computing updates...             
+2026-12-07T05:25:33.5011258Z 
+2026-12-07T05:25:35.1886252Z yes: standard output: Broken pipe
+2026-12-07T05:25:35.1933670Z /usr/local/lib/android/sdk/build-tools:
+2026-12-07T05:25:35.1934261Z total 32
+2026-12-07T05:25:35.1934754Z drwxrwxrwx  8 root root 4096 Nov 29 21:37 .
+2026-12-07T05:25:35.1935379Z drwxrwxrwx 11 root root 4096 Dec  7 05:25 ..
+2026-12-07T05:25:35.1936013Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 34.0.0
+2026-12-07T05:25:35.1936679Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 35.0.0
+2026-12-07T05:25:35.1937304Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 35.0.1
+2026-12-07T05:25:35.1938152Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 36.0.0
+2026-12-07T05:25:35.1938850Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 36.1.0
+2026-12-07T05:25:35.1939539Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 37.0.0
+2026-12-07T05:25:35.1939946Z 
+2026-12-07T05:25:35.1940224Z /usr/local/lib/android/sdk/platforms:
+2026-12-07T05:25:35.1940996Z total 80
+2026-12-07T05:25:35.1941451Z drwxrwxrwx 20 root root 4096 Nov 29 21:39 .
+2026-12-07T05:25:35.1942084Z drwxrwxrwx 11 root root 4096 Dec  7 05:25 ..
+2026-12-07T05:25:35.1942705Z drwxrwxrwx  6 root root 4096 Nov 29 21:39 android-34
+2026-12-07T05:25:35.1943197Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-34-ext10
+2026-12-07T05:25:35.1943716Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-34-ext11
+2026-12-07T05:25:35.1944227Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-34-ext12
+2026-12-07T05:25:35.1944727Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-34-ext8
+2026-12-07T05:25:35.1945189Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-35
+2026-12-07T05:25:35.1945663Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-35-ext14
+2026-12-07T05:25:35.1946146Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-35-ext15
+2026-12-07T05:25:35.1946603Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-36
+2026-12-07T05:25:35.1947062Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-36-ext18
+2026-12-07T05:25:35.1947554Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-36-ext19
+2026-12-07T05:25:35.1948321Z drwxrwxrwx  6 root root 4096 Nov 29 21:38 android-36.1
+2026-12-07T05:25:35.1948792Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 android-37.0
+2026-12-07T05:25:35.1949241Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 android-37.1
+2026-12-07T05:25:35.1949680Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 android-37.2
+2026-12-07T05:25:35.1950162Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 android-37.2-beta1
+2026-12-07T05:25:35.1950850Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 android-37.2-beta2
+2026-12-07T05:25:35.1951286Z drwxrwxrwx  6 root root 4096 Nov 29 21:37 android-37.2-beta3

@@ -9,7 +9,6 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -25,11 +24,29 @@ import kotlinx.coroutines.withContext
 
 object GoogleAuthHelper {
     private const val TAG = "Auth"
+    private const val WEB_CLIENT_ID_RES_NAME = "default_web_client_id"
 
     private tailrec fun Context.findActivity(): Activity? = when (this) {
         is Activity -> this
         is ContextWrapper -> baseContext?.findActivity()
         else -> null
+    }
+
+    /**
+     * Resolves Firebase-generated `default_web_client_id` dynamically at runtime so
+     * builds without `app/google-services.json` (e.g., open-source CI builds using
+     * MissingGoogleServicesStrategy.WARN) still compile cleanly without unresolved R symbols.
+     */
+    internal fun resolveWebClientId(context: Context): String? {
+        val resId = context.resources.getIdentifier(
+            WEB_CLIENT_ID_RES_NAME,
+            "string",
+            context.packageName
+        )
+        if (resId == 0) return null
+        return runCatching { context.getString(resId) }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
     }
 
     fun attemptAutoSignIn(
@@ -39,13 +56,16 @@ object GoogleAuthHelper {
         onUnauthenticated: () -> Unit,
         scope: CoroutineScope
     ) {
-        if (Firebase.auth.currentUser != null) {
+        val firebaseAuth = runCatching { Firebase.auth }.getOrNull()
+        if (firebaseAuth == null) {
+            onUnauthenticated()
+            return
+        }
+        if (firebaseAuth.currentUser != null) {
             onAuthSuccess()
             return
         }
-        val clientId = try {
-            context.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
+        val clientId = resolveWebClientId(context) ?: run {
             onUnauthenticated()
             return
         }
@@ -63,7 +83,7 @@ object GoogleAuthHelper {
                 val cred = credentialManager.getCredential(hostContext, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                    firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                     onAuthSuccess()
                 } else {
                     onUnauthenticated()
@@ -82,10 +102,16 @@ object GoogleAuthHelper {
         scope: CoroutineScope,
         onAuthCancelled: () -> Unit = {}
     ) {
-        val clientId = try {
-            context.getString(R.string.default_web_client_id)
-        } catch (_: Exception) {
-            onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
+        val firebaseAuth = runCatching { Firebase.auth }.getOrNull() ?: run {
+            onAuthError(
+                "Konfigurasi Firebase belum aktif pada build ini (google-services.json tidak disertakan saat build)."
+            )
+            return
+        }
+        val clientId = resolveWebClientId(context) ?: run {
+            onAuthError(
+                "Konfigurasi Google Sign-In tidak ditemukan pada build ini (default_web_client_id belum tersedia)."
+            )
             return
         }
         val hostContext = context.findActivity() ?: context
@@ -99,7 +125,7 @@ object GoogleAuthHelper {
                 val cred = credentialManager.getCredential(hostContext, primaryRequest).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                    firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                     onAuthSuccess()
                 } else {
                     onAuthError("Unexpected credential type returned.")
@@ -122,7 +148,7 @@ object GoogleAuthHelper {
                     val cred = credentialManager.getCredential(hostContext, fallbackRequest).credential
                     if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                         val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                        Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                        firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                         onAuthSuccess()
                     } else {
                         onAuthError("Unexpected credential type returned.")
@@ -150,7 +176,7 @@ object GoogleAuthHelper {
                 } catch (e: Exception) {
                     Log.w(TAG, "Failed to clear credential state: ${e.message}")
                 } finally {
-                    Firebase.auth.signOut()
+                    runCatching { Firebase.auth.signOut() }
                     onSignOutComplete()
                 }
             }

@@ -427,12 +427,12 @@ class GeminiAiService {
 
         for (slot in eligibleSlots) {
             if (!quotaRouter.tryAcquireSlot(slot, plan.isForceProbe)) continue
-            val model = when {
-                slot == AiModelSlot.PRIMARY && useSearchGrounding -> groundedResearchModel
-                slot == AiModelSlot.PRIMARY -> primaryResearchModel
-                else -> ultraLiteJudgeModel
-            }
             try {
+                val model = when {
+                    slot == AiModelSlot.PRIMARY && useSearchGrounding -> groundedResearchModel
+                    slot == AiModelSlot.PRIMARY -> primaryResearchModel
+                    else -> ultraLiteJudgeModel
+                }
                 val response = withTimeout(timeoutMs) {
                     model.generateContent(prompt)
                 }

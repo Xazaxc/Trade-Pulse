@@ -446,28 +446,9 @@ fun FirstInstallOnboardingShowcaseCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(activeAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.12f))
-                            .border(
-                                width = 0.75.dp,
-                                color = activeAccent.copy(alpha = 0.30f),
-                                shape = RoundedCornerShape(12.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = activeAccent,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -649,31 +630,20 @@ fun FirstInstallOnboardingShowcaseCard(
                                 }
                                 Surface(
                                     shape = CircleShape,
-                                    color = slide.accentColor.copy(alpha = 0.92f),
+                                    color = slide.accentColor.copy(alpha = 0.94f),
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
                                         .padding(10.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = slide.icon,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Text(
-                                            text = "${pageIndex + 1} / ${carouselSlides.size}",
-                                            style = TabularMonoTextStyle.copy(
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White
-                                            )
-                                        )
-                                    }
+                                    Text(
+                                        text = "${pageIndex + 1} / ${carouselSlides.size}",
+                                        style = TabularMonoTextStyle.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White
+                                        ),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
                                 }
                             }
 
@@ -714,18 +684,9 @@ fun FirstInstallOnboardingShowcaseCard(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.Top,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            .padding(horizontal = 11.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.TouchApp,
-                                            contentDescription = null,
-                                            tint = slide.accentColor,
-                                            modifier = Modifier
-                                                .padding(top = 1.dp)
-                                                .size(15.dp)
-                                        )
                                         Text(
                                             text = if (isId) slide.howToId else slide.howToEn,
                                             style = MaterialTheme.typography.labelSmall.copy(
@@ -756,30 +717,17 @@ fun FirstInstallOnboardingShowcaseCard(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Radar,
-                                contentDescription = null,
-                                tint = activeAccent,
-                                modifier = Modifier
-                                    .size(17.dp)
-                                    .scale(pulseScale)
+                        Text(
+                            text = if (isId) {
+                                "Peta Hotspot Navigasi (Ketuk Menu untuk Lihat Fungsi)"
+                            } else {
+                                "Interactive Navigation Hotspots (Tap Any Menu)"
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = tpColors.textPrimary
                             )
-                            Text(
-                                text = if (isId) {
-                                    "Peta Hotspot Navigasi (Ketuk Menu untuk Lihat Fungsi)"
-                                } else {
-                                    "Interactive Navigation Hotspots (Tap Any Menu)"
-                                },
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = tpColors.textPrimary
-                                )
-                            )
-                        }
+                        )
 
                         Row(
                             modifier = Modifier
@@ -806,9 +754,9 @@ fun FirstInstallOnboardingShowcaseCard(
                                         .testTag("onboarding_hotspot_$idx")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -816,12 +764,6 @@ fun FirstInstallOnboardingShowcaseCard(
                                                 .scale(if (isSelected) pulseScale else 1f)
                                                 .clip(CircleShape)
                                                 .background(if (isSelected) Color.White else hotspot.accentColor)
-                                        )
-                                        Icon(
-                                            imageVector = hotspot.icon,
-                                            contentDescription = null,
-                                            tint = if (isSelected) Color.White else hotspot.accentColor,
-                                            modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = if (isId) hotspot.labelId else hotspot.labelEn,
@@ -970,7 +912,7 @@ fun FirstInstallOnboardingShowcaseCard(
                         onClick = onDismissOk,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF059669),
+                            containerColor = tpColors.greenText,
                             contentColor = Color.White
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),

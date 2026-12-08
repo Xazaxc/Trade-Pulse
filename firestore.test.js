@@ -754,4 +754,156 @@ test("Gold holdings: owner CRUD & backup goldHoldingsCount succeed; unauthentica
   await assertSucceeds(goldRef.delete());
 });
 
+function validPsychologyProfilePayload(uid, timestamp = new Date(Date.now() - 2000)) {
+  return {
+    userId: uid,
+    answersJson: JSON.stringify({
+      q1_live_pred_momentum: "q1_wait_pullback",
+      q2_fomo_spike: "q2_let_it_go",
+    }),
+    answeredCount: 2,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+function validPricePredictionPayload(uid, timestamp = new Date(Date.now() - 2000)) {
+  return {
+    userId: uid,
+    symbol: "NVDA",
+    tvSymbol: "NASDAQ:NVDA",
+    startPrice: 132.5,
+    predictedDirection: "BULLISH",
+    confidencePct: 75,
+    rationale: "Volume breakout above EMA20",
+    appSignalAtPrediction: "STRONG_BUY",
+    createdAtMillis: Date.now() - 5000,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
+test("Psychology profiles: owner CRUD succeeds; unauthenticated, cross-user, and invalid bounds/immutable fields fail", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const created = new Date(Date.now() - 10000);
+
+  const profileRef = aliceDb
+    .collection("users")
+    .doc(ALICE_UID)
+    .collection("psychologyProfiles")
+    .doc("default");
+
+  await assertSucceeds(profileRef.set(validPsychologyProfilePayload(ALICE_UID, created)));
+  await assertSucceeds(profileRef.get());
+
+  await assertSucceeds(
+    profileRef.update({
+      answersJson: JSON.stringify({
+        q1_live_pred_momentum: "q1_wait_pullback",
+        q2_fomo_spike: "q2_let_it_go",
+        q3_stoploss_pain: "q3_honor_sl",
+      }),
+      answeredCount: 3,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("psychologyProfiles").doc("default").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("psychologyProfiles").doc("default").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("psychologyProfiles").doc("default").delete()
+  );
+
+  // Reject out-of-range answeredCount and createdAt mutation
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("psychologyProfiles").doc("bad_cnt").set({
+      ...validPsychologyProfilePayload(ALICE_UID, created),
+      answeredCount: 150,
+    })
+  );
+  await assertFails(
+    profileRef.update({
+      answeredCount: 4,
+      createdAt: new Date(Date.now() - 200),
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  await assertSucceeds(profileRef.delete());
+});
+
+test("Price predictions: owner create/grade/delete succeed; cross-user, invalid direction/confidence, and immutable edits fail", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const created = new Date(Date.now() - 10000);
+
+  const predRef = aliceDb
+    .collection("users")
+    .doc(ALICE_UID)
+    .collection("pricePredictions")
+    .doc("pred_nvda_1");
+
+  await assertSucceeds(predRef.set(validPricePredictionPayload(ALICE_UID, created)));
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("pricePredictions").get()
+  );
+
+  // Automatic grading update
+  await assertSucceeds(
+    predRef.update({
+      evaluatedPrice: 138.0,
+      actualMovePct: 4.15,
+      wasAccurate: true,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Unauthenticated & cross-user rejected
+  await assertFails(
+    unauthDb.collection("users").doc(ALICE_UID).collection("pricePredictions").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("pricePredictions").doc("pred_nvda_1").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("pricePredictions").doc("pred_nvda_1").delete()
+  );
+
+  // Invalid direction & confidencePct rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("pricePredictions").doc("bad_dir").set({
+      ...validPricePredictionPayload(ALICE_UID, created),
+      predictedDirection: "MOON",
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("pricePredictions").doc("bad_conf").set({
+      ...validPricePredictionPayload(ALICE_UID, created),
+      confidencePct: 99,
+    })
+  );
+
+  // Immutable startPrice / predictedDirection mutation rejected
+  await assertFails(
+    predRef.update({
+      startPrice: 100.0,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+  await assertFails(
+    predRef.update({
+      predictedDirection: "BEARISH",
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  await assertSucceeds(predRef.delete());
+});
 

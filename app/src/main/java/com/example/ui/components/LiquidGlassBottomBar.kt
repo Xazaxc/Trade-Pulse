@@ -147,8 +147,8 @@ fun FloatingLiquidGlassNavBar(
         )
     }
 
-    val activeInk = tpColors.blueAccent
-    val inactiveInk = if (isDark) Color(0xFF9CA5B5) else Color(0xFF5D616B)
+    val activeInk = Color.White
+    val inactiveInk = if (isDark) Color(0xFFD6DEEC) else Color(0xFF334155)
 
     Box(
         modifier = modifier
@@ -348,44 +348,22 @@ fun FloatingLiquidGlassNavBar(
                         scaleY = lensScaleY
                     }
                     .shadow(
-                        elevation = if (isDragging) 10.dp else 5.dp,
+                        elevation = if (isDragging) 10.dp else 6.dp,
                         shape = lensShape,
-                        ambientColor = activeInk.copy(alpha = if (isDark) 0.34f else 0.22f),
-                        spotColor = activeInk.copy(alpha = if (isDark) 0.42f else 0.28f)
+                        ambientColor = Color(0xFF0A84FF).copy(alpha = 0.35f),
+                        spotColor = Color(0xFF0A84FF).copy(alpha = 0.45f)
                     )
                     .clip(lensShape)
                     .background(
-                        Brush.verticalGradient(
-                            colors = if (isDark) {
-                                listOf(
-                                    Color(0xE8243656),
-                                    Color(0xE8162238)
-                                )
-                            } else {
-                                listOf(
-                                    Color(0xFFFFFFFF),
-                                    Color(0xFFE6F1FF)
-                                )
-                            }
+                        Brush.horizontalGradient(
+                            colors = listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
                         )
                     )
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val r = lensCornerRadius.toPx()
                     drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colors = if (isDark) {
-                                listOf(
-                                    Color(0xFF7CC4FF).copy(alpha = 0.50f),
-                                    activeInk.copy(alpha = 0.24f)
-                                )
-                            } else {
-                                listOf(
-                                    Color.White,
-                                    activeInk.copy(alpha = 0.24f)
-                                )
-                            }
-                        ),
+                        color = Color(0xFF70C2FF).copy(alpha = 0.70f),
                         topLeft = Offset(0.8f, 0.8f),
                         size = Size((size.width - 1.6f).coerceAtLeast(0f), (size.height - 1.6f).coerceAtLeast(0f)),
                         cornerRadius = CornerRadius(r, r),
@@ -535,8 +513,8 @@ fun FloatingLiquidGlassSideRail(
     val uiSpec = TradePulseTheme.adaptive.uiSpec
     val isDark = tpColors.isDark
     val prefersReducedMotion = rememberPrefersReducedMotion()
-    val activeInk = tpColors.blueAccent
-    val inactiveInk = if (isDark) Color(0xFF9CA5B5) else Color(0xFF5D616B)
+    val activeInk = Color.White
+    val inactiveInk = if (isDark) Color(0xFFD6DEEC) else Color(0xFF334155)
     // True semicircular capsule geometry identical to Phone FloatingLiquidGlassNavBar
     val railShape = androidx.compose.foundation.shape.CircleShape
     val lensShape = androidx.compose.foundation.shape.CircleShape
@@ -771,32 +749,22 @@ fun FloatingLiquidGlassSideRail(
                             scaleY = lensScale
                         }
                         .shadow(
-                            elevation = if (isDragging) 9.dp else 5.dp,
+                            elevation = if (isDragging) 9.dp else 6.dp,
                             shape = lensShape,
-                            ambientColor = activeInk.copy(alpha = if (isDark) 0.34f else 0.22f),
-                            spotColor = activeInk.copy(alpha = if (isDark) 0.42f else 0.28f)
+                            ambientColor = Color(0xFF0A84FF).copy(alpha = 0.35f),
+                            spotColor = Color(0xFF0A84FF).copy(alpha = 0.45f)
                         )
                         .clip(lensShape)
                         .background(
                             Brush.verticalGradient(
-                                colors = if (isDark) {
-                                    listOf(Color(0xE8243656), Color(0xE8162238))
-                                } else {
-                                    listOf(Color.White, Color(0xFFE6F1FF))
-                                }
+                                colors = listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
                             )
                         )
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val r = size.minDimension * 0.5f
                         drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                colors = if (isDark) {
-                                    listOf(Color(0xFF7CC4FF).copy(alpha = 0.48f), activeInk.copy(alpha = 0.24f))
-                                } else {
-                                    listOf(Color.White, activeInk.copy(alpha = 0.24f))
-                                }
-                            ),
+                            color = Color(0xFF70C2FF).copy(alpha = 0.70f),
                             topLeft = Offset(0.8f, 0.8f),
                             size = Size((size.width - 1.6f).coerceAtLeast(0f), (size.height - 1.6f).coerceAtLeast(0f)),
                             cornerRadius = CornerRadius(r, r),

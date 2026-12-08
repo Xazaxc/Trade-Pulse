@@ -732,9 +732,9 @@ fun CalculatorScreen(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (tpColors.isDark) {
-                                        listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
+                                        listOf(Color(0xFF29A3FF), Color(0xFF0A84FF), Color(0xFF006EE6))
                                     } else {
-                                        listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
+                                        listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
                                     }
                                 )
                             )
@@ -1293,9 +1293,9 @@ fun CalculatorScreen(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (tpColors.isDark) {
-                                        listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
+                                        listOf(Color(0xFF29A3FF), Color(0xFF0A84FF), Color(0xFF006EE6))
                                     } else {
-                                        listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
+                                        listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
                                     }
                                 )
                             )

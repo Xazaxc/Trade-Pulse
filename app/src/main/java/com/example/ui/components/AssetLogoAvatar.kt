@@ -528,7 +528,7 @@ private fun NewsTopicFallbackTile(
         NewsTopic.GLOBAL_ECONOMICS -> listOf(Color(0xFF0284C7), Color(0xFF0C4A6E)) to Icons.Rounded.Language
         NewsTopic.COMMODITIES_GOLD -> listOf(Color(0xFFD97706), Color(0xFF78350F)) to Icons.Rounded.Diamond
         NewsTopic.CRYPTO_DIGITAL -> listOf(Color(0xFFF59E0B), Color(0xFF92400E)) to Icons.Rounded.CurrencyBitcoin
-        NewsTopic.MARKET_ANALYSIS, NewsTopic.ALL -> listOf(Color(0xFF2563EB), Color(0xFF1E3A8A)) to Icons.Rounded.AutoGraph
+        NewsTopic.MARKET_ANALYSIS, NewsTopic.ALL -> listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF)) to Icons.Rounded.AutoGraph
     }
     Box(
         modifier = modifier.background(Brush.linearGradient(colors)),
@@ -787,8 +787,8 @@ private fun MonogramCircleFallback(
     modifier: Modifier = Modifier
 ) {
     val gradientColors = when (asset.category) {
-        AssetCategory.US_STOCK -> listOf(Color(0xFF3B82F6), Color(0xFF1D4ED8))
-        AssetCategory.IDX_STOCK -> listOf(Color(0xFF10B981), Color(0xFF047857))
+        AssetCategory.US_STOCK -> listOf(Color(0xFF38ACFF), Color(0xFF0A84FF))
+        AssetCategory.IDX_STOCK -> listOf(Color(0xFF28EE78), Color(0xFF00C858))
         AssetCategory.CRYPTO -> listOf(Color(0xFFF59E0B), Color(0xFFB45309))
         AssetCategory.INDEX -> listOf(Color(0xFF6366F1), Color(0xFF4338CA))
         AssetCategory.FUTURES -> listOf(Color(0xFFD97706), Color(0xFF92400E))

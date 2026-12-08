@@ -898,27 +898,27 @@ fun TradingViewSessionLogo(
             }
 
             MarketSessionPhase.OPEN -> {
-                val bgRgb = if (isDark) Color(red = 16, green = 54, blue = 42) else Color(red = 216, green = 247, blue = 235)
-                val coreRgb = Color(red = 8, green = 153, blue = 129)
-                val haloRgb = Color(red = 34, green = 197, blue = 148)
+                val bgRgb = if (isDark) Color(red = 12, green = 74, blue = 44) else Color(red = 214, green = 255, blue = 232)
+                val coreRgb = Color(red = 0, green = 222, blue = 102)
+                val haloRgb = Color(red = 42, green = 245, blue = 132)
 
                 drawCircle(color = bgRgb, radius = radius, center = center)
                 drawCircle(
-                    color = haloRgb.copy(alpha = 0.34f),
-                    radius = radius * 0.50f,
+                    color = haloRgb.copy(alpha = 0.42f),
+                    radius = radius * 0.52f,
                     center = center,
-                    style = Stroke(width = (w * 0.085f).coerceAtLeast(1.3f))
+                    style = Stroke(width = (w * 0.09f).coerceAtLeast(1.4f))
                 )
                 drawCircle(
                     color = coreRgb,
-                    radius = radius * 0.27f,
+                    radius = radius * 0.28f,
                     center = center
                 )
             }
 
             MarketSessionPhase.POST_MARKET -> {
-                val bgRgb = if (isDark) Color(red = 24, green = 38, blue = 74) else Color(red = 226, green = 236, blue = 255)
-                val blueMoonRgb = if (isDark) Color(red = 96, green = 165, blue = 250) else Color(red = 41, green = 98, blue = 255)
+                val bgRgb = if (isDark) Color(red = 18, green = 52, blue = 104) else Color(red = 222, green = 239, blue = 255)
+                val blueMoonRgb = if (isDark) Color(red = 72, green = 178, blue = 255) else Color(red = 10, green = 132, blue = 255)
 
                 drawCircle(color = bgRgb, radius = radius, center = center)
 
@@ -1138,12 +1138,12 @@ fun TradingViewMarketStatusSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val phaseTitleColor = when (status.phase) {
-        MarketSessionPhase.PRE_MARKET -> Color(red = 232, green = 146, blue = 17)
-        MarketSessionPhase.OPEN -> Color(red = 16, green = 185, blue = 129)
-        MarketSessionPhase.POST_MARKET -> Color(red = 41, green = 98, blue = 255)
-        MarketSessionPhase.OVERNIGHT -> Color(red = 139, green = 92, blue = 246)
-        MarketSessionPhase.CLOSED -> if (isDark) Color(red = 156, green = 163, blue = 175) else Color(red = 100, green = 116, blue = 139)
-        MarketSessionPhase.HOLIDAY -> Color(red = 239, green = 68, blue = 68)
+        MarketSessionPhase.PRE_MARKET -> Color(red = 245, green = 158, blue = 11)
+        MarketSessionPhase.OPEN -> if (isDark) Color(red = 40, green = 238, blue = 120) else Color(red = 0, green = 186, blue = 82)
+        MarketSessionPhase.POST_MARKET -> if (isDark) Color(red = 45, green = 160, blue = 255) else Color(red = 10, green = 132, blue = 255)
+        MarketSessionPhase.OVERNIGHT -> Color(red = 159, green = 103, blue = 255)
+        MarketSessionPhase.CLOSED -> if (isDark) Color(red = 180, green = 186, blue = 198) else Color(red = 71, green = 85, blue = 105)
+        MarketSessionPhase.HOLIDAY -> Color(red = 255, green = 69, blue = 58)
     }
 
     val rawMessage = if (isId) status.messageId else status.messageEn
@@ -1260,8 +1260,8 @@ fun TradingViewMarketStatusSheet(
                             val gap = 2.5.dp.toPx()
                             val grayColor = if (isDark) Color(red = 55, green = 62, blue = 78) else Color(red = 224, green = 228, blue = 235)
                             val amberColor = Color(red = 245, green = 158, blue = 11)
-                            val openTealColor = Color(red = 16, green = 185, blue = 129)
-                            val postBlueColor = Color(red = 41, green = 98, blue = 255)
+                            val openTealColor = Color(red = 0, green = 220, blue = 100)
+                            val postBlueColor = Color(red = 10, green = 132, blue = 255)
 
                             val segments = listOf(
                                 Triple(0f, xFor(status.preStartMinute) - gap, grayColor),
@@ -2139,35 +2139,13 @@ fun LiquidGlassTimeframeBar(
                 )
                 .clip(lensShape)
                 .background(
-                    Brush.verticalGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                Color(red = 38, green = 52, blue = 78, alpha = 248),
-                                Color(red = 24, green = 34, blue = 52, alpha = 242)
-                            )
-                        } else {
-                            listOf(
-                                Color(red = 255, green = 255, blue = 255),
-                                Color(red = 235, green = 244, blue = 255)
-                            )
-                        }
+                    Brush.horizontalGradient(
+                        colors = listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
                     )
                 )
                 .border(
                     width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                Color(red = 96, green = 165, blue = 250, alpha = 140),
-                                Color(red = 59, green = 130, blue = 246, alpha = 55)
-                            )
-                        } else {
-                            listOf(
-                                Color(red = 255, green = 255, blue = 255),
-                                Color(red = 147, green = 197, blue = 253, alpha = 155)
-                            )
-                        }
-                    ),
+                    color = Color(0xFF70C2FF),
                     shape = lensShape
                 )
         )
@@ -2189,12 +2167,8 @@ fun LiquidGlassTimeframeBar(
                         text = tf.label,
                         style = TabularMonoTextStyle.copy(
                             fontSize = 11.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (isSelected) {
-                                if (isDark) Color(red = 96, green = 165, blue = 250) else tpColors.blueAccent
-                            } else {
-                                tpColors.textMuted
-                            }
+                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                            color = if (isSelected) Color.White else tpColors.textPrimary
                         ),
                         maxLines = 1
                     )

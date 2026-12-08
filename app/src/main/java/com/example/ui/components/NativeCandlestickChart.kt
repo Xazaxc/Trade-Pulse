@@ -236,7 +236,9 @@ fun NativeCandlestickChart(
     val displayPrice = activeCandle?.close ?: lastPrice ?: historicalCandles.lastOrNull()?.close ?: 0.0
     val pct = changePercent ?: 0.0
     val isUp = pct >= 0.0
-    val accentColor = if (isUp) AppleGreen else AppleRed
+    val vividBullColor = if (tpColors.isDark) com.example.ui.theme.ProChartBullish else Color(0xFF00D460)
+    val vividBearColor = if (tpColors.isDark) Color(0xFFFF4D42) else AppleRed
+    val accentColor = if (isUp) vividBullColor else vividBearColor
     val isGoldSpot = asset.symbol == "XAUUSD"
 
     fun fmtPrice(value: Double): String = PriceFormatter.formatPriceDisplay(
@@ -278,7 +280,7 @@ fun NativeCandlestickChart(
                 MarketSessionPhase.PRE_MARKET -> tpColors.amberText
                 MarketSessionPhase.POST_MARKET, MarketSessionPhase.OVERNIGHT -> tpColors.blueAccent
                 MarketSessionPhase.HOLIDAY -> tpColors.redText
-                MarketSessionPhase.CLOSED -> tpColors.textMuted
+                MarketSessionPhase.CLOSED -> tpColors.textSecondary
             }
 
             if (fillMaxHeight) {
@@ -344,8 +346,8 @@ fun NativeCandlestickChart(
                             modifier = Modifier
                                 .testTag("chart_market_status_badge")
                                 .clip(CircleShape)
-                                .background(sessionAccentColor.copy(alpha = if (tpColors.isDark) 0.14f else 0.10f))
-                                .border(0.75.dp, sessionAccentColor.copy(alpha = 0.28f), CircleShape)
+                                .background(sessionAccentColor.copy(alpha = if (tpColors.isDark) 0.22f else 0.14f))
+                                .border(1.dp, sessionAccentColor.copy(alpha = 0.55f), CircleShape)
                                 .semantics { contentDescription = sessionCd }
                                 .clickable(role = Role.Button) {
                                     haptics.tap()
@@ -463,8 +465,8 @@ fun NativeCandlestickChart(
                                 .height(28.dp)
                                 .testTag("chart_market_status_badge")
                                 .clip(CircleShape)
-                                .background(sessionAccentColor.copy(alpha = if (tpColors.isDark) 0.14f else 0.10f))
-                                .border(0.85.dp, sessionAccentColor.copy(alpha = 0.30f), CircleShape)
+                                .background(sessionAccentColor.copy(alpha = if (tpColors.isDark) 0.22f else 0.14f))
+                                .border(1.dp, sessionAccentColor.copy(alpha = 0.55f), CircleShape)
                                 .semantics { contentDescription = sessionCd }
                                 .clickable(role = Role.Button) {
                                     haptics.tap()
@@ -766,12 +768,12 @@ fun NativeCandlestickChart(
                     },
                     state = interactiveCandleState,
                     accentColor = accentColor,
-                    bullColor = tpColors.greenAccent,
-                    bearColor = tpColors.redAccent,
+                    bullColor = vividBullColor,
+                    bearColor = vividBearColor,
                     language = language,
                     formatPrice = ::fmtPrice,
                     isLoading = isLoading,
-                    chartHeight = 224.dp,
+                    chartHeight = 232.dp,
                     fillMaxHeight = fillMaxHeight,
                     showToolbar = true,
                     showInternalOhlcHud = false,
@@ -791,10 +793,18 @@ fun NativeCandlestickChart(
                     } else {
                         Modifier
                             .fillMaxWidth()
-                            .height(216.dp)
+                            .height(224.dp)
                     })
                         .clip(RoundedCornerShape(ConcentricTokens.TileRadius))
-                        .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color(0xFFF6F7FB))
+                        .background(
+                            if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg
+                            else Color(0xFFF3F8FF)
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFBAD8FF),
+                            shape = RoundedCornerShape(ConcentricTokens.TileRadius)
+                        )
                 ) {
                     if (isLoading && visibleCandles.isEmpty()) {
                         AppleChartSkeletonBox(
@@ -809,8 +819,8 @@ fun NativeCandlestickChart(
                             )
                         }
                     } else {
-                        val gridColor = tpColors.chartGrid
-                        val crosshairColor = tpColors.blueAccent.copy(alpha = 0.65f)
+                        val gridColor = if (tpColors.isDark) com.example.ui.theme.ProChartGrid else Color(0xFFD6E6FA)
+                        val crosshairColor = tpColors.blueAccent.copy(alpha = 0.85f)
                         Canvas(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -926,7 +936,7 @@ fun NativeCandlestickChart(
                                 drawPath(
                                     path = areaPath,
                                     brush = Brush.verticalGradient(
-                                        colors = listOf(accentColor.copy(alpha = 0.24f), Color.Transparent),
+                                        colors = listOf(accentColor.copy(alpha = 0.34f), accentColor.copy(alpha = 0.04f), Color.Transparent),
                                         startY = 0f,
                                         endY = h
                                     )
@@ -935,7 +945,7 @@ fun NativeCandlestickChart(
                                     path = linePath,
                                     color = accentColor,
                                     style = Stroke(
-                                        width = 2.dp.toPx(),
+                                        width = 2.4.dp.toPx(),
                                         cap = StrokeCap.Round,
                                         join = StrokeJoin.Round
                                     )
@@ -1120,13 +1130,12 @@ fun NativeCandlestickChart(
                         .height(40.dp)
                         .clip(CircleShape)
                         .background(
-                            if (tpColors.isDark) Color(red = 24, green = 28, blue = 40, alpha = 242)
-                            else Color(red = 241, green = 245, blue = 252)
+                            if (tpColors.isDark) Color(0xFF101C2E)
+                            else Color(0xFFEAF3FF)
                         )
                         .border(
-                            width = 0.85.dp,
-                            color = if (tpColors.isDark) Color(red = 255, green = 255, blue = 255, alpha = 36)
-                            else Color(red = 208, green = 220, blue = 238),
+                            width = 0.9.dp,
+                            color = tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.40f else 0.30f),
                             shape = CircleShape
                         )
                         .padding(3.dp),
@@ -1136,15 +1145,15 @@ fun NativeCandlestickChart(
                     val activePillBrush = if (tpColors.isDark) {
                         Brush.verticalGradient(
                             listOf(
-                                Color(red = 38, green = 52, blue = 78, alpha = 248),
-                                Color(red = 24, green = 34, blue = 52, alpha = 242)
+                                Color(0xFF2DA1FF),
+                                Color(0xFF0A84FF)
                             )
                         )
                     } else {
                         Brush.verticalGradient(
                             listOf(
-                                Color.White,
-                                Color(red = 235, green = 244, blue = 255)
+                                Color(0xFF38ACFF),
+                                Color(0xFF0A84FF)
                             )
                         )
                     }
@@ -1159,8 +1168,7 @@ fun NativeCandlestickChart(
                                         .background(activePillBrush)
                                         .border(
                                             0.9.dp,
-                                            if (tpColors.isDark) Color(red = 96, green = 165, blue = 250, alpha = 135)
-                                            else Color(red = 147, green = 197, blue = 253, alpha = 155),
+                                            Color.White.copy(alpha = 0.45f),
                                             CircleShape
                                         )
                                 } else Modifier
@@ -1185,7 +1193,7 @@ fun NativeCandlestickChart(
                     ) {
                         MiniCandlestickGlyph(
                             isSelected = chartStyle == NativeChartStyle.CANDLE,
-                            mutedColor = tpColors.textMuted
+                            mutedColor = tpColors.textPrimary.copy(alpha = 0.72f)
                         )
                     }
                     // Line mode icon
@@ -1199,8 +1207,7 @@ fun NativeCandlestickChart(
                                         .background(activePillBrush)
                                         .border(
                                             0.9.dp,
-                                            if (tpColors.isDark) Color(red = 96, green = 165, blue = 250, alpha = 135)
-                                            else Color(red = 147, green = 197, blue = 253, alpha = 155),
+                                            Color.White.copy(alpha = 0.45f),
                                             CircleShape
                                         )
                                 } else Modifier
@@ -1224,7 +1231,7 @@ fun NativeCandlestickChart(
                         contentAlignment = Alignment.Center
                     ) {
                         MiniLineChartGlyph(
-                            color = if (chartStyle == NativeChartStyle.LINE) tpColors.blueAccent else tpColors.textMuted
+                            color = if (chartStyle == NativeChartStyle.LINE) Color.White else tpColors.textPrimary.copy(alpha = 0.78f)
                         )
                     }
                 }
@@ -1249,11 +1256,11 @@ private fun MiniCandlestickGlyph(
     mutedColor: Color
 ) {
     Canvas(modifier = Modifier.size(width = 20.dp, height = 18.dp)) {
-        val red = if (isSelected) AppleRed else mutedColor.copy(alpha = 0.85f)
-        val green = if (isSelected) AppleGreen else mutedColor.copy(alpha = 0.85f)
-        val stroke = 1.4.dp.toPx()
+        val red = if (isSelected) Color(0xFFFFD1CE) else mutedColor
+        val green = if (isSelected) Color(0xFF9BFFB8) else mutedColor
+        val stroke = 1.5.dp.toPx()
 
-        // Left candle (bearish red)
+        // Left candle (bearish)
         val x1 = size.width * 0.28f
         drawLine(red, Offset(x1, size.height * 0.14f), Offset(x1, size.height * 0.86f), strokeWidth = stroke, cap = StrokeCap.Round)
         drawRoundRect(
@@ -1263,7 +1270,7 @@ private fun MiniCandlestickGlyph(
             cornerRadius = CornerRadius(1.2.dp.toPx(), 1.2.dp.toPx())
         )
 
-        // Right candle (bullish green)
+        // Right candle (bullish)
         val x2 = size.width * 0.72f
         drawLine(green, Offset(x2, size.height * 0.08f), Offset(x2, size.height * 0.92f), strokeWidth = stroke, cap = StrokeCap.Round)
         drawRoundRect(

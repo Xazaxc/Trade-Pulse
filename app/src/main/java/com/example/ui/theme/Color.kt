@@ -6,16 +6,16 @@ import androidx.compose.ui.graphics.Color
 // Official Apple Human Interface Guidelines (iOS 18 / WWDC25) System Palette
 // ============================================================================
 
-// --- Light Mode System Accent Colors (Apple HIG Daylight Comfort) ---
-val AppleSystemBlue = Color(0xFF007AFF)
-val AppleBlueBright = Color(0xFF1A8CFF)
-val AppleBlueDeep = Color(0xFF004294)
-val AppleBlueSoft = Color(0xFFEAF2FF)
-val AppleBlueTint = Color(0x22007AFF) // 13% Apple HIG tinted fill
+// --- Light Mode System Accent Colors (Vivid Bright Azure & Luminous Emerald) ---
+val AppleSystemBlue = Color(0xFF0A84FF)
+val AppleBlueBright = Color(0xFF2DA1FF)
+val AppleBlueDeep = Color(0xFF006AE6)
+val AppleBlueSoft = Color(0xFFF0F7FF)
+val AppleBlueTint = Color(0x280A84FF)
 
-val AppleGreen = Color(0xFF34C759) // Official iOS Light systemGreen
-val AppleGreenDark = Color(0xFF0F6329)
-val AppleGreenSoft = Color(0xFFE7F7ED)
+val AppleGreen = Color(0xFF00DC64) // Vivid luminous emerald green
+val AppleGreenDark = Color(0xFF00803B) // Crisp emerald ink passing WCAG AA on AppleGreenSoft
+val AppleGreenSoft = Color(0xFFEAFFF2)
 
 val AppleRed = Color(0xFFFF3B30) // Official iOS Light systemRed
 val AppleRedDark = Color(0xFFAD1A1A)
@@ -38,7 +38,7 @@ val AppleSecondarySystemBackgroundLight = Color(0xFFF2F4F8)
 val AppleTertiarySystemBackgroundLight = Color(0xFFFFFFFF)
 
 val AppleGroupedBg = Color(0xFFF2F4F8) // Soothing warm alabaster-slate canvas (anti-glare)
-val AppleAtmosphereTopLight = Color(0xFFEAEFF7) // Calm morning mist top wash
+val AppleAtmosphereTopLight = Color(0xFFE7F1FF) // Clean bright morning mist top wash
 val AppleCardWhite = Color(0xFFFCFDFF) // Soft pearl elevated card surface
 val AppleSubtleInsetLight = Color(0xFFF3F6FA) // Calm nested well & sub-tile surface
 val ApplePillLight = Color(0xFFE8EDF5) // Clean opaque pill background
@@ -56,12 +56,12 @@ val InkSecondary = Color(0xFF334155) // Rich opaque secondary slate label (>9:1 
 val InkMuted = Color(0xFF475569) // High-contrast legible muted slate (>7:1 contrast)
 val InkSubtle = Color(0xFF64748B) // Balanced caption slate
 
-// --- Dark Mode System Accent Colors (Official iOS Dark Mode HIG) ---
-val DarkSystemBlue = Color(0xFF0A84FF) // Official iOS Dark systemBlue
-val DarkBlueSoft = Color(0x380A84FF) // 22% Apple HIG Dark tinted fill
-val DarkBlueOnSoft = Color(0xFF7CC4FF)
+// --- Dark Mode System Accent Colors (Bright Luminous Azure & Emerald) ---
+val DarkSystemBlue = Color(0xFF1E96FF) // Bright luminous sky-azure blue
+val DarkBlueSoft = Color(0x3D1E96FF) // Crisp 24% bright blue tinted fill
+val DarkBlueOnSoft = Color(0xFF70C2FF)
 
-val AppleGreenDarkMode = Color(0xFF30D158) // Official iOS Dark systemGreen
+val AppleGreenDarkMode = Color(0xFF28EE78) // Vivid bright emerald green in Dark Mode
 val AppleRedDarkMode = Color(0xFFFF453A) // Official iOS Dark systemRed
 val AppleAmberDarkMode = Color(0xFFFF9F0A) // Official iOS Dark systemOrange
 val AppleYellowDark = Color(0xFFFFD60A)
@@ -73,7 +73,7 @@ val ApplePinkDark = Color(0xFFFF375F)
 
 // --- Dark Mode Pure Black / Elevated Surface Hierarchy (iOS Dark Mode HIG) ---
 val AmoledBlackBg = Color(0xFF000000) // systemGroupedBackground (Dark)
-val AppleAtmosphereTopDark = Color(0xFF081A33)
+val AppleAtmosphereTopDark = Color(0xFF0C2344)
 val AmoledCardSurface = Color(0xFF1C1C1E) // secondarySystemGroupedBackground (Dark)
 val AmoledElevatedSurface = Color(0xFF2C2C2E) // tertiarySystemGroupedBackground (Dark)
 val AmoledPillSurface = Color(0x3D767680) // tertiarySystemFill (Dark - 24%)
@@ -85,12 +85,12 @@ val AppleSecondarySystemFillDark = Color(0x52787880) // 32%
 val AppleTertiarySystemFillDark = Color(0x3D767680) // 24%
 
 val DarkInkPrimary = Color(0xFFFFFFFF) // label (Dark)
-val DarkInkSecondary = Color(0xC2EBEBF5) // secondaryLabel (Dark - 76% high legibility)
-val DarkInkMuted = Color(0xFFA8A8B0) // elevated systemGray (Dark)
-val DarkInkSubtle = Color(0xFF8E8E93) // readable subtle label (Dark, >4.5:1 on black)
+val DarkInkSecondary = Color(0xDDEBEBF5) // secondaryLabel (Dark - sharper legibility)
+val DarkInkMuted = Color(0xFFB4B4BE) // elevated crisp muted label (Dark)
+val DarkInkSubtle = Color(0xFF9898A2) // readable subtle label (Dark)
 
-val DarkGreenSoft = Color(0x3330D158)
-val DarkGreenText = Color(0xFF4ADE80)
+val DarkGreenSoft = Color(0x3D1EE876)
+val DarkGreenText = Color(0xFF4BFF94)
 val DarkRedSoft = Color(0x33FF453A)
 val DarkRedText = Color(0xFFFF6961)
 val DarkAmberSoft = Color(0x33FF9F0A)
@@ -103,17 +103,17 @@ val DarkGroupedBg = AmoledBlackBg
 val DarkCardSurface = AmoledCardSurface
 val DarkElevatedSurface = AmoledElevatedSurface
 
-// Dark / Professional Institutional Candlestick Chart Palette (TradingView Dark Parity)
-val ProChartContainerBg = Color(0xFF0D1117)
-val ProChartBorder = Color(0xFF2B3548)
-val ProChartGrid = Color(0xFF232C3F)
-val ProChartAxisText = Color(0xFFA0AEC6)
-val ProChartCrosshair = Color(0xFF64B5FF)
-val ProChartBullish = Color(0xFF30D158)
+// Dark / Professional Institutional Candlestick Chart Palette (Vivid & High-Contrast)
+val ProChartContainerBg = Color(0xFF081220)
+val ProChartBorder = Color(0xFF294A70)
+val ProChartGrid = Color(0xFF1C314C)
+val ProChartAxisText = Color(0xFFB4C6DF)
+val ProChartCrosshair = Color(0xFF38A8FF)
+val ProChartBullish = Color(0xFF1EE876)
 val ProChartBearish = Color(0xFFFF453A)
-val ProChartTooltipBg = Color(0xF51C1C1E)
+val ProChartTooltipBg = Color(0xF5121B28)
 val ProChartTextPrimary = Color(0xFFF3F6FC)
 val ProChartPillText = Color(0xFF061018)
-val ProChartSegmentTrack = Color(0xFF141A26)
-val ProChartSegmentActive = Color(0xFF212B3F)
-val ProChartRsiLine = Color(0xFFBF5AF2)
+val ProChartSegmentTrack = Color(0xFF111D2E)
+val ProChartSegmentActive = Color(0xFF1C3554)
+val ProChartRsiLine = Color(0xFFC084FC)

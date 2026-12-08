@@ -151,7 +151,7 @@ private fun SettingsAppUpdateCard(
                         .background(
                             brush = Brush.linearGradient(
                                 colors = if (hasUpdate) {
-                                    listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
+                                    listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
                                 } else {
                                     listOf(tpColors.blueSoft, tpColors.subtleSurface)
                                 }

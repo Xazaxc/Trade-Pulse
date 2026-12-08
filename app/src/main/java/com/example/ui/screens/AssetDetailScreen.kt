@@ -219,12 +219,6 @@ fun AssetDetailScreen(
     var showTopBarMarketStatusSheet by remember { mutableStateOf(false) }
     var showPriceAlertSheet by remember { mutableStateOf(false) }
     var showQuickJournalDialog by remember { mutableStateOf(false) }
-    var hasSeenFirstStockTutorial by remember {
-        mutableStateOf(
-            com.example.ui.components.OnboardingPreferencesStore
-                .hasSeenFirstStockChartTutorial(context)
-        )
-    }
     val activeEnabledAlertCount = remember(priceAlertsForAsset) { priceAlertsForAsset.count { it.enabled } }
 
     val backtestCandles = detail.dailyCandles.takeIf { it.size >= 40 } ?: detail.chartCandles
@@ -925,19 +919,6 @@ fun AssetDetailScreen(
         }
         }
 
-        if (!hasSeenFirstStockTutorial) {
-            com.example.ui.components.FirstTimeStockChartPopupOverlay(
-                assetSymbol = asset.symbol,
-                language = language,
-                onDismissOnceAndForAll = {
-                    haptics.tap()
-                    com.example.ui.components.OnboardingPreferencesStore
-                        .setFirstStockChartTutorialSeen(context, true)
-                    hasSeenFirstStockTutorial = true
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-        }
     }
 
     if (showTopBarMarketStatusSheet) {
@@ -1226,13 +1207,13 @@ private fun DetailSectionTabBar(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             colors = if (isDark) {
                                 listOf(
-                                    Color(0xFF23324D).copy(alpha = 0.96f),
-                                    Color(0xFF172236).copy(alpha = 0.94f)
+                                    Color(0xFF2DA1FF),
+                                    Color(0xFF0A84FF)
                                 )
                             } else {
                                 listOf(
-                                    Color(0xFFEAF3FF),
-                                    Color(0xFFDFEEFF)
+                                    Color(0xFF38ACFF),
+                                    Color(0xFF0A84FF)
                                 )
                             }
                         )
@@ -1242,17 +1223,10 @@ private fun DetailSectionTabBar(
                     val r = size.height / 2f
                     drawRoundRect(
                         brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = if (isDark) {
-                                listOf(
-                                    Color(0xFF60A5FA).copy(alpha = 0.52f),
-                                    tpColors.blueAccent.copy(alpha = 0.25f)
-                                )
-                            } else {
-                                listOf(
-                                    Color.White,
-                                    Color(0xFF93C5FD).copy(alpha = 0.55f)
-                                )
-                            }
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.58f),
+                                Color(0xFF9CD4FF).copy(alpha = 0.35f)
+                            )
                         ),
                         topLeft = androidx.compose.ui.geometry.Offset(0.6f, 0.6f),
                         size = androidx.compose.ui.geometry.Size(
@@ -1272,9 +1246,9 @@ private fun DetailSectionTabBar(
                 tabs.forEachIndexed { idx, (tab, label) ->
                     val isSelected = idx == activeIdx
                     val textColor = if (isSelected) {
-                        if (isDark) Color.White else tpColors.blueAccent
+                        Color.White
                     } else {
-                        tpColors.textMuted
+                        tpColors.textPrimary.copy(alpha = 0.84f)
                     }
 
                     Row(
@@ -1290,7 +1264,7 @@ private fun DetailSectionTabBar(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = if (isSelected) tpColors.blueAccent else tpColors.textMuted,
+                                tint = if (isSelected) Color.White else tpColors.blueAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
@@ -1309,9 +1283,9 @@ private fun DetailSectionTabBar(
                             Spacer(Modifier.width(4.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(5.5.dp)
+                                    .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(AppleGreen)
+                                    .background(if (isSelected) Color(0xFF9BFFB8) else tpColors.greenAccent)
                             )
                         }
                     }
@@ -1374,7 +1348,7 @@ private fun TechnicalSwipeableCompartmentSection(
                 .testTag("technical_compartment_tabs"),
             shape = CircleShape,
             color = tpColors.cardBg,
-            border = BorderStroke(1.dp, tpColors.cardBorder)
+            border = BorderStroke(1.dp, tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.38f else 0.25f))
         ) {
             Row(
                 modifier = Modifier
@@ -1389,7 +1363,17 @@ private fun TechnicalSwipeableCompartmentSection(
                             .weight(1f)
                             .height(40.dp)
                             .clip(CircleShape)
-                            .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
+                            .background(
+                                brush = if (isSelected) {
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
+                                    )
+                                } else {
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(tpColors.subtleSurface, tpColors.subtleSurface)
+                                    )
+                                }
+                            )
                             .clickable {
                                 if (!isSelected) {
                                     haptics.selectionTick()
@@ -1680,7 +1664,7 @@ private fun GoogleStyleSlidingTabBar(
         ) {
             tabs.forEachIndexed { idx, label ->
                 val proximity = (1f - kotlin.math.abs(pageProgress - idx)).coerceIn(0f, 1f)
-                val textColor = lerp(tpColors.textMuted, tpColors.blueAccent, proximity)
+                val textColor = lerp(tpColors.textPrimary.copy(alpha = 0.78f), tpColors.blueAccent, proximity)
                 Box(
                     modifier = Modifier
                         .weight(1f)

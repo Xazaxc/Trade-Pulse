@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1111,8 +1112,8 @@ private fun SettingsCloudBackupCard(
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
-                                    else listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF004FC4))
+                                    colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
+                                    else listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
                                 )
                             )
                             .clickable(enabled = !status.isSyncing, onClick = onSignInClick)
@@ -1185,8 +1186,8 @@ private fun SettingsCloudBackupCard(
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
-                                    else listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF004FC4))
+                                    colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
+                                    else listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
                                 )
                             )
                             .clickable(enabled = !status.isSyncing, onClick = onBackupClick)
@@ -2179,19 +2180,28 @@ private fun SettingsDiagnosticsHeaderCard(
     val chartCircuit = SelfHealDiagnosisAndCircuitBreakerAlgorithms.getCircuitSnapshot(
         LiveCrashAndStagedSelfHealEngine.MODULE_CANDLESTICK_CHART
     )
+    var showTechnicalDetails by rememberSaveable { mutableStateOf(false) }
 
     val healthPct = selfHealReport?.healthScorePct ?: 100
-    val healthTint = when {
+    val healthAccent = when {
         healthPct >= 90 -> tpColors.greenAccent
         healthPct >= 60 -> AppleAmber
         else -> AppleRed
     }
-    val healthBg = healthTint.copy(alpha = if (isDark) 0.22f else 0.16f)
+    val healthTextColor = when {
+        healthPct >= 90 -> tpColors.greenText
+        healthPct >= 60 -> if (isDark) AppleAmber else Color(0xFFB45309)
+        else -> tpColors.redText
+    }
+    val healthBg = when {
+        healthPct >= 90 -> tpColors.greenSoft
+        else -> healthAccent.copy(alpha = if (isDark) 0.22f else 0.16f)
+    }
 
     AppleInsetGroupedCard(
         cornerRadius = ConcentricTokens.HeroRadius,
         elevation = 5.dp,
-        ambientTint = healthTint,
+        ambientTint = tpColors.blueAccent,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("settings_hidden_logs_card")
@@ -2202,425 +2212,129 @@ private fun SettingsDiagnosticsHeaderCard(
                 .background(
                     Brush.linearGradient(
                         colors = if (isDark) {
-                            listOf(Color(0xFF141E28), Color(0xFF101319))
+                            listOf(Color(0xFF122132), Color(0xFF0E1724))
                         } else {
-                            listOf(Color(0xFFDDF4E7), Color(0xFFF3F8FF), Color(0xFFFFFFFF))
+                            listOf(Color(0xFFE6F4FF), Color(0xFFF4FAFF), Color(0xFFFFFFFF))
                         }
                     )
                 )
         ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .clickable {
-                    haptics.tap()
-                    onToggleExpand()
-                }
-                .padding(horizontal = 16.dp, vertical = 11.dp)
-                .testTag("settings_logs_disclosure_row"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF171E28))
-                            else listOf(Color(0xFFD8E7FB), tpColors.subtleSurface)
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Terminal,
-                    contentDescription = null,
-                    tint = tpColors.textSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = if (isId) "Log Sistem & Self-Healing" else "System Logs & Self-Healing",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = tpColors.textPrimary
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (isId) {
-                        "Ketuk untuk inspeksi alur algoritma ($totalLogsCount log • $fixCount fix • $errorCount error)"
-                    } else {
-                        "Tap to inspect algorithm runtime logs ($totalLogsCount entries • $fixCount fix • $errorCount err)"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
-                        color = tpColors.textMuted
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(healthBg)
-                    .padding(horizontal = 9.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "$healthPct%",
-                    style = TabularMonoTextStyle.copy(
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = healthTint
-                    )
-                )
-            }
-
-            Icon(
-                imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                contentDescription = if (isExpanded) {
-                    if (isId) "Tutup log sistem" else "Collapse system logs"
-                } else {
-                    if (isId) "Buka log sistem" else "Expand system logs"
-                },
-                tint = tpColors.textMuted,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = expandVertically(tween(200)) + fadeIn(tween(160)),
-            exit = shrinkVertically(tween(160)) + fadeOut(tween(120))
-        ) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
-                    .testTag("settings_logs_expanded_panel"),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .heightIn(min = 56.dp)
+                    .clickable {
+                        haptics.tap()
+                        onToggleExpand()
+                    }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .testTag("settings_logs_disclosure_row"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                AppleInsetHairlineDivider(startIndent = 0.dp, endIndent = 0.dp)
-
-                Column(
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
                         .background(
                             Brush.linearGradient(
-                                colors = if (isDark) listOf(Color(0xFF172230), Color(0xFF12161E))
-                                else listOf(Color(0xFFDBE9FC), Color(0xFFF3F8FF))
+                                colors = if (isDark) listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
+                                else listOf(Color(0xFF38ACFF), Color(0xFF0A84FF))
                             )
-                        )
-                        .border(
-                            width = 0.75.dp,
-                            color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFBBD4F6),
-                            shape = RoundedCornerShape(24.dp)
-                        )
-                        .padding(horizontal = 13.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.VerifiedUser,
-                                contentDescription = null,
-                                tint = healthTint,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Meta Self-Healing Supervisor",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.textPrimary
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        haptics.tap()
-                                        onRunSelfHealFaultTest()
-                                    }
-                                    .testTag("settings_run_fault_test_btn"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (isId) "Uji Error" else "Fault Test",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = AppleAmber
-                                    ),
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(AppleAmber.copy(alpha = if (tpColors.isDark) 0.22f else 0.16f))
-                                        .padding(horizontal = 9.dp, vertical = 5.dp)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        haptics.tap()
-                                        onRunSelfHealAudit()
-                                    }
-                                    .testTag("settings_run_self_heal_btn"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Audit",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = tpColors.blueAccent
-                                    ),
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(tpColors.blueSoft)
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        haptics.tap()
-                                        onClearLogs()
-                                    }
-                                    .testTag("settings_clear_logs_btn"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (isId) "Bersihkan" else "Clear",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = tpColors.textSecondary
-                                    ),
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(tpColors.cardBg)
-                                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
-                        text = selfHealReport?.let { rep ->
-                            if (isId) rep.summaryId else rep.summaryEn
-                        } ?: if (isId) {
-                            "Siap memeriksa 6 mesin algoritma, lalu lintas data, anti-lag perangkat & Cloud Backup."
+                        text = if (isId) "Kesehatan & Proteksi Aplikasi" else "App Health & Protection",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.textPrimary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (isId) {
+                            "Anti-crash aktif • $totalLogsCount catatan • $fixCount perbaikan otomatis"
                         } else {
-                            "Ready to verify 6 algorithm engines, traffic shaper, device anti-lag & Cloud Backup."
+                            "Crash guard active • $totalLogsCount records • $fixCount auto-repairs"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
                             color = tpColors.textSecondary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(healthBg)
+                        .border(0.75.dp, healthAccent.copy(alpha = 0.45f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "$healthPct%",
+                        style = TabularMonoTextStyle.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = healthTextColor
                         )
                     )
+                }
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF141C24))
-                                    else listOf(Color(0xFFFFFFFF), Color(0xFFEDF6F1))
-                                )
-                            )
-                            .padding(horizontal = 11.dp, vertical = 8.dp)
-                            .testTag("settings_crash_self_heal_strip"),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Text(
-                                text = if (isId) {
-                                    "Proteksi Crash & Staged Self-Heal • ${chartCircuit.state.name}"
-                                } else {
-                                    "Crash Guard & Staged Self-Heal • ${chartCircuit.state.name}"
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = when (chartCircuit.state) {
-                                        CircuitBreakerState.CLOSED -> tpColors.greenText
-                                        CircuitBreakerState.HALF_OPEN -> AppleAmber
-                                        CircuitBreakerState.OPEN -> AppleRed
-                                    }
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (isId) {
-                                    "Pemulihan otomatis ${liveCrashState.totalAutoRecoveries}x • ${liveCrashState.learnedRulesCount} pola tersimpan • CUSUM ${String.format(Locale.US, "%.2f", chartCircuit.cusumStatistic)}"
-                                } else {
-                                    "Auto-recoveries ${liveCrashState.totalAutoRecoveries}x • ${liveCrashState.learnedRulesCount} learned rules • CUSUM ${String.format(Locale.US, "%.2f", chartCircuit.cusumStatistic)}"
-                                },
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 9.5.sp,
-                                    color = tpColors.textMuted
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+                Icon(
+                    imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (isExpanded) {
+                        if (isId) "Tutup kesehatan aplikasi" else "Collapse app health"
+                    } else {
+                        if (isId) "Buka kesehatan aplikasi" else "Expand app health"
+                    },
+                    tint = tpColors.blueAccent,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
 
-                    // Live S13 Post-Exit UI Self-Healing & S14 Behavioral Feature Synthesizer Status Strip
-                    val uiHealProfile = TradePulseTheme.uiSelfHeal
-                    val featureBlueprint by com.example.domain.AutonomousFeatureSynthesizerEngine
-                        .blueprintFlow
-                        .collectAsStateWithLifecycle()
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically(tween(200)) + fadeIn(tween(160)),
+                exit = shrinkVertically(tween(160)) + fadeOut(tween(120))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                        .testTag("settings_logs_expanded_panel"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AppleInsetHairlineDivider(startIndent = 0.dp, endIndent = 0.dp)
+
+                    // 1. Plain-language guide & primary actions
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF151D2B))
-                                    else listOf(Color(0xFFFFFFFF), Color(0xFFE9F2FF))
-                                )
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (isDark) Color(0xFF152436) else Color(0xFFFFFFFF))
+                            .border(
+                                width = 0.75.dp,
+                                color = tpColors.blueAccent.copy(alpha = if (isDark) 0.28f else 0.22f),
+                                shape = RoundedCornerShape(18.dp)
                             )
-                            .padding(horizontal = 11.dp, vertical = 8.dp)
-                            .testTag("settings_autonomous_ui_and_feature_strip"),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            text = if (isId) {
-                                "Self-Healing UI Pasca-Keluar (S13) • ${uiHealProfile.totalTelemetryNodesCollected} node • ${uiHealProfile.totalDefectsAutoRepaired} diperbaiki • Rollback ${uiHealProfile.rollbackCount}x"
-                            } else {
-                                "Post-Exit UI Self-Healer (S13) • ${uiHealProfile.totalTelemetryNodesCollected} nodes • ${uiHealProfile.totalDefectsAutoRepaired} repaired • Rollbacks ${uiHealProfile.rollbackCount}x"
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = tpColors.blueAccent
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (isId) {
-                                "Sintesis Fitur Otomatis (S14) • ${featureBlueprint.persona.titleId} (${featureBlueprint.personaConfidencePct}%) • Gen #${featureBlueprint.rebuildGeneration} • ${featureBlueprint.synthesizedFeatures.size} fitur aktif (${featureBlueprint.totalInteractionsCollected} interaksi)"
-                            } else {
-                                "Autonomous Feature Synth (S14) • ${featureBlueprint.persona.titleEn} (${featureBlueprint.personaConfidencePct}%) • Gen #${featureBlueprint.rebuildGeneration} • ${featureBlueprint.synthesizedFeatures.size} active (${featureBlueprint.totalInteractionsCollected} events)"
-                            },
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 9.5.sp,
-                                color = tpColors.textSecondary
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF131D22))
-                                    else listOf(Color(0xFFFFFFFF), Color(0xFFEBF7F0))
-                                )
-                            )
-                            .padding(horizontal = 11.dp, vertical = 8.dp)
-                            .testTag("settings_self_heal_traffic_strip"),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Text(
-                                text = if (isId) {
-                                    val arrTag = if (trafficProfile.isAdaptiveArrActive) " ARR" else ""
-                                    "Perangkat: ${trafficProfile.tier.labelId} • ${trafficProfile.displayRefreshRateHz}Hz$arrTag"
-                                } else {
-                                    val arrTag = if (trafficProfile.isAdaptiveArrActive) " ARR" else ""
-                                    "Device: ${trafficProfile.tier.labelEn} • ${trafficProfile.displayRefreshRateHz}Hz$arrTag"
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.textPrimary
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (isId) {
-                                    "Lalu lintas ${trafficProfile.wsCoalesceWindowMs}ms • ${trafficProfile.maxConcurrentStreamFeeds} feed • Frame ${String.format(Locale.US, "%.1f", trafficProfile.ewmaFrameDurationMs)}/${String.format(Locale.US, "%.1f", trafficProfile.targetFrameBudgetMs)}ms • RAM ${trafficProfile.jvmHeapUsedPct}%"
-                                } else {
-                                    "Traffic ${trafficProfile.wsCoalesceWindowMs}ms • ${trafficProfile.maxConcurrentStreamFeeds} feeds • Frame ${String.format(Locale.US, "%.1f", trafficProfile.ewmaFrameDurationMs)}/${String.format(Locale.US, "%.1f", trafficProfile.targetFrameBudgetMs)}ms • Heap ${trafficProfile.jvmHeapUsedPct}%"
-                                },
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 9.5.sp,
-                                    color = tpColors.textMuted
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (trafficProfile.isLagDetected) {
-                                if (isId) "OPTIMASI" else "TUNING"
-                            } else {
-                                if (isId) "MULUS" else "SMOOTH"
-                            },
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (trafficProfile.isLagDetected) AppleAmber else tpColors.greenAccent
-                            )
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF151C29))
-                                    else listOf(Color(0xFFFFFFFF), Color(0xFFEDF4FF))
-                                )
-                            )
-                            .padding(horizontal = 11.dp, vertical = 8.dp)
-                            .testTag("settings_synthesized_algo_strip"),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                            .padding(horizontal = 13.dp, vertical = 11.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -2628,13 +2342,8 @@ private fun SettingsDiagnosticsHeaderCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isId) {
-                                    "Sintesis Algo: ${synthesizedAlgo.displayNameId} (${synthesizedAlgo.regime.labelId})"
-                                } else {
-                                    "Synthesized Algo: ${synthesizedAlgo.displayNameEn} (${synthesizedAlgo.regime.labelEn})"
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
+                                text = if (isId) "Penjaga Stabilitas Otomatis" else "Automatic Stability Guard",
+                                style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = tpColors.textPrimary
                                 ),
@@ -2642,37 +2351,401 @@ private fun SettingsDiagnosticsHeaderCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "GEN-${synthesizedAlgo.generation}",
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.blueAccent
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(tpColors.greenSoft)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(
+                                    text = if (chartCircuit.state == CircuitBreakerState.CLOSED) {
+                                        if (isId) "AKTIF & AMAN" else "ACTIVE & SAFE"
+                                    } else {
+                                        if (isId) "PEMULIHAN" else "RECOVERING"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (chartCircuit.state == CircuitBreakerState.CLOSED) tpColors.greenText else AppleAmber
+                                    )
                                 )
-                            )
+                            }
                         }
+
                         Text(
-                            text = "${synthesizedAlgo.symbolicFormula} • ${synthesizedAlgo.walkForwardBarsEvaluated} sampel • WinRate ${synthesizedAlgo.walkForwardWinRatePct}% • Brier ${String.format(Locale.US, "%.4f", synthesizedAlgo.walkForwardBrierScore)} (${String.format(Locale.US, "%+.1f%%", synthesizedAlgo.brierSkillImprovementPct)} vs ${if (isId) synthesizedAlgo.baselineDescriptionId else synthesizedAlgo.baselineDescriptionEn})",
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 9.5.sp,
-                                color = tpColors.textMuted
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (isId) synthesizedAlgo.synthesisNarrativeId else synthesizedAlgo.synthesisNarrativeEn,
+                            text = selfHealReport?.let { rep ->
+                                if (isId) rep.summaryId else rep.summaryEn
+                            } ?: if (isId) {
+                                "Memantau kelancaran layar, memperbaiki error data secara otomatis, dan mencegah aplikasi keluar mendadak."
+                            } else {
+                                "Monitors smoothness, repairs data glitches automatically, and prevents unexpected crashes."
+                            },
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
+                                fontSize = 11.5.sp,
                                 color = tpColors.textSecondary,
-                                lineHeight = 13.sp
-                            ),
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
+                                lineHeight = 16.sp
+                            )
                         )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 42.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = if (isDark) listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
+                                            else listOf(Color(0xFF38ACFF), Color(0xFF0A84FF))
+                                        )
+                                    )
+                                    .clickable {
+                                        haptics.tap()
+                                        onRunSelfHealAudit()
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .testTag("settings_run_self_heal_btn"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = if (isId) "Cek Kesehatan" else "Health Check",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 42.dp)
+                                    .clip(CircleShape)
+                                    .background(AppleAmber.copy(alpha = if (isDark) 0.22f else 0.16f))
+                                    .border(0.75.dp, AppleAmber.copy(alpha = 0.45f), CircleShape)
+                                    .clickable {
+                                        haptics.tap()
+                                        onRunSelfHealFaultTest()
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .testTag("settings_run_fault_test_btn"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = if (isId) "Tes Pemulihan" else "Recovery Test",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDark) AppleAmber else Color(0xFFB45309)
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 42.dp)
+                                    .clip(CircleShape)
+                                    .background(tpColors.subtleSurface)
+                                    .clickable {
+                                        haptics.tap()
+                                        onClearLogs()
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .testTag("settings_clear_logs_btn"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = if (isId) "Bersihkan" else "Clear",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = tpColors.textSecondary
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
 
+                    // 2. Compact 2x2 Plain-Language Status Bento Grid
+                    val uiHealProfile = TradePulseTheme.uiSelfHeal
+                    val featureBlueprint by com.example.domain.AutonomousFeatureSynthesizerEngine
+                        .blueprintFlow
+                        .collectAsStateWithLifecycle()
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isDark) Color(0xFF122320) else Color(0xFFEAFBF3))
+                                .border(
+                                    0.75.dp,
+                                    tpColors.greenAccent.copy(alpha = if (isDark) 0.35f else 0.40f),
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 11.dp, vertical = 9.dp)
+                                .testTag("settings_crash_self_heal_strip"),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isId) "Anti-Crash" else "Crash Shield",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.greenText
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = chartCircuit.state.name,
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.greenText
+                                    )
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (isId) "${liveCrashState.totalAutoRecoveries}x pulih otomatis" else "${liveCrashState.totalAutoRecoveries}x auto-healed",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isId) "${liveCrashState.learnedRulesCount} pola pengaman aktif" else "${liveCrashState.learnedRulesCount} safety rules active",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    color = tpColors.textMuted
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isDark) Color(0xFF132236) else Color(0xFFEAF4FF))
+                                .border(
+                                    0.75.dp,
+                                    tpColors.blueAccent.copy(alpha = if (isDark) 0.35f else 0.35f),
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 11.dp, vertical = 9.dp)
+                                .testTag("settings_autonomous_ui_and_feature_strip"),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isId) "Tata Letak" else "Adaptive UI",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.blueOnSoft
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "AUTO",
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.blueOnSoft
+                                    )
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (isId) "${uiHealProfile.totalDefectsAutoRepaired} perbaikan UI" else "${uiHealProfile.totalDefectsAutoRepaired} UI repairs",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isId) "Mode: ${featureBlueprint.persona.titleId}" else "Mode: ${featureBlueprint.persona.titleEn}",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    color = tpColors.textMuted
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isDark) Color(0xFF14212B) else Color(0xFFF3FAFF))
+                                .border(
+                                    0.75.dp,
+                                    (if (trafficProfile.isLagDetected) AppleAmber else tpColors.greenAccent).copy(alpha = 0.35f),
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 11.dp, vertical = 9.dp)
+                                .testTag("settings_self_heal_traffic_strip"),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isId) "Kelancaran Layar" else "Smoothness",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.textPrimary
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = if (trafficProfile.isLagDetected) {
+                                        if (isId) "OPTIMASI" else "TUNING"
+                                    } else {
+                                        if (isId) "MULUS" else "SMOOTH"
+                                    },
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (trafficProfile.isLagDetected) AppleAmber else tpColors.greenText
+                                    )
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "${trafficProfile.displayRefreshRateHz}Hz • ${String.format(Locale.US, "%.1f", trafficProfile.ewmaFrameDurationMs)}ms",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isId) "Memori ${trafficProfile.jvmHeapUsedPct}% • ${trafficProfile.maxConcurrentStreamFeeds} jalur" else "Memory ${trafficProfile.jvmHeapUsedPct}% • ${trafficProfile.maxConcurrentStreamFeeds} streams",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    color = tpColors.textMuted
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isDark) Color(0xFF162135) else Color(0xFFEAF4FF))
+                                .border(
+                                    0.75.dp,
+                                    tpColors.blueAccent.copy(alpha = if (isDark) 0.35f else 0.35f),
+                                    RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 11.dp, vertical = 9.dp)
+                                .testTag("settings_synthesized_algo_strip"),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (isId) "Mesin Sinyal" else "Signal Engine",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.blueOnSoft
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "V${synthesizedAlgo.generation + 1}",
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.blueOnSoft
+                                    )
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = if (isId) synthesizedAlgo.displayNameId else synthesizedAlgo.displayNameEn,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (isId) {
+                                    "Akurasi uji ${synthesizedAlgo.walkForwardWinRatePct}% • ${synthesizedAlgo.regime.labelId}"
+                                } else {
+                                    "Test accuracy ${synthesizedAlgo.walkForwardWinRatePct}% • ${synthesizedAlgo.regime.labelEn}"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    color = tpColors.textMuted
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    // 3. Clickable Fix & Error Counters
                     val checkedModules = (selfHealReport?.checkedModulesCount ?: 6).coerceAtLeast(1)
                     val fixBarProgress = if (fixCount > 0) {
                         (fixCount.toFloat() / maxOf(checkedModules, fixCount).toFloat()).coerceIn(0.18f, 1f)
@@ -2687,19 +2760,19 @@ private fun SettingsDiagnosticsHeaderCard(
                     ) {
                         val isFixSelected = statusFilter == SelfHealStatusFilter.FIX
                         val fixAccent = if (fixCount > 0) tpColors.blueAccent else tpColors.greenAccent
+                        val fixLabelColor = if (fixCount > 0) tpColors.blueOnSoft else tpColors.greenText
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(
-                                    Brush.verticalGradient(
-                                        colors = if (isFixSelected) {
-                                            listOf(fixAccent.copy(alpha = if (isDark) 0.28f else 0.22f), tpColors.cardBg)
-                                        } else {
-                                            if (isDark) listOf(tpColors.cardBg, Color(0xFF141C24))
-                                            else listOf(Color(0xFFFFFFFF), Color(0xFFEBF6FF))
-                                        }
-                                    )
+                                    if (isFixSelected) fixAccent.copy(alpha = if (isDark) 0.25f else 0.16f)
+                                    else tpColors.cardBg
+                                )
+                                .border(
+                                    width = if (isFixSelected) 1.dp else 0.65.dp,
+                                    color = fixAccent.copy(alpha = if (isFixSelected) 0.7f else 0.28f),
+                                    shape = RoundedCornerShape(16.dp)
                                 )
                                 .clickable {
                                     onSelectStatusFilter(if (isFixSelected) SelfHealStatusFilter.ALL else SelfHealStatusFilter.FIX)
@@ -2714,11 +2787,11 @@ private fun SettingsDiagnosticsHeaderCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (isId) "Fix / Diperbaiki" else "Fixed / Healed",
+                                    text = if (isId) "Diperbaiki" else "Auto-Fixed",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isFixSelected) fixAccent else tpColors.textPrimary
+                                        color = if (isFixSelected) fixLabelColor else tpColors.textPrimary
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -2726,9 +2799,9 @@ private fun SettingsDiagnosticsHeaderCard(
                                 Text(
                                     text = "$fixCount",
                                     style = TabularMonoTextStyle.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = fixAccent
+                                        color = fixLabelColor
                                     )
                                 )
                             }
@@ -2739,13 +2812,13 @@ private fun SettingsDiagnosticsHeaderCard(
                                     .height(5.dp)
                                     .clip(CircleShape),
                                 color = fixAccent,
-                                trackColor = fixAccent.copy(alpha = 0.16f)
+                                trackColor = fixAccent.copy(alpha = 0.18f)
                             )
                             Text(
                                 text = if (fixCount > 0) {
                                     if (isId) "$fixCount koreksi otomatis" else "$fixCount auto-repairs"
                                 } else {
-                                    if (isId) "Semua sehat (0 koreksi)" else "All healthy (0 fixes)"
+                                    if (isId) "Semua komponen sehat" else "All components healthy"
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 9.5.sp,
@@ -2757,20 +2830,19 @@ private fun SettingsDiagnosticsHeaderCard(
                         }
 
                         val isErrorSelected = statusFilter == SelfHealStatusFilter.ERROR
-                        val errAccent = if (errorCount > 0) AppleRed else tpColors.textMuted
+                        val errAccent = if (errorCount > 0) AppleRed else tpColors.greenAccent
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .background(
-                                    Brush.verticalGradient(
-                                        colors = if (isErrorSelected) {
-                                            listOf(AppleRed.copy(alpha = if (isDark) 0.28f else 0.20f), tpColors.cardBg)
-                                        } else {
-                                            if (isDark) listOf(tpColors.cardBg, Color(0xFF18161C))
-                                            else listOf(Color(0xFFFFFFFF), Color(0xFFFFF1F1))
-                                        }
-                                    )
+                                    if (isErrorSelected) AppleRed.copy(alpha = if (isDark) 0.25f else 0.14f)
+                                    else tpColors.cardBg
+                                )
+                                .border(
+                                    width = if (isErrorSelected) 1.dp else 0.65.dp,
+                                    color = errAccent.copy(alpha = if (isErrorSelected) 0.7f else 0.28f),
+                                    shape = RoundedCornerShape(16.dp)
                                 )
                                 .clickable {
                                     onSelectStatusFilter(if (isErrorSelected) SelfHealStatusFilter.ALL else SelfHealStatusFilter.ERROR)
@@ -2785,11 +2857,11 @@ private fun SettingsDiagnosticsHeaderCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (isId) "Error / Masalah" else "Errors / Issues",
+                                    text = if (isId) "Gangguan" else "Issues",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isErrorSelected) AppleRed else tpColors.textPrimary
+                                        color = if (isErrorSelected) tpColors.redText else tpColors.textPrimary
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -2797,9 +2869,9 @@ private fun SettingsDiagnosticsHeaderCard(
                                 Text(
                                     text = "$errorCount",
                                     style = TabularMonoTextStyle.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = if (errorCount > 0) AppleRed else tpColors.greenAccent
+                                        color = if (errorCount > 0) tpColors.redText else tpColors.greenText
                                     )
                                 )
                             }
@@ -2809,14 +2881,14 @@ private fun SettingsDiagnosticsHeaderCard(
                                     .fillMaxWidth()
                                     .height(5.dp)
                                     .clip(CircleShape),
-                                color = if (errorCount > 0) AppleRed else tpColors.greenAccent,
-                                trackColor = errAccent.copy(alpha = 0.16f)
+                                color = errAccent,
+                                trackColor = errAccent.copy(alpha = 0.18f)
                             )
                             Text(
                                 text = if (errorCount > 0) {
-                                    if (isId) "$errorCount anomali tercatat" else "$errorCount anomalies logged"
+                                    if (isId) "$errorCount gangguan tercatat" else "$errorCount issues logged"
                                 } else {
-                                    if (isId) "0 error terdeteksi" else "0 errors detected"
+                                    if (isId) "0 gangguan terdeteksi" else "0 issues detected"
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 9.5.sp,
@@ -2828,116 +2900,169 @@ private fun SettingsDiagnosticsHeaderCard(
                         }
                     }
 
-                    selfHealReport?.flowchartTrace?.takeIf { it.isNotBlank() }?.let { trace ->
-                        Text(
-                            text = trace,
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 10.sp,
-                                color = tpColors.textMuted
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Horizontal filter chips with systemGestureExclusion so edge swipes never trigger Back navigation
-                val categories = remember {
-                    listOf<ProcessLogCategory?>(
-                        null,
-                        ProcessLogCategory.SELF_HEAL,
-                        ProcessLogCategory.ML_LEARNING,
-                        ProcessLogCategory.PIPELINE,
-                        ProcessLogCategory.MARKET_DATA,
-                        ProcessLogCategory.TECHNICAL,
-                        ProcessLogCategory.CLOUD_CACHE
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .systemGestureExclusion()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val isFixChip = statusFilter == SelfHealStatusFilter.FIX
-                    Box(
+                    // Optional tucked-away Technical Details (clean by default)
+                    Row(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (isFixChip) tpColors.blueAccent else tpColors.subtleSurface)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
-                                onSelectStatusFilter(if (isFixChip) SelfHealStatusFilter.ALL else SelfHealStatusFilter.FIX)
+                                haptics.tap()
+                                showTechnicalDetails = !showTechnicalDetails
                             }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                            .testTag("settings_filter_fix_chip")
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Fix ($fixCount)",
+                            text = if (isId) "Detail Teknis & Parameter Algoritma" else "Technical Details & Algorithm Params",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.5.sp,
-                                fontWeight = if (isFixChip) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isFixChip) Color.White else tpColors.blueAccent
-                            ),
-                            maxLines = 1
+                                fontWeight = FontWeight.SemiBold,
+                                color = tpColors.blueOnSoft
+                            )
+                        )
+                        Icon(
+                            imageVector = if (showTechnicalDetails) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = tpColors.blueOnSoft,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
 
-                    val isErrChip = statusFilter == SelfHealStatusFilter.ERROR
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (isErrChip) AppleRed else tpColors.subtleSurface)
-                            .clickable {
-                                onSelectStatusFilter(if (isErrChip) SelfHealStatusFilter.ALL else SelfHealStatusFilter.ERROR)
+                    AnimatedVisibility(visible = showTechnicalDetails) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(tpColors.subtleSurface)
+                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "CUSUM ${String.format(Locale.US, "%.2f", chartCircuit.cusumStatistic)} • S13 ${uiHealProfile.totalTelemetryNodesCollected} nodes • S14 Gen #${featureBlueprint.rebuildGeneration} • Traffic ${trafficProfile.wsCoalesceWindowMs}ms",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 9.5.sp,
+                                    color = tpColors.textSecondary
+                                )
+                            )
+                            Text(
+                                text = "${synthesizedAlgo.symbolicFormula} • Brier ${String.format(Locale.US, "%.4f", synthesizedAlgo.walkForwardBrierScore)} (${String.format(Locale.US, "%+.1f%%", synthesizedAlgo.brierSkillImprovementPct)})",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 9.5.sp,
+                                    color = tpColors.textMuted
+                                )
+                            )
+                            selfHealReport?.flowchartTrace?.takeIf { it.isNotBlank() }?.let { trace ->
+                                Text(
+                                    text = trace,
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 9.5.sp,
+                                        color = tpColors.textMuted
+                                    ),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                            .testTag("settings_filter_error_chip")
-                    ) {
-                        Text(
-                            text = "Error ($errorCount)",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.5.sp,
-                                fontWeight = if (isErrChip) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isErrChip) Color.White else if (errorCount > 0) AppleRed else tpColors.textSecondary
-                            ),
-                            maxLines = 1
-                        )
-                    }
-
-                    categories.forEach { cat ->
-                        val active = selectedCategory == cat && (cat != null || statusFilter == SelfHealStatusFilter.ALL)
-                        val label = when {
-                            cat == null && isId -> "Semua"
-                            cat == null -> "All"
-                            isId -> cat.labelId
-                            else -> cat.labelEn
                         }
+                    }
+
+                    // 4. Category filter chips
+                    val categories = remember {
+                        listOf<ProcessLogCategory?>(
+                            null,
+                            ProcessLogCategory.SELF_HEAL,
+                            ProcessLogCategory.ML_LEARNING,
+                            ProcessLogCategory.PIPELINE,
+                            ProcessLogCategory.MARKET_DATA,
+                            ProcessLogCategory.TECHNICAL,
+                            ProcessLogCategory.CLOUD_CACHE
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .systemGestureExclusion()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val isFixChip = statusFilter == SelfHealStatusFilter.FIX
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (active) tpColors.blueAccent else tpColors.subtleSurface)
+                                .background(if (isFixChip) tpColors.blueAccent else tpColors.blueSoft)
                                 .clickable {
-                                    onSelectCategory(cat)
-                                    if (cat == null) {
-                                        onSelectStatusFilter(SelfHealStatusFilter.ALL)
-                                    }
+                                    onSelectStatusFilter(if (isFixChip) SelfHealStatusFilter.ALL else SelfHealStatusFilter.FIX)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("settings_filter_fix_chip")
                         ) {
                             Text(
-                                text = label,
+                                text = "Fix ($fixCount)",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.5.sp,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (active) Color.White else tpColors.textSecondary
+                                    fontWeight = if (isFixChip) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (isFixChip) Color.White else tpColors.blueOnSoft
                                 ),
                                 maxLines = 1
                             )
                         }
+
+                        val isErrChip = statusFilter == SelfHealStatusFilter.ERROR
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (isErrChip) AppleRed else tpColors.subtleSurface)
+                                .clickable {
+                                    onSelectStatusFilter(if (isErrChip) SelfHealStatusFilter.ALL else SelfHealStatusFilter.ERROR)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .testTag("settings_filter_error_chip")
+                        ) {
+                            Text(
+                                text = "Error ($errorCount)",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (isErrChip) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (isErrChip) Color.White else if (errorCount > 0) tpColors.redText else tpColors.textSecondary
+                                ),
+                                maxLines = 1
+                            )
+                        }
+
+                        categories.forEach { cat ->
+                            val active = selectedCategory == cat && (cat != null || statusFilter == SelfHealStatusFilter.ALL)
+                            val label = when {
+                                cat == null && isId -> "Semua"
+                                cat == null -> "All"
+                                isId -> cat.labelId
+                                else -> cat.labelEn
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (active) tpColors.blueAccent else tpColors.subtleSurface)
+                                    .clickable {
+                                        onSelectCategory(cat)
+                                        if (cat == null) {
+                                            onSelectStatusFilter(SelfHealStatusFilter.ALL)
+                                        }
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.5.sp,
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (active) Color.White else tpColors.textSecondary
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
         }
     }
 }

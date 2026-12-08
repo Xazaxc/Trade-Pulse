@@ -713,9 +713,9 @@ fun PortfolioScreen(
                         .background(
                             Brush.linearGradient(
                                 colors = if (tpColors.isDark) {
-                                    listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
+                                    listOf(Color(0xFF29A3FF), Color(0xFF0A84FF), Color(0xFF006EE6))
                                 } else {
-                                    listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
+                                    listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
                                 }
                             )
                         )
@@ -1120,14 +1120,14 @@ fun PortfolioScreen(
                     LiquidGlassChromeSurface(
                         shape = CircleShape,
                         cornerRadius = 50.dp,
-                        elevation = 6.dp,
+                        elevation = 7.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             tabSpecs.forEachIndexed { index, (title, icon) ->
                                 val isSelected = selectedPortfolioTab == index
@@ -1136,7 +1136,18 @@ fun PortfolioScreen(
                                         .weight(1f)
                                         .height(42.dp)
                                         .clip(CircleShape)
-                                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
+                                        .background(
+                                            if (isSelected) {
+                                                Brush.horizontalGradient(listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF)))
+                                            } else {
+                                                Brush.horizontalGradient(
+                                                    listOf(
+                                                        if (tpColors.isDark) Color(0xFF212B3B) else Color(0xFFEAF2FD),
+                                                        if (tpColors.isDark) Color(0xFF1B2331) else Color(0xFFF3F8FF)
+                                                    )
+                                                )
+                                            }
+                                        )
                                         .clickable {
                                             if (!isSelected) {
                                                 haptics.selectionTick()
@@ -1154,7 +1165,7 @@ fun PortfolioScreen(
                                         Icon(
                                             imageVector = icon,
                                             contentDescription = null,
-                                            tint = if (isSelected) Color.White else tpColors.textMuted,
+                                            tint = if (isSelected) Color.White else tpColors.blueAccent,
                                             modifier = Modifier.size(15.dp)
                                         )
                                         Text(
@@ -1162,7 +1173,7 @@ fun PortfolioScreen(
                                             style = MaterialTheme.typography.labelLarge.copy(
                                                 fontSize = adaptive.constrainedBadgeSp(12f).sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) Color.White else tpColors.textMuted
+                                                color = if (isSelected) Color.White else tpColors.textPrimary
                                             ),
                                             maxLines = 1,
                                             softWrap = false,
@@ -1177,19 +1188,19 @@ fun PortfolioScreen(
                     LiquidGlassChromeSurface(
                         shape = RoundedCornerShape(24.dp),
                         cornerRadius = 24.dp,
-                        elevation = 6.dp,
+                        elevation = 7.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(5.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                .padding(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             listOf(0..2, 3..5).forEach { range ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     range.forEach { index ->
                                         val (title, icon) = tabSpecs[index]
@@ -1199,7 +1210,18 @@ fun PortfolioScreen(
                                                 .weight(1f)
                                                 .height(42.dp)
                                                 .clip(CircleShape)
-                                                .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
+                                                .background(
+                                                    if (isSelected) {
+                                                        Brush.horizontalGradient(listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF)))
+                                                    } else {
+                                                        Brush.horizontalGradient(
+                                                            listOf(
+                                                                if (tpColors.isDark) Color(0xFF212B3B) else Color(0xFFEAF2FD),
+                                                                if (tpColors.isDark) Color(0xFF1B2331) else Color(0xFFF3F8FF)
+                                                            )
+                                                        )
+                                                    }
+                                                )
                                                 .clickable {
                                                     if (!isSelected) {
                                                         haptics.selectionTick()
@@ -1217,7 +1239,7 @@ fun PortfolioScreen(
                                                 Icon(
                                                     imageVector = icon,
                                                     contentDescription = null,
-                                                    tint = if (isSelected) Color.White else tpColors.textMuted,
+                                                    tint = if (isSelected) Color.White else tpColors.blueAccent,
                                                     modifier = Modifier.size(15.dp)
                                                 )
                                                 Text(
@@ -1225,7 +1247,7 @@ fun PortfolioScreen(
                                                     style = MaterialTheme.typography.labelLarge.copy(
                                                         fontSize = adaptive.constrainedBadgeSp(12f).sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = if (isSelected) Color.White else tpColors.textMuted
+                                                        color = if (isSelected) Color.White else tpColors.textPrimary
                                                     ),
                                                     maxLines = 1,
                                                     softWrap = false,

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -136,9 +137,9 @@ fun PersistentHoldingsSummaryWidget(
                 cornerRadius = heroRadius,
                 elevation = 13.dp,
                 spotColor = if (pnlPositive && combinedPositionsCount > 0) {
-                    AppleGreen.copy(alpha = 0.28f)
+                    AppleGreen.copy(alpha = 0.30f)
                 } else {
-                    AppleSystemBlue.copy(alpha = 0.28f)
+                    Color(0xFF2DA1FF).copy(alpha = 0.32f)
                 },
                 isDark = tpColors.isDark
             )
@@ -146,9 +147,9 @@ fun PersistentHoldingsSummaryWidget(
             .background(
                 Brush.linearGradient(
                     colors = if (tpColors.isDark) {
-                        listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
+                        listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF), Color(0xFF006EE6))
                     } else {
-                        listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
+                        listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
                     }
                 )
             )
@@ -161,7 +162,7 @@ fun PersistentHoldingsSummaryWidget(
                 .background(
                     Brush.radialGradient(
                         colorStops = arrayOf(
-                            0.0f to Color.White.copy(alpha = if (tpColors.isDark) 0.14f else 0.18f),
+                            0.0f to Color.White.copy(alpha = if (tpColors.isDark) 0.16f else 0.20f),
                             0.58f to Color.White.copy(alpha = 0.04f),
                             1.0f to Color.Transparent
                         )
@@ -171,9 +172,9 @@ fun PersistentHoldingsSummaryWidget(
 
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(15.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxSize()
+                .padding(13.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top Header Row
             Row(
@@ -282,17 +283,23 @@ fun PersistentHoldingsSummaryWidget(
                 }
             }
 
+            Spacer(Modifier.height(8.dp))
+
             if (combinedPositionsCount == 0) {
-                // Compact Frosted Glass Empty CTA Bento Box
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(innerWellShape)
-                        .background(Color.White.copy(alpha = 0.16f))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                // Compact Info-Dense Quick-Start + Metric Bento inside Hero when no holdings yet
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(innerWellShape)
+                            .background(Color.White.copy(alpha = 0.18f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -338,6 +345,65 @@ fun PersistentHoldingsSummaryWidget(
                             )
                         )
                     }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(subTileShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = if (isId) "Total Modal Pokok" else "Cost Basis",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                color = Color.White.copy(alpha = 0.84f)
+                            ),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = formatUnifiedCurrency(0.0, false),
+                            style = TabularMonoTextStyle.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            ),
+                            maxLines = 1
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(subTileShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            text = if (isId) "Kalkulasi & Kurs" else "FX Sync Rate",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                color = Color.White.copy(alpha = 0.84f)
+                            ),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "1 USD ≈ Rp ${String.format(Locale.US, "%,.0f", effectiveRate)}",
+                            style = TabularMonoTextStyle.copy(
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFFDE68A)
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 }
             } else {
                 // Hero Total Asset Value + Historical Sparkline in Translucent Glass Well

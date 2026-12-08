@@ -31,7 +31,9 @@ data class AppUpdateReleaseInfo(
     val changelog: String,
     val apkDownloadUrl: String,
     val releasePageUrl: String,
-    val publishedAt: String? = null
+    val publishedAt: String? = null,
+    val apkSha256: String? = null,
+    val buildType: String? = null
 )
 
 data class AppUpdateState(
@@ -266,6 +268,9 @@ object AppUpdateCheckerEngine {
             val releaseUrl = obj.optString("releaseUrl").trim()
                 .takeIf { it.startsWith("https://") } ?: DEFAULT_RELEASE_PAGE_URL
             val publishedAt = obj.optString("publishedAt").trim().takeIf { it.isNotBlank() }
+            val apkSha256 = obj.optString("apkSha256").trim()
+                .takeIf { it.matches(Regex("^[a-fA-F0-9]{64}$")) }
+            val buildType = obj.optString("buildType").trim().takeIf { it.isNotBlank() }
 
             AppUpdateReleaseInfo(
                 versionCode = versionCode,
@@ -274,7 +279,9 @@ object AppUpdateCheckerEngine {
                 changelog = changelog,
                 apkDownloadUrl = apkUrl,
                 releasePageUrl = releaseUrl,
-                publishedAt = publishedAt
+                publishedAt = publishedAt,
+                apkSha256 = apkSha256,
+                buildType = buildType
             )
         } catch (_: Exception) {
             null

@@ -83,6 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -126,6 +127,7 @@ import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.AppleAmber
 import com.example.ui.theme.AppleGreen
 import com.example.ui.theme.AppleRed
+import com.example.ui.theme.AppleSystemBlue
 import com.example.ui.theme.ConcentricTokens
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
@@ -705,11 +707,20 @@ private fun LazyListScope.virtualizedLogStreamItems(
                     "No log entries in this category yet. Tap Audit to run a system check now."
                 }
             }
+            val isDark = tpColors.isDark
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tpColors.cardBg)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = if (isDark) {
+                                listOf(tpColors.cardBg, Color(0xFF141B27))
+                            } else {
+                                listOf(Color(0xFFDDEAFF), Color(0xFFF3F8FF))
+                            }
+                        )
+                    )
                     .padding(14.dp)
             ) {
                 Text(
@@ -1019,18 +1030,30 @@ private fun SettingsCloudBackupCard(
     onSignOutClick: () -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
     val account = status.account
 
     AppleInsetGroupedCard(
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 4.dp,
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 5.dp,
+        ambientTint = if (account != null) tpColors.greenAccent else tpColors.blueAccent,
         modifier = Modifier.testTag("settings_cloud_backup_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .background(
+                    Brush.linearGradient(
+                        colors = if (isDark) {
+                            listOf(Color(0xFF131D2D), Color(0xFF10151F))
+                        } else {
+                            if (account != null) listOf(Color(0xFFD9F5E6), Color(0xFFF3FBF7), Color(0xFFFFFFFF))
+                            else listOf(Color(0xFFDCEBFF), Color(0xFFF3F8FF), Color(0xFFFFFFFF))
+                        }
+                    )
+                )
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1039,19 +1062,19 @@ private fun SettingsCloudBackupCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(if (account != null) tpColors.greenSoft else tpColors.subtleSurface),
+                        .background(if (account != null) tpColors.greenSoft else tpColors.blueSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (account != null) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
                         contentDescription = null,
-                        tint = if (account != null) tpColors.greenAccent else tpColors.textMuted,
-                        modifier = Modifier.size(18.dp)
+                        tint = if (account != null) tpColors.greenAccent else tpColors.blueAccent,
+                        modifier = Modifier.size(19.dp)
                     )
                 }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = if (account != null) {
                             account.displayName
@@ -1084,11 +1107,16 @@ private fun SettingsCloudBackupCard(
                 if (account == null) {
                     Box(
                         modifier = Modifier
-                            .heightIn(min = 40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(tpColors.blueAccent)
+                            .heightIn(min = 42.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
+                                    else listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF004FC4))
+                                )
+                            )
                             .clickable(enabled = !status.isSyncing, onClick = onSignInClick)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(horizontal = 14.dp, vertical = 9.dp)
                             .testTag("settings_google_signin_btn"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1108,9 +1136,14 @@ private fun SettingsCloudBackupCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(tpColors.subtleSurface)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isDark) listOf(Color(0xFF172738), Color(0xFF121A24))
+                                else listOf(Color(0xFFE0F4EA), Color(0xFFF3FBF7))
+                            )
+                        )
+                        .padding(horizontal = 13.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     val lastText = if (status.lastBackupEpochMs > 0L) {
@@ -1148,11 +1181,16 @@ private fun SettingsCloudBackupCard(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(tpColors.blueAccent)
+                            .heightIn(min = 44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
+                                    else listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF004FC4))
+                                )
+                            )
                             .clickable(enabled = !status.isSyncing, onClick = onBackupClick)
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                             .testTag("settings_cloud_backup_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -1185,11 +1223,11 @@ private fun SettingsCloudBackupCard(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 42.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .heightIn(min = 44.dp)
+                            .clip(CircleShape)
                             .background(tpColors.blueSoft)
                             .clickable(enabled = !status.isSyncing, onClick = onRestoreClick)
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                             .testTag("settings_cloud_restore_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -1213,11 +1251,11 @@ private fun SettingsCloudBackupCard(
 
                     Row(
                         modifier = Modifier
-                            .heightIn(min = 42.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .heightIn(min = 44.dp)
+                            .clip(CircleShape)
                             .background(tpColors.subtleSurface)
                             .clickable(enabled = !status.isSyncing, onClick = onSignOutClick)
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                             .testTag("settings_cloud_signout_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1271,12 +1309,14 @@ private fun SettingsSystemTelemetryCard(
     onSynthesizeAlgo: () -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
     val haptics = rememberTactileHaptics()
     val synthesizedAlgo by AutonomousAlgorithmSynthesizerEngine.activeAlgorithmFlow.collectAsStateWithLifecycle()
 
     AppleInsetGroupedCard(
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 4.dp,
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 5.dp,
+        ambientTint = Color(0xFFAF52DE),
         modifier = Modifier.testTag("settings_telemetry_card")
     ) {
         val lastExStr = remember(telemetry.lastExchangeEpochMs, isId) {
@@ -1287,19 +1327,45 @@ private fun SettingsSystemTelemetryCard(
             }
         }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        colors = if (isDark) {
+                            listOf(Color(0xFF171326), Color(0xFF111622), Color(0xFF10131A))
+                        } else {
+                            listOf(Color(0xFFE9DEFF), Color(0xFFF3F7FF), Color(0xFFFFFFFF))
+                        }
+                    )
+                )
+        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 9.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tpColors.subtleSurface)
-                    .padding(9.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = if (isDark) {
+                                listOf(Color(0xFF182942), Color(0xFF121824))
+                            } else {
+                                listOf(Color(0xFFD5E7FF), Color(0xFFF1F7FF))
+                            }
+                        )
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFBBD6F7),
+                        shape = RoundedCornerShape(24.dp)
+                    )
+                    .padding(11.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1313,8 +1379,8 @@ private fun SettingsSystemTelemetryCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(7.dp))
+                                .size(26.dp)
+                                .clip(CircleShape)
                                 .background(tpColors.blueSoft),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1340,7 +1406,7 @@ private fun SettingsSystemTelemetryCard(
                             .clip(CircleShape)
                             .background(tpColors.cardBg)
                             .clickable(onClick = onClearCache)
-                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                             .testTag("settings_clear_cache_btn"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1369,7 +1435,7 @@ private fun SettingsSystemTelemetryCard(
                 Text(
                     text = formatByteSize(telemetry.totalCacheBytes),
                     style = TabularMonoTextStyle.copy(
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = tpColors.textPrimary
                     )
@@ -1405,10 +1471,23 @@ private fun SettingsSystemTelemetryCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tpColors.subtleSurface)
-                    .padding(9.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = if (isDark) {
+                                listOf(Color(0xFF142E25), Color(0xFF121821))
+                            } else {
+                                listOf(Color(0xFFD2F4E3), Color(0xFFF1FBF6))
+                            }
+                        )
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFAADEC2),
+                        shape = RoundedCornerShape(24.dp)
+                    )
+                    .padding(11.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1416,8 +1495,8 @@ private fun SettingsSystemTelemetryCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
-                            .clip(RoundedCornerShape(7.dp))
+                            .size(26.dp)
+                            .clip(CircleShape)
                             .background(tpColors.greenSoft),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1441,7 +1520,7 @@ private fun SettingsSystemTelemetryCard(
                 Text(
                     text = "${telemetry.totalDataExchanges}x • ${formatByteSize(telemetry.totalTransferredBytes)}",
                     style = TabularMonoTextStyle.copy(
-                        fontSize = 13.sp,
+                        fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = tpColors.textPrimary
                     ),
@@ -1596,11 +1675,26 @@ private fun SettingsSystemTelemetryCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (liveLearning.isTraining) purpleBg else tpColors.subtleSurface)
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = if (liveLearning.isTraining) {
+                                        if (isDark) listOf(Color(0xFF2D1942), Color(0xFF1D132B))
+                                        else listOf(Color(0xFFE7D3FB), Color(0xFFF6EEFE))
+                                    } else {
+                                        if (isDark) listOf(Color(0xFF201830), Color(0xFF141824))
+                                        else listOf(Color(0xFFEDE0FC), Color(0xFFF7F2FE))
+                                    }
+                                )
+                            )
+                            .border(
+                                width = 0.75.dp,
+                                color = if (isDark) purpleAccent.copy(alpha = 0.30f) else purpleAccent.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(22.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                             .testTag("settings_live_learning_progress"),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1717,9 +1811,14 @@ private fun SettingsSystemTelemetryCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF151923))
+                                    else listOf(Color(0xFFE7EFFC), Color(0xFFF3F6FC))
+                                )
+                            )
+                            .padding(horizontal = 11.dp, vertical = 5.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1761,9 +1860,14 @@ private fun SettingsSystemTelemetryCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF151C24))
+                                    else listOf(Color(0xFFDDF3E8), Color(0xFFEBF4FF))
+                                )
+                            )
+                            .padding(horizontal = 11.dp, vertical = 5.dp)
                             .testTag("settings_ml_comprehension_strip"),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -1799,10 +1903,23 @@ private fun SettingsSystemTelemetryCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = if (isDark) {
+                                        listOf(Color(0xFF16253E), Color(0xFF131A26))
+                                    } else {
+                                        listOf(Color(0xFFD5E6FF), Color(0xFFEFF5FF))
+                                    }
+                                )
+                            )
+                            .border(
+                                width = 0.75.dp,
+                                color = if (isDark) tpColors.blueAccent.copy(alpha = 0.25f) else Color(0xFFB3CEF8),
+                                shape = RoundedCornerShape(24.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1816,9 +1933,9 @@ private fun SettingsSystemTelemetryCard(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(5.dp))
+                                        .clip(CircleShape)
                                         .background(tpColors.blueSoft)
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = "GEN-${synthesizedAlgo.generation}",
@@ -1831,12 +1948,12 @@ private fun SettingsSystemTelemetryCard(
                                 }
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(5.dp))
+                                        .clip(CircleShape)
                                         .background(
                                             if (synthesizedAlgo.isOosVerified) tpColors.greenSoft
-                                            else AppleAmber.copy(alpha = if (tpColors.isDark) 0.20f else 0.14f)
+                                            else AppleAmber.copy(alpha = if (tpColors.isDark) 0.20f else 0.18f)
                                         )
-                                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = "${synthesizedAlgo.verifiedChecksPassed}/${synthesizedAlgo.verifiedChecksTotal} Verif",
@@ -1862,12 +1979,17 @@ private fun SettingsSystemTelemetryCard(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(tpColors.blueSoft)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = if (isDark) listOf(tpColors.blueSoft, Color(0xFF1A3458))
+                                            else listOf(Color(0xFFC0DCFF), tpColors.blueSoft)
+                                        )
+                                    )
                                     .clickable {
                                         haptics.tap()
                                         onSynthesizeAlgo()
                                     }
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
                                     .testTag("settings_evolve_synth_algo_btn")
                             ) {
                                 Text(
@@ -1875,7 +1997,7 @@ private fun SettingsSystemTelemetryCard(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 9.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = tpColors.blueAccent
+                                        color = tpColors.blueOnSoft
                                     )
                                 )
                             }
@@ -1940,9 +2062,19 @@ private fun SettingsSystemTelemetryCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(Color(0xFF152420), Color(0xFF131A24))
+                                    else listOf(Color(0xFFD8F4E6), Color(0xFFEAF4FF))
+                                )
+                            )
+                            .border(
+                                width = 0.75.dp,
+                                color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFB3DFCA),
+                                shape = RoundedCornerShape(22.dp)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1995,7 +2127,7 @@ private fun SettingsSystemTelemetryCard(
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .background(if (isUnrestricted) tpColors.greenSoft else tpColors.blueSoft)
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -2017,6 +2149,7 @@ private fun SettingsSystemTelemetryCard(
                 }
             }
         )
+        }
     }
 }
 
@@ -2038,6 +2171,7 @@ private fun SettingsDiagnosticsHeaderCard(
     onClearLogs: () -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
     val haptics = rememberTactileHaptics()
     val trafficProfile by AppWideTrafficAndLagSelfHealer.profileFlow.collectAsStateWithLifecycle()
     val synthesizedAlgo by AutonomousAlgorithmSynthesizerEngine.activeAlgorithmFlow.collectAsStateWithLifecycle()
@@ -2052,15 +2186,29 @@ private fun SettingsDiagnosticsHeaderCard(
         healthPct >= 60 -> AppleAmber
         else -> AppleRed
     }
-    val healthBg = healthTint.copy(alpha = if (tpColors.isDark) 0.22f else 0.12f)
+    val healthBg = healthTint.copy(alpha = if (isDark) 0.22f else 0.16f)
 
     AppleInsetGroupedCard(
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 4.dp,
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 5.dp,
+        ambientTint = healthTint,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("settings_hidden_logs_card")
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        colors = if (isDark) {
+                            listOf(Color(0xFF141E28), Color(0xFF101319))
+                        } else {
+                            listOf(Color(0xFFDDF4E7), Color(0xFFF3F8FF), Color(0xFFFFFFFF))
+                        }
+                    )
+                )
+        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2069,16 +2217,21 @@ private fun SettingsDiagnosticsHeaderCard(
                     haptics.tap()
                     onToggleExpand()
                 }
-                .padding(horizontal = 16.dp, vertical = 10.dp)
+                .padding(horizontal = 16.dp, vertical = 11.dp)
                 .testTag("settings_logs_disclosure_row"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tpColors.subtleSurface),
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF171E28))
+                            else listOf(Color(0xFFD8E7FB), tpColors.subtleSurface)
+                        )
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -2120,7 +2273,7 @@ private fun SettingsDiagnosticsHeaderCard(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(healthBg)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 9.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = "$healthPct%",
@@ -2152,7 +2305,7 @@ private fun SettingsDiagnosticsHeaderCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
                     .testTag("settings_logs_expanded_panel"),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -2161,9 +2314,19 @@ private fun SettingsDiagnosticsHeaderCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(tpColors.subtleSurface)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isDark) listOf(Color(0xFF172230), Color(0xFF12161E))
+                                else listOf(Color(0xFFDBE9FC), Color(0xFFF3F8FF))
+                            )
+                        )
+                        .border(
+                            width = 0.75.dp,
+                            color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFBBD4F6),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .padding(horizontal = 13.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -2213,7 +2376,7 @@ private fun SettingsDiagnosticsHeaderCard(
                                     ),
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(AppleAmber.copy(alpha = if (tpColors.isDark) 0.22f else 0.14f))
+                                        .background(AppleAmber.copy(alpha = if (tpColors.isDark) 0.22f else 0.16f))
                                         .padding(horizontal = 9.dp, vertical = 5.dp)
                                 )
                             }
@@ -2283,9 +2446,14 @@ private fun SettingsDiagnosticsHeaderCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tpColors.cardBg)
-                            .padding(horizontal = 9.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF141C24))
+                                    else listOf(Color(0xFFFFFFFF), Color(0xFFEDF6F1))
+                                )
+                            )
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
                             .testTag("settings_crash_self_heal_strip"),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -2336,9 +2504,14 @@ private fun SettingsDiagnosticsHeaderCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tpColors.cardBg)
-                            .padding(horizontal = 9.dp, vertical = 7.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF151D2B))
+                                    else listOf(Color(0xFFFFFFFF), Color(0xFFE9F2FF))
+                                )
+                            )
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
                             .testTag("settings_autonomous_ui_and_feature_strip"),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -2374,9 +2547,14 @@ private fun SettingsDiagnosticsHeaderCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tpColors.cardBg)
-                            .padding(horizontal = 9.dp, vertical = 6.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF131D22))
+                                    else listOf(Color(0xFFFFFFFF), Color(0xFFEBF7F0))
+                                )
+                            )
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
                             .testTag("settings_self_heal_traffic_strip"),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -2433,9 +2611,14 @@ private fun SettingsDiagnosticsHeaderCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(tpColors.cardBg)
-                            .padding(horizontal = 9.dp, vertical = 7.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = if (isDark) listOf(tpColors.cardBg, Color(0xFF151C29))
+                                    else listOf(Color(0xFFFFFFFF), Color(0xFFEDF4FF))
+                                )
+                            )
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
                             .testTag("settings_synthesized_algo_strip"),
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
@@ -2507,15 +2690,21 @@ private fun SettingsDiagnosticsHeaderCard(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(22.dp))
                                 .background(
-                                    if (isFixSelected) fixAccent.copy(alpha = if (tpColors.isDark) 0.22f else 0.14f)
-                                    else tpColors.cardBg
+                                    Brush.verticalGradient(
+                                        colors = if (isFixSelected) {
+                                            listOf(fixAccent.copy(alpha = if (isDark) 0.28f else 0.22f), tpColors.cardBg)
+                                        } else {
+                                            if (isDark) listOf(tpColors.cardBg, Color(0xFF141C24))
+                                            else listOf(Color(0xFFFFFFFF), Color(0xFFEBF6FF))
+                                        }
+                                    )
                                 )
                                 .clickable {
                                     onSelectStatusFilter(if (isFixSelected) SelfHealStatusFilter.ALL else SelfHealStatusFilter.FIX)
                                 }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .padding(horizontal = 12.dp, vertical = 9.dp)
                                 .testTag("settings_self_heal_fix_bar"),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -2572,15 +2761,21 @@ private fun SettingsDiagnosticsHeaderCard(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(22.dp))
                                 .background(
-                                    if (isErrorSelected) AppleRed.copy(alpha = if (tpColors.isDark) 0.22f else 0.14f)
-                                    else tpColors.cardBg
+                                    Brush.verticalGradient(
+                                        colors = if (isErrorSelected) {
+                                            listOf(AppleRed.copy(alpha = if (isDark) 0.28f else 0.20f), tpColors.cardBg)
+                                        } else {
+                                            if (isDark) listOf(tpColors.cardBg, Color(0xFF18161C))
+                                            else listOf(Color(0xFFFFFFFF), Color(0xFFFFF1F1))
+                                        }
+                                    )
                                 )
                                 .clickable {
                                     onSelectStatusFilter(if (isErrorSelected) SelfHealStatusFilter.ALL else SelfHealStatusFilter.ERROR)
                                 }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .padding(horizontal = 12.dp, vertical = 9.dp)
                                 .testTag("settings_self_heal_error_bar"),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
@@ -2743,6 +2938,7 @@ private fun SettingsDiagnosticsHeaderCard(
                 }
             }
         }
+        }
     }
 }
 
@@ -2752,13 +2948,24 @@ private fun SelfHealOutcomeRow(
     isErrorMode: Boolean
 ) {
     val tpColors = TradePulseTheme.colors
-    val bgColor = if (isErrorMode) AppleRed.copy(alpha = 0.12f) else tpColors.blueSoft.copy(alpha = 0.55f)
+    val isDark = tpColors.isDark
+    val bgBrush = if (isErrorMode) {
+        Brush.horizontalGradient(
+            colors = if (isDark) listOf(AppleRed.copy(alpha = 0.20f), Color(0xFF1A1215))
+            else listOf(Color(0xFFFFDCDC), Color(0xFFFFF3F3))
+        )
+    } else {
+        Brush.horizontalGradient(
+            colors = if (isDark) listOf(tpColors.blueSoft.copy(alpha = 0.65f), Color(0xFF131B26))
+            else listOf(Color(0xFFD5E7FF), Color(0xFFF0F6FF))
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(bgColor)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .clip(RoundedCornerShape(22.dp))
+            .background(bgBrush)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
@@ -2813,6 +3020,7 @@ private fun VirtualizedLogEntryCard(
     showDividerBelow: Boolean
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
     val clockStr = remember(entry.id, entry.timestampMillis) {
         formatLogClock(entry.timestampMillis)
     }
@@ -2826,9 +3034,17 @@ private fun VirtualizedLogEntryCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(tpColors.cardBg)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = if (isDark) {
+                        listOf(sevColor.copy(alpha = 0.08f), tpColors.cardBg)
+                    } else {
+                        listOf(sevColor.copy(alpha = 0.12f), tpColors.cardBg)
+                    }
+                )
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
@@ -2845,9 +3061,9 @@ private fun VirtualizedLogEntryCard(
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(sevColor.copy(alpha = 0.16f))
-                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                    .clip(CircleShape)
+                    .background(sevColor.copy(alpha = if (isDark) 0.20f else 0.18f))
+                    .padding(horizontal = 7.dp, vertical = 1.5.dp)
             ) {
                 Text(
                     text = entry.severity.badge,
@@ -2920,11 +3136,20 @@ private fun TelemetryMiniChip(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(tpColors.subtleSurface)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .clip(CircleShape)
+            .background(
+                Brush.horizontalGradient(
+                    colors = if (isDark) {
+                        listOf(accent.copy(alpha = 0.18f), tpColors.subtleSurface)
+                    } else {
+                        listOf(accent.copy(alpha = 0.16f), Color(0xFFF3F6FC))
+                    }
+                )
+            )
+            .padding(horizontal = 11.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -2973,8 +3198,8 @@ private fun SettingsTelemetryRow(
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(36.dp)
+                .clip(CircleShape)
                 .background(iconBg),
             contentAlignment = Alignment.Center
         ) {

@@ -153,12 +153,17 @@ fun PsychologyStudioCard(
         }
     }
 
+    val mindEmerald = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
+    val mindEmeraldSoft = mindEmerald.copy(alpha = if (tpColors.isDark) 0.18f else 0.12f)
+
     Ios3DCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("psychology_studio_card"),
         cornerRadius = ConcentricTokens.HeroRadius,
-        elevation = 9.dp
+        elevation = 9.dp,
+        accentGlowColor = purpleAccent,
+        borderAccentColor = purpleAccent.copy(alpha = 0.36f)
     ) {
         Column(
             modifier = Modifier
@@ -219,17 +224,17 @@ fun PsychologyStudioCard(
 
                 Surface(
                     shape = CircleShape,
-                    color = tpColors.greenSoft,
-                    border = BorderStroke(0.75.dp, tpColors.greenText.copy(alpha = 0.35f))
+                    color = mindEmeraldSoft,
+                    border = BorderStroke(0.85.dp, mindEmerald.copy(alpha = 0.40f))
                 ) {
                     Text(
                         text = if (isId) "Sinkron App" else "App Synced",
                         style = TabularMonoTextStyle.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = tpColors.greenText
+                            color = mindEmerald
                         ),
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -436,10 +441,11 @@ private fun PsychologyProfileOverviewSection(
                     color = tpColors.textPrimary
                 )
             )
+            val mindEmerald = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
             profile.biasDimensions().forEach { dim ->
                 val barColor = when {
-                    dim.score >= 70 -> tpColors.greenText
-                    dim.score >= 52 -> tpColors.blueOnSoft
+                    dim.score >= 70 -> mindEmerald
+                    dim.score >= 52 -> tpColors.blueAccent
                     else -> tpColors.redText
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -636,6 +642,7 @@ private fun PsychologyInteractiveQuizSection(
         }
 
         // Clickable step indicators
+        val mindEmerald = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -651,7 +658,7 @@ private fun PsychologyInteractiveQuizSection(
                         .background(
                             when {
                                 isCurrent -> purpleAccent
-                                isDone -> tpColors.greenText
+                                isDone -> mindEmerald
                                 else -> tpColors.subtleSurface
                             }
                         )
@@ -807,7 +814,7 @@ private fun PsychologyInteractiveQuizSection(
             } else {
                 Button(
                     onClick = onFinishToProfile,
-                    colors = ButtonDefaults.buttonColors(containerColor = AppleGreen, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = Color.White),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
@@ -833,7 +840,8 @@ private fun LiveMarketQuizContextCard(
 ) {
     val tpColors = TradePulseTheme.colors
     val isUp = prompt.changePercent >= 0.0
-    val deltaColor = if (isUp) tpColors.greenText else tpColors.redText
+    val mindEmerald = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
+    val deltaColor = if (isUp) mindEmerald else tpColors.redText
 
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -1135,6 +1143,7 @@ private fun LivePricePredictionLabSection(
                 }
 
                 // Direction Chips
+                val mindEmerald = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1142,7 +1151,7 @@ private fun LivePricePredictionLabSection(
                     PredictionDirection.entries.forEach { dir ->
                         val active = selectedDir == dir
                         val accent = when (dir) {
-                            PredictionDirection.BULLISH -> tpColors.greenText
+                            PredictionDirection.BULLISH -> mindEmerald
                             PredictionDirection.BEARISH -> tpColors.redText
                             PredictionDirection.SIDEWAYS -> tpColors.amberText
                         }
@@ -1255,9 +1264,10 @@ private fun LivePricePredictionLabSection(
                 text = if (isId) "Riwayat Prediksi & Kalibrasi" else "Prediction Calibration History",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = tpColors.textPrimary)
             )
+            val mindEmerald = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
             predictions.take(6).forEach { item ->
                 val badgeColor = when (item.wasAccurate) {
-                    true -> tpColors.greenText
+                    true -> mindEmerald
                     false -> tpColors.redText
                     null -> tpColors.amberText
                 }

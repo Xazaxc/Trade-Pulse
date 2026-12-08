@@ -62,6 +62,7 @@ import com.example.domain.GemmaBackgroundRole
 import com.example.domain.GemmaBackgroundState
 import com.example.ui.theme.AppleAmber
 import com.example.ui.theme.AppleGreen
+import com.example.ui.theme.AppleSystemBlue
 import com.example.ui.theme.ConcentricTokens
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
@@ -80,7 +81,7 @@ fun SettingsGemmaBackgroundSection(
     val tpColors = TradePulseTheme.colors
     val state by gemmaStateFlow.collectAsStateWithLifecycle()
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = if (isId) {
                 "ASISTEN MAKRO & KATALIS • HYBRID AI"
@@ -94,7 +95,7 @@ fun SettingsGemmaBackgroundSection(
             ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = 6.dp)
+            modifier = Modifier.padding(start = 8.dp)
         )
 
         SettingsGemmaBackgroundCard(
@@ -116,22 +117,50 @@ private fun SettingsGemmaBackgroundCard(
     onRunNow: () -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
     val haptics = rememberTactileHaptics()
     var activeTabIndex by rememberSaveable { mutableIntStateOf(0) }
 
+    val cardSurfaceBrush = if (state.enabled) {
+        Brush.linearGradient(
+            colors = if (isDark) {
+                listOf(
+                    Color(0xFF14243D),
+                    Color(0xFF101929),
+                    Color(0xFF0E1D1B)
+                )
+            } else {
+                listOf(
+                    Color(0xFFD6E7FF),
+                    Color(0xFFEEF5FF),
+                    Color(0xFFE3F7EC)
+                )
+            }
+        )
+    } else {
+        Brush.linearGradient(
+            colors = if (isDark) {
+                listOf(Color(0xFF181C24), Color(0xFF12151C))
+            } else {
+                listOf(Color(0xFFEDF2FA), Color(0xFFF9FBFF))
+            }
+        )
+    }
+
     AppleInsetGroupedCard(
-        cornerRadius = ConcentricTokens.CardRadius,
-        elevation = 4.dp,
-        ambientTint = if (state.enabled) tpColors.blueAccent else null,
+        cornerRadius = ConcentricTokens.HeroRadius,
+        elevation = 5.dp,
+        ambientTint = if (state.enabled) tpColors.blueAccent else tpColors.textMuted,
         modifier = Modifier.testTag("settings_gemma_background_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .background(cardSurfaceBrush)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            // Card Header: Gemma 3 1B badge + compact telemetry + working Master Switch
+            // Card Header: Hybrid AI badge + compact telemetry + working Master Switch
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -139,14 +168,18 @@ private fun SettingsGemmaBackgroundCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(
                             brush = Brush.linearGradient(
                                 colors = if (state.enabled) {
-                                    listOf(tpColors.blueSoft, tpColors.greenSoft)
+                                    if (isDark) {
+                                        listOf(Color(0xFF0A84FF), Color(0xFF1B8A5A))
+                                    } else {
+                                        listOf(Color(0xFF0A84FF), Color(0xFF0066CC), Color(0xFF28B463))
+                                    }
                                 } else {
-                                    listOf(tpColors.subtleSurface, tpColors.subtleSurface)
+                                    listOf(tpColors.subtleSurface, tpColors.pillBg)
                                 }
                             )
                         ),
@@ -155,43 +188,58 @@ private fun SettingsGemmaBackgroundCard(
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = if (isId) "Asisten Makro & Katalis Hybrid AI" else "Macro & Catalyst Hybrid AI",
-                        tint = if (state.enabled) tpColors.blueAccent else tpColors.textMuted,
-                        modifier = Modifier.size(19.dp)
+                        tint = if (state.enabled) Color.White else tpColors.textMuted,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = if (isId) "Asisten Makro & Katalis (Hybrid AI)" else "Macro & Catalyst Assistant (Hybrid AI)",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = tpColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = if (isId) "Asisten Makro & Katalis (Hybrid AI)" else "Macro & Catalyst Assistant (Hybrid AI)",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.textPrimary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     val statusLabel = if (isId) {
                         "${state.localFootprintLabel} lokal • ${state.cyclesCompleted} siklus • ${state.lastLatencyMs ?: 3} ms"
                     } else {
                         "${state.localFootprintLabel} local • ${state.cyclesCompleted} cycles • ${state.lastLatencyMs ?: 3} ms"
                     }
-                    Text(
-                        text = statusLabel,
-                        style = TabularMonoTextStyle.copy(
-                            fontSize = 11.sp,
-                            color = if (state.enabled) tpColors.greenText else tpColors.textMuted
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (state.enabled) {
+                                        if (isDark) {
+                                            listOf(Color(0xFF153227), Color(0xFF142A3E))
+                                        } else {
+                                            listOf(Color(0xFFD5F3E2), Color(0xFFD8E8FF))
+                                        }
+                                    } else {
+                                        listOf(tpColors.subtleSurface, tpColors.subtleSurface)
+                                    }
+                                )
+                            )
+                            .padding(horizontal = 9.dp, vertical = 2.5.dp)
+                    ) {
+                        Text(
+                            text = statusLabel,
+                            style = TabularMonoTextStyle.copy(
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (state.enabled) tpColors.greenText else tpColors.textMuted
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Switch(
@@ -208,14 +256,27 @@ private fun SettingsGemmaBackgroundCard(
                 )
             }
 
-            // Working 2-Tab Bar: Kegunaan & Koneksi Algoritma vs Pipeline Langsung
+            // Rounded Pill Segmented Bar: Usage & Roles vs Live Pipeline
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tpColors.subtleSurface)
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = if (isDark) {
+                                listOf(Color(0xFF162030), Color(0xFF111722))
+                            } else {
+                                listOf(Color(0xFFD7E5F9), Color(0xFFE3ECFA))
+                            }
+                        )
+                    )
+                    .border(
+                        width = 0.75.dp,
+                        color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFC2D7F5),
+                        shape = CircleShape
+                    )
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 GemmaSubTabChip(
                     label = if (isId) "Kegunaan & Modul (${state.enabledRoles.size}/4)" else "Usage & Roles (${state.enabledRoles.size}/4)",
@@ -240,33 +301,48 @@ private fun SettingsGemmaBackgroundCard(
             }
 
             if (activeTabIndex == 0) {
-                // TAB 0: Clear explanation of what Gemma 3 1B is used for + 4 functional role toggles
+                // TAB 0: Clear explanation + 4 rounded gradient Role cards
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(tpColors.blueSoft.copy(alpha = if (tpColors.isDark) 0.36f else 0.55f))
-                        .padding(horizontal = 11.dp, vertical = 9.dp),
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isDark) {
+                                    listOf(Color(0xFF183052), Color(0xFF122136))
+                                } else {
+                                    listOf(Color(0xFFC5DEFF), Color(0xFFE1EEFF), Color(0xFFF3F8FF))
+                                }
+                            )
+                        )
+                        .border(
+                            width = 0.85.dp,
+                            color = if (isDark) tpColors.blueAccent.copy(alpha = 0.35f) else Color(0xFF9EC5FA),
+                            shape = RoundedCornerShape(24.dp)
+                        )
+                        .padding(horizontal = 13.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = if (isId) "Apa guna Asisten Makro & Katalis ini?" else "What does Macro & Catalyst Assistant do?",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = tpColors.blueAccent
+                            color = if (isDark) Color(0xFF93C5FD) else Color(0xFF0047AB)
                         )
                     )
                     Text(
                         text = if (isId) {
-                            "Berjalan deterministik (<5 ms, korpus 175 KB lokal) + arbitrase Cloud Gemini saat dibutuhkan: menyaring katalis berita, mengaktifkan rem risiko & jebakan (UnifiedRegimeAndTrapState), dan menjaga ukuran posisi Quarter-Kelly tanpa menduplikasi sinyal arah Swarm."
+                            "Menyaring katalis berita (<5 ms lokal + Cloud Gemini), menjaga guardrail risiko, dan menyelaraskan batas Kelly tanpa menggandakan sinyal Swarm."
                         } else {
-                            "Runs deterministically (<5 ms, 175 KB local corpus) + on-demand Cloud Gemini arbitration: filters news catalysts, feeds UnifiedRegimeAndTrapState trap/risk guards, and bounds Quarter-Kelly sizing without double-counting Swarm directional odds."
+                            "Filters news catalysts (<5 ms local + Cloud Gemini), enforces risk guardrails, and bounds Kelly sizing without double-counting Swarm odds."
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            lineHeight = 15.5.sp,
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.5.sp,
                             color = tpColors.textSecondary
-                        )
+                        ),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -274,7 +350,7 @@ private fun SettingsGemmaBackgroundCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .alpha(if (state.enabled) 1f else 0.62f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     GemmaBackgroundRole.entries.forEach { role ->
                         val isRoleChecked = role in state.enabledRoles
@@ -294,14 +370,14 @@ private fun SettingsGemmaBackgroundCard(
                     }
                 }
             } else {
-                // TAB 1: Live Pipeline metrics, latest macro digest, symbol bias chips, and Run Now action
+                // TAB 1: Live Pipeline metrics, latest macro digest, symbol bias chips, and Run Now pill
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         GemmaMetricTile(
                             label = if (isId) "Siklus" else "Cycles",
@@ -327,27 +403,51 @@ private fun SettingsGemmaBackgroundCard(
                         )
                     }
 
-                    // Cloud pairing badge (Firebase App Check + Gemini 3.5 Flash-Lite)
+                    // Cloud pairing pill bar
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) {
+                                        listOf(Color(0xFF17273C), Color(0xFF13222A))
+                                    } else {
+                                        listOf(Color(0xFFD5E7FF), Color(0xFFE7F5EE))
+                                    }
+                                )
+                            )
+                            .border(
+                                width = 0.75.dp,
+                                color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFBBD6F7),
+                                shape = RoundedCornerShape(22.dp)
+                            )
+                            .padding(horizontal = 13.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Speed,
-                                contentDescription = null,
-                                tint = if (state.cloudEngineReady) tpColors.greenAccent else tpColors.blueAccent,
-                                modifier = Modifier.size(15.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (state.cloudEngineReady) tpColors.greenSoft
+                                        else tpColors.blueSoft
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Speed,
+                                    contentDescription = null,
+                                    tint = if (state.cloudEngineReady) tpColors.greenAccent else tpColors.blueAccent,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                             Text(
                                 text = if (isId) {
                                     "Pasangan Cloud: ${state.cloudEngineLabel}"
@@ -365,8 +465,16 @@ private fun SettingsGemmaBackgroundCard(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (state.cloudEngineReady) tpColors.greenSoft else tpColors.blueSoft)
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = if (state.cloudEngineReady) {
+                                            listOf(tpColors.greenSoft, tpColors.greenSoft.copy(alpha = 0.75f))
+                                        } else {
+                                            listOf(tpColors.blueSoft, Color(0xFFD2E5FF))
+                                        }
+                                    )
+                                )
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = if (state.cloudEngineReady) {
@@ -377,21 +485,34 @@ private fun SettingsGemmaBackgroundCard(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (state.cloudEngineReady) tpColors.greenText else tpColors.blueAccent
+                                    color = if (state.cloudEngineReady) tpColors.greenText else tpColors.blueOnSoft
                                 )
                             )
                         }
                     }
 
-                    // Latest distilled macro insight box
+                    // Latest distilled macro insight rounded card
                     val digestText = if (isId) state.lastMacroDigestId else state.lastMacroDigestEn
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    colors = if (isDark) {
+                                        listOf(Color(0xFF192334), Color(0xFF131924))
+                                    } else {
+                                        listOf(Color(0xFFD8E8FF), Color(0xFFF3F8FF))
+                                    }
+                                )
+                            )
+                            .border(
+                                width = 0.75.dp,
+                                color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFC2D7F5),
+                                shape = RoundedCornerShape(22.dp)
+                            )
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = if (isId) {
@@ -414,19 +535,19 @@ private fun SettingsGemmaBackgroundCard(
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 11.sp,
-                                lineHeight = 15.sp,
+                                lineHeight = 16.sp,
                                 color = tpColors.textSecondary
                             )
                         )
                     }
 
-                    // Symbol bias calibration chips
+                    // Symbol bias calibration capsule pills
                     AnimatedVisibility(
                         visible = state.symbolBiasPct.isNotEmpty(),
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut()
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
                                 text = if (isId) "Bias Kalibrasi Aset Aktif" else "Active Asset Calibration Bias",
                                 style = MaterialTheme.typography.labelSmall.copy(
@@ -442,10 +563,10 @@ private fun SettingsGemmaBackgroundCard(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 state.symbolBiasPct.entries.take(8).forEach { (sym, bias) ->
-                                    val chipBg = when {
-                                        bias >= 4 -> tpColors.greenSoft
-                                        bias <= -4 -> tpColors.redSoft
-                                        else -> tpColors.subtleSurface
+                                    val chipGradient = when {
+                                        bias >= 4 -> listOf(tpColors.greenSoft, tpColors.greenAccent.copy(alpha = if (isDark) 0.25f else 0.22f))
+                                        bias <= -4 -> listOf(tpColors.redSoft, tpColors.redAccent.copy(alpha = if (isDark) 0.25f else 0.22f))
+                                        else -> listOf(tpColors.subtleSurface, tpColors.blueSoft.copy(alpha = 0.55f))
                                     }
                                     val chipFg = when {
                                         bias >= 4 -> tpColors.greenText
@@ -454,9 +575,9 @@ private fun SettingsGemmaBackgroundCard(
                                     }
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(chipBg)
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                            .clip(CircleShape)
+                                            .background(Brush.horizontalGradient(chipGradient))
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
                                     ) {
                                         Text(
                                             text = "$sym ${String.format(Locale.US, "%+d%%", bias)}",
@@ -473,19 +594,27 @@ private fun SettingsGemmaBackgroundCard(
                         }
                     }
 
-                    // Interactive Action Button: Run Background Analysis Now
+                    // Interactive Pill CTA: Run Background Analysis Now
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
-                            .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(tpColors.blueAccent)
+                            .heightIn(min = 48.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) {
+                                        listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
+                                    } else {
+                                        listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF004FC4))
+                                    }
+                                )
+                            )
                             .clickable(enabled = !state.isRunning) {
                                 haptics.tap()
                                 onRunNow()
                             }
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                            .padding(horizontal = 16.dp, vertical = 11.dp)
                             .testTag("settings_gemma_run_now_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -537,29 +666,40 @@ private fun GemmaSubTabChip(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
+    val selectedBrush = Brush.horizontalGradient(
+        colors = if (isDark) {
+            listOf(Color(0xFF0A84FF), Color(0xFF0056CC))
+        } else {
+            listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
+        }
+    )
+
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .heightIn(min = 38.dp)
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (selected) tpColors.cardBg else Color.Transparent)
+            .heightIn(min = 40.dp)
+            .clip(CircleShape)
             .then(
-                if (selected) Modifier.border(0.75.dp, tpColors.hairline, RoundedCornerShape(9.dp))
-                else Modifier
+                if (selected) {
+                    Modifier.background(selectedBrush)
+                } else {
+                    Modifier.background(Color.Transparent)
+                }
             )
             .semantics {
                 this.selected = selected
             }
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 7.dp)
             .testTag(testTag),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) tpColors.blueAccent else tpColors.textSecondary
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (selected) Color.White else tpColors.textSecondary
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -578,28 +718,74 @@ private fun GemmaRoleToggleRow(
     onToggle: (Boolean) -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
+    val rowShape = RoundedCornerShape(24.dp)
+
+    val rowGradient = if (isChecked && masterEnabled) {
+        Brush.linearGradient(
+            colors = if (isDark) {
+                listOf(Color(0xFF18283F), Color(0xFF131B29))
+            } else {
+                listOf(Color(0xFFD8E9FF), Color(0xFFEFF6FF), Color(0xFFE7F7EE))
+            }
+        )
+    } else {
+        Brush.linearGradient(
+            colors = if (isDark) {
+                listOf(tpColors.subtleSurface, Color(0xFF12161F))
+            } else {
+                listOf(Color(0xFFECF1F9), Color(0xFFF9FBFE))
+            }
+        )
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(11.dp))
-            .background(tpColors.subtleSurface)
+            .clip(rowShape)
+            .background(rowGradient)
+            .border(
+                width = 0.75.dp,
+                color = if (isChecked && masterEnabled) {
+                    if (isDark) tpColors.blueAccent.copy(alpha = 0.28f) else Color(0xFFB5D2FA)
+                } else {
+                    tpColors.cardBorder
+                },
+                shape = rowShape
+            )
             .clickable(enabled = masterEnabled) { onToggle(!isChecked) }
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
+                .size(34.dp)
                 .clip(CircleShape)
-                .background(if (isChecked && masterEnabled) tpColors.blueSoft else tpColors.pillBg),
+                .background(
+                    brush = if (isChecked && masterEnabled) {
+                        Brush.linearGradient(
+                            colors = if (isDark) {
+                                listOf(Color(0xFF0A84FF).copy(alpha = 0.38f), Color(0xFF0051B3).copy(alpha = 0.30f))
+                            } else {
+                                listOf(Color(0xFF0A84FF), Color(0xFF0056CC))
+                            }
+                        )
+                    } else {
+                        Brush.linearGradient(listOf(tpColors.pillBg, tpColors.subtleSurface))
+                    }
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (isChecked && masterEnabled) tpColors.blueAccent else tpColors.textMuted,
-                modifier = Modifier.size(16.dp)
+                tint = if (isChecked && masterEnabled) {
+                    if (isDark) Color(0xFF93C5FD) else Color.White
+                } else {
+                    tpColors.textMuted
+                },
+                modifier = Modifier.size(17.dp)
             )
         }
 
@@ -609,7 +795,7 @@ private fun GemmaRoleToggleRow(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
                     text = if (isId) role.titleId else role.titleEn,
@@ -626,7 +812,7 @@ private fun GemmaRoleToggleRow(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(tpColors.greenSoft)
-                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                            .padding(horizontal = 7.dp, vertical = 1.5.dp)
                     ) {
                         Text(
                             text = "+$boostCount",
@@ -645,7 +831,9 @@ private fun GemmaRoleToggleRow(
                     fontSize = 10.5.sp,
                     lineHeight = 14.sp,
                     color = tpColors.textSecondary
-                )
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = if (isId) "Terhubung: ${role.connectedEnginesId}" else "Connected: ${role.connectedEnginesEn}",
@@ -680,11 +868,26 @@ private fun GemmaMetricTile(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
+    val tileShape = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(tpColors.subtleSurface)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .clip(tileShape)
+            .background(
+                Brush.verticalGradient(
+                    colors = if (isDark) {
+                        listOf(accent.copy(alpha = 0.22f), Color(0xFF141B27))
+                    } else {
+                        listOf(accent.copy(alpha = 0.22f), Color(0xFFF6F9FF))
+                    }
+                )
+            )
+            .border(
+                width = 0.75.dp,
+                color = accent.copy(alpha = if (isDark) 0.28f else 0.30f),
+                shape = tileShape
+            )
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -700,7 +903,7 @@ private fun GemmaMetricTile(
         Text(
             text = value,
             style = TabularMonoTextStyle.copy(
-                fontSize = 14.sp,
+                fontSize = 14.5.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = accent
             ),

@@ -817,6 +817,7 @@ class MarketDataRepository(
                     .filter { it.title.isNotBlank() && seen.add(it.title.lowercase()) }
                     .sortedByDescending { it.publishedEpochSec }
                     .take(24)
+                LiveMarketScheduleTracker.inspectHeadlinesFor235Schedule(top)
                 resolveDirectUrlsBatch(top)
             }
         }
@@ -2128,15 +2129,16 @@ class MarketDataRepository(
                     }
                     val exchangeNewsDef = async(Dispatchers.IO) {
                         fetchGoogleNewsRss(
-                            query = "(\"FOMC\" OR \"Federal Reserve\" rate OR \"NYSE\" early close OR \"NASDAQ\" trading halt OR bursa libur)",
+                            query = "(\"NYSE\" \"23/5\" OR \"Nasdaq\" \"24/5\" OR \"23-hour trading\" OR \"overnight trading\" stocks OR \"FOMC\" OR \"NYSE\" early close OR bursa libur)",
                             language = AppLanguage.EN,
-                            limit = 8
+                            limit = 10
                         )
                     }
 
                     usPeriodJob.await()
                     val fedItems = fedPressDef.await()
                     val newsItems = exchangeNewsDef.await()
+                    LiveMarketScheduleTracker.inspectHeadlinesFor235Schedule(newsItems)
                     val merged = classifyScheduleAnnouncements(fedItems + newsItems)
                     LiveMarketScheduleTracker.updateLiveAdvisories(
                         advisories = merged,
@@ -2187,7 +2189,8 @@ class MarketDataRepository(
             val title = item.title.trim()
             if (title.isBlank()) continue
             val lower = title.lowercase()
-            val isExchangeSchedule = listOf(
+            val isUs235Extended = LiveMarketScheduleTracker.is235ScheduleHeadline(title)
+            val isExchangeSchedule = isUs235Extended || listOf(
                 "early close", "market closed", "market holiday", "trading halt",
                 "nyse close", "nasdaq close", "schedule change", "hours", "tutup awal", "libur bursa"
             ).any { lower.contains(it) }
@@ -2204,7 +2207,8 @@ class MarketDataRepository(
             val pubMs = if (item.publishedEpochSec > 0L) item.publishedEpochSec * 1000L else nowMs
             if (nowMs - pubMs > fourteenDaysMs) continue
 
-            val isUrgent = lower.contains("emergency") ||
+            val isUrgent = isUs235Extended ||
+                lower.contains("emergency") ||
                 lower.contains("early close") ||
                 lower.contains("trading halt") ||
                 lower.contains("market closed") ||
@@ -2213,6 +2217,7 @@ class MarketDataRepository(
                 lower.contains("federal reserve issues fomc")
 
             val cat = when {
+                isUs235Extended -> FedNoticeCategory.US_23_5_EXTENDED
                 isExchangeSchedule -> FedNoticeCategory.EXCHANGE_SCHEDULE
                 lower.contains("emergency") || item.source.contains("Federal Reserve", ignoreCase = true) ->
                     FedNoticeCategory.FED_EMERGENCY
@@ -2231,7 +2236,7 @@ class MarketDataRepository(
                     isUrgentScheduleChange = isUrgent
                 )
             )
-            if (results.size >= 4) break
+            if (results.size >= 5) break
         }
         return results
     }

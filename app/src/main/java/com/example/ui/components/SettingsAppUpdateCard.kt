@@ -116,15 +116,25 @@ private fun SettingsAppUpdateCard(
     val isChecking = state.status == AppUpdateStatus.CHECKING
     val hasUpdate = state.status == AppUpdateStatus.UPDATE_AVAILABLE
 
+    val isDark = tpColors.isDark
+    val cardWash = Brush.linearGradient(
+        colors = if (isDark) {
+            listOf(Color(0xFF132238), Color(0xFF101622))
+        } else {
+            listOf(Color(0xFFD9E9FF), Color(0xFFF2F7FF), Color(0xFFFFFFFF))
+        }
+    )
+
     AppleInsetGroupedCard(
         cornerRadius = ConcentricTokens.HeroRadius,
         elevation = 5.dp,
-        ambientTint = if (hasUpdate) tpColors.blueAccent else tpColors.blueAccent.copy(alpha = 0.55f),
+        ambientTint = if (hasUpdate) tpColors.blueAccent else tpColors.blueAccent.copy(alpha = 0.75f),
         modifier = Modifier.testTag("settings_ota_update_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(cardWash)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -259,11 +269,20 @@ private fun SettingsAppUpdateCard(
                 Ios3DSubTile(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 24.dp,
-                    containerColor = tpColors.blueSoft.copy(alpha = if (tpColors.isDark) 0.35f else 0.78f)
+                    containerColor = tpColors.blueSoft.copy(alpha = if (isDark) 0.35f else 0.85f)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = if (isDark) {
+                                        listOf(Color(0xFF1A355C), Color(0xFF13243E))
+                                    } else {
+                                        listOf(Color(0xFFC0DCFF), Color(0xFFE7F2FF))
+                                    }
+                                )
+                            )
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -326,11 +345,20 @@ private fun SettingsAppUpdateCard(
                     .fillMaxWidth()
                     .testTag("settings_ota_whats_updated_panel"),
                 cornerRadius = 24.dp,
-                containerColor = tpColors.subtleSurface.copy(alpha = if (tpColors.isDark) 0.72f else 0.90f)
+                containerColor = tpColors.subtleSurface.copy(alpha = if (isDark) 0.72f else 0.92f)
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isDark) {
+                                    listOf(Color(0xFF172235), Color(0xFF121823))
+                                } else {
+                                    listOf(Color(0xFFD7E8FF), Color(0xFFEFF6FF), Color(0xFFE7F6EE))
+                                }
+                            )
+                        )
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
@@ -370,11 +398,11 @@ private fun SettingsAppUpdateCard(
                         icon = Icons.Rounded.Speed,
                         iconTint = tpColors.amberText,
                         iconBg = tpColors.amberSoft,
-                        title = if (isId) "Performa, Keamanan & Perbaikan Bug" else "Performance, Security & Bug Fixes",
+                        title = if (isId) "Release Terverifikasi & Keamanan" else "Verified Release & Security",
                         detail = if (isId) {
-                            "Optimasi kecepatan aplikasi; portofolio & pengaturan lokal tetap aman."
+                            "APK Release resmi non-debug dengan enkripsi HTTPS, R8, dan data lokal tetap aman."
                         } else {
-                            "Smoother rendering speed; local holdings and preferences stay intact."
+                            "Official non-debug Release APK with HTTPS-only transport, R8, and preserved local data."
                         }
                     )
                 }
@@ -421,10 +449,11 @@ private fun SettingsAppUpdateCard(
                 }
             }
 
+            val shaNote = state.latestRelease?.apkSha256?.let { " (SHA-256: ${it.take(12)}…)" }.orEmpty()
             val helperCopy = if (isId) {
-                "Ketuk Update Sekarang untuk mengunduh APK bertanda tangan resmi langsung lewat browser HP Anda."
+                "Ketuk Update Sekarang untuk mengunduh APK Release resmi$shaNote langsung lewat browser HP Anda."
             } else {
-                "Tap Update Now to download the official signed APK directly in your phone's browser."
+                "Tap Update Now to download the official Release APK$shaNote directly in your phone's browser."
             }
             Text(
                 text = helperCopy,

@@ -83,13 +83,16 @@
 
 #### Perintah Build & Test
 ```bash
-# Build APK yang siap dipasang di perangkat Android
-./gradlew :app:assembleDebug
+# Build APK debug lokal
+gradle :app:assembleDebug
+
+# Build Release APK (R8 minified, non-debuggable, Play Protect ready)
+KEYSTORE_PATH=my-upload-key.jks STORE_PASSWORD=... KEY_PASSWORD=... gradle :app:assembleRelease
 
 # Jalankan seluruh unit test & Robolectric UI test
-./gradlew :app:testDebugUnitTest
+gradle :app:testDebugUnitTest
 ```
 
-Output APK lokal dihasilkan di `app/build/outputs/apk/debug/app-debug.apk`.
+Output APK Release dihasilkan di `app/build/outputs/apk/release/app-release.apk`. Untuk GitHub Actions agar tanda tangan rilis selalu konsisten antar-versi (mendukung OTA in-place update & reputasi Play Protect), atur GitHub Repository Secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, dan `RELEASE_KEY_PASSWORD` (alias `upload`).
 
 </details>

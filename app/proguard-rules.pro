@@ -31,6 +31,7 @@
 -keep class androidx.credentials.** { *; }
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
+-dontwarn com.google.android.gms.internal.recaptchabase.**
 
 # App Data & Domain Models serialized with JSON / Firestore
 -keep class com.example.data.** { *; }

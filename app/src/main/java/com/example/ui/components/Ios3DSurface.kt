@@ -152,9 +152,21 @@ fun AppleInsetGroupedCard(
     val ambientBrush = remember(ambientTint, isDark) {
         ambientTint?.let { tint ->
             Brush.verticalGradient(
-                colors = listOf(
-                    tint.copy(alpha = if (isDark) 0.13f else 0.08f),
-                    Color.Transparent
+                colorStops = arrayOf(
+                    0.0f to tint.copy(alpha = if (isDark) 0.28f else 0.24f),
+                    0.50f to tint.copy(alpha = if (isDark) 0.12f else 0.10f),
+                    1.0f to Color.Transparent
+                )
+            )
+        }
+    }
+    val radialSilhouetteBrush = remember(ambientTint, isDark) {
+        ambientTint?.let { tint ->
+            Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to tint.copy(alpha = if (isDark) 0.24f else 0.20f),
+                    0.60f to tint.copy(alpha = if (isDark) 0.08f else 0.06f),
+                    1.0f to Color.Transparent
                 )
             )
         }
@@ -166,14 +178,18 @@ fun AppleInsetGroupedCard(
                 elevation = if (isDark) (elevation * 0.75f).coerceAtLeast(2.dp) else (elevation * 0.40f).coerceIn(1.dp, 4.dp),
                 shape = shape,
                 ambientColor = if (isDark) Color.Black.copy(alpha = 0.65f) else Color(0xFF141824).copy(alpha = 0.035f),
-                spotColor = if (isDark) Color.Black.copy(alpha = 0.78f) else Color(0xFF141824).copy(alpha = 0.06f)
+                spotColor = if (ambientTint != null) {
+                    ambientTint.copy(alpha = if (isDark) 0.28f else 0.16f)
+                } else {
+                    if (isDark) Color.Black.copy(alpha = 0.78f) else Color(0xFF141824).copy(alpha = 0.06f)
+                }
             )
             .clip(shape)
             .background(baseColor)
             .drawWithContent {
                 drawContent()
                 val r = cornerRadius.toPx()
-                val strokePx = if (isDark) 0.8.dp.toPx() else 0.7.dp.toPx()
+                val strokePx = if (isDark) 0.85.dp.toPx() else 0.75.dp.toPx()
                 val inset = strokePx / 2f
                 drawRoundRect(
                     brush = borderBrush,
@@ -188,8 +204,16 @@ fun AppleInsetGroupedCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(84.dp)
+                    .height(175.dp)
                     .background(ambientBrush)
+            )
+        }
+        if (radialSilhouetteBrush != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(190.dp)
+                    .background(radialSilhouetteBrush)
             )
         }
         Column(modifier = Modifier.fillMaxWidth(), content = content)
@@ -660,6 +684,18 @@ fun Ios3DCard(
         } else null
     }
 
+    val accentSilhouetteBrush = remember(accentGlowColor, isDark) {
+        accentGlowColor?.let { tint ->
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to tint.copy(alpha = if (isDark) 0.25f else 0.20f),
+                    0.50f to tint.copy(alpha = if (isDark) 0.09f else 0.07f),
+                    1.0f to Color.Transparent
+                )
+            )
+        }
+    }
+
     Box(
         modifier = modifier
             .shadow(
@@ -691,9 +727,18 @@ fun Ios3DCard(
                     cornerRadius = CornerRadius(radiusPx, radiusPx),
                     style = Stroke(width = strokePx)
                 )
-            },
-        content = content
-    )
+            }
+    ) {
+        if (accentSilhouetteBrush != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(155.dp)
+                    .background(accentSilhouetteBrush)
+            )
+        }
+        content()
+    }
 }
 
 /**

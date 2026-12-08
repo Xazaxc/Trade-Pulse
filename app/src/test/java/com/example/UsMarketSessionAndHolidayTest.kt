@@ -100,5 +100,38 @@ class UsMarketSessionAndHolidayTest {
         assertTrue(status.scheduleLastSyncedMillis > 0L)
         assertNotNull(status.nextFomcStatus)
         assertTrue((status.nextFomcStatus?.daysUntilDecision ?: 999) <= 30)
+        assertNotNull(status.us235Status)
+        assertTrue(status.us235Status?.is235Active == true)
+    }
+
+    @Test
+    fun newsDriven235Schedule_detectsExchangeHeadlinesAndSurfacesInSessionStatus() {
+        val sampleHeadlines = listOf(
+            com.example.data.MarketHeadline(
+                id = "reuters_235_test",
+                title = "NYSE and Nasdaq expand US stock trading to 23/5 overnight weekday schedule after SEC approval",
+                source = "Reuters",
+                publishedTimeLabel = "Just now",
+                url = "https://example.com/us-23-5-schedule"
+            )
+        )
+        com.example.data.LiveMarketScheduleTracker.inspectHeadlinesFor235Schedule(
+            headlines = sampleHeadlines,
+            nowMillis = etMillis(2026, Calendar.NOVEMBER, 23, 22, 15)
+        )
+        val liveSnapshot = com.example.data.LiveMarketScheduleTracker.snapshot.value
+        val detected235 = liveSnapshot.us235Status
+        assertTrue(detected235.is235Active)
+        assertNotNull(detected235.matchedHeadlineTitle)
+        assertEquals("Reuters", detected235.matchedHeadlineSource)
+
+        val overnightStatus = MarketSessionHelper.getSessionStatus(
+            asset = spxAsset,
+            nowMillis = etMillis(2026, Calendar.NOVEMBER, 23, 22, 15),
+            scheduleSnapshot = liveSnapshot
+        )
+        assertEquals(MarketSessionPhase.OVERNIGHT, overnightStatus.phase)
+        assertTrue(overnightStatus.titleId.contains("23/5"))
+        assertEquals("Reuters", overnightStatus.us235Status?.matchedHeadlineSource)
     }
 }

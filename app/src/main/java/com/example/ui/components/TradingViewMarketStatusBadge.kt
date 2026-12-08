@@ -202,6 +202,7 @@ data class MarketSessionStatus(
     val nextFomcStatus: NextFomcStatus? = null,
     val liveAdvisories: List<FedScheduleAnnouncement> = emptyList(),
     val activePeriodOverride: LiveExchangePeriodOverride? = null,
+    val us235Status: com.example.data.Us235ScheduleStatus? = null,
     val scheduleLastSyncedMillis: Long = 0L
 )
 
@@ -628,31 +629,31 @@ object MarketSessionHelper {
                     }
                 }
                 MarketSessionPhase.OVERNIGHT -> {
-                    "Malam. Perdagangan overnight (sesi malam) sedang berlangsung untuk saham & ETF AS." to
-                        "Evening. Overnight trading session is active for eligible US stocks & ETFs."
+                    "Malam. Perdagangan 23/5 overnight (sesi malam 23 jam / 5 hari) sedang berlangsung untuk saham & ETF AS." to
+                        "Evening. 23/5 overnight trading session (23 hours / 5 days) is active for eligible US stocks & ETFs."
                 }
                 MarketSessionPhase.PRE_MARKET -> {
                     val left = openStartMin - min
-                    "Pagi. Pasar sedang dibuka untuk perdagangan pre-market. Buka penuh dalam ${formatDuration(left, true)}." to
-                        "Morning. Market is open for pre-market trading. It'll open fully in ${formatDuration(left, false)}."
+                    "Pagi (Bursa AS 23/5). Pasar sedang dibuka untuk perdagangan pre-market. Buka penuh dalam ${formatDuration(left, true)}." to
+                        "Morning (US 23/5). Market is open for pre-market trading. It'll open fully in ${formatDuration(left, false)}."
                 }
                 MarketSessionPhase.OPEN -> {
                     val left = regularCloseMin - min
                     val earlyTimeStr = formatMinutesHhMm(regularCloseMin)
                     val earlyNoteId = if (hasLiveEarlyClose) " (Tutup awal $earlyTimeStr ET)" else ""
                     val earlyNoteEn = if (hasLiveEarlyClose) " (Early close at $earlyTimeStr ET)" else ""
-                    "Pasar reguler NYSE/NASDAQ sedang buka$earlyNoteId. Ditutup dalam ${formatDuration(left, true)}." to
-                        "US regular market session is open$earlyNoteEn. Closes in ${formatDuration(left, false)}."
+                    "Pasar reguler NYSE/NASDAQ (23/5) sedang buka$earlyNoteId. Ditutup dalam ${formatDuration(left, true)}." to
+                        "US regular market session (23/5) is open$earlyNoteEn. Closes in ${formatDuration(left, false)}."
                 }
                 MarketSessionPhase.POST_MARKET -> {
                     val left = 1200 - min
-                    "Malam. Perdagangan pasca-pasar (after-hours) sedang berlangsung. Berakhir dalam ${formatDuration(left, true)}." to
-                        "Evening. Extended post-market trading is active. Session ends in ${formatDuration(left, false)}."
+                    "Malam (Bursa AS 23/5). Perdagangan pasca-pasar (after-hours) sedang berlangsung. Berakhir dalam ${formatDuration(left, true)}." to
+                        "Evening (US 23/5). Extended post-market trading is active. Session ends in ${formatDuration(left, false)}."
                 }
                 MarketSessionPhase.CLOSED -> {
                     val minsUntilPre = minutesUntilNextUsPreMarket(etCal, preStartMin)
-                    "Pasar AS sedang tutup. Sesi pre-market berikutnya dimulai dalam ${formatDuration(minsUntilPre, true)}." to
-                        "US Market is closed. Next pre-market session starts in ${formatDuration(minsUntilPre, false)}."
+                    "Pasar AS 23/5 sedang tutup akhir pekan. Sesi pre-market berikutnya dimulai dalam ${formatDuration(minsUntilPre, true)}." to
+                        "US 23/5 Market is closed for weekend. Next pre-market session starts in ${formatDuration(minsUntilPre, false)}."
                 }
             }
             return MarketSessionStatus(
@@ -665,7 +666,7 @@ object MarketSessionHelper {
                 messageEn = msgEn,
                 dayOfWeekShortId = dowId,
                 dayOfWeekShortEn = dowEn,
-                exchangeTimezoneLabel = tzLabel,
+                exchangeTimezoneLabel = "$tzLabel • 23/5",
                 minuteOfDay = min,
                 hasExtendedHoursTimeline = true,
                 preStartMinute = preStartMin,
@@ -680,6 +681,7 @@ object MarketSessionHelper {
                 nextFomcStatus = nextFomc,
                 liveAdvisories = advisories,
                 activePeriodOverride = liveUsOverride,
+                us235Status = scheduleSnapshot.us235Status,
                 scheduleLastSyncedMillis = syncedAt
             )
         }
@@ -748,7 +750,7 @@ object MarketSessionHelper {
         MarketSessionPhase.PRE_MARKET -> "Pre-market"
         MarketSessionPhase.OPEN -> if (isId) "Pasar Buka" else "Market open"
         MarketSessionPhase.POST_MARKET -> "Post-market"
-        MarketSessionPhase.OVERNIGHT -> if (isId) "Sesi Malam (Overnight)" else "Overnight Session"
+        MarketSessionPhase.OVERNIGHT -> if (isId) "Sesi Malam 23/5 (Overnight)" else "23/5 Overnight Session"
         MarketSessionPhase.CLOSED -> if (isId) "Pasar Tutup" else "Market closed"
         MarketSessionPhase.HOLIDAY -> if (isId) "Libur Bursa AS" else "US Market Holiday"
     }
@@ -757,7 +759,7 @@ object MarketSessionHelper {
         MarketSessionPhase.PRE_MARKET -> "Pre-market"
         MarketSessionPhase.OPEN -> if (isId) "Buka" else "Open"
         MarketSessionPhase.POST_MARKET -> "Post-market"
-        MarketSessionPhase.OVERNIGHT -> "Overnight"
+        MarketSessionPhase.OVERNIGHT -> "23/5 Malam"
         MarketSessionPhase.CLOSED -> if (isId) "Tutup" else "Closed"
         MarketSessionPhase.HOLIDAY -> if (isId) "Libur AS" else "Holiday"
     }
@@ -1581,6 +1583,105 @@ private fun LiveFedAndExchangeScheduleSection(
                             color = tpColors.blueOnSoft
                         )
                     )
+                }
+            }
+        }
+
+        // US 23/5 Extended & Overnight Trading Schedule Card (backed by live exchange news)
+        val us235 = status.us235Status
+        if (us235 != null && us235.is235Active) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = tpColors.blueSoft.copy(alpha = if (tpColors.isDark) 0.55f else 0.75f),
+                border = BorderStroke(0.8.dp, tpColors.blueAccent.copy(alpha = 0.35f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("us_23_5_schedule_status_card")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isId) "Perdagangan Saham AS 23/5 (23 Jam / 5 Hari)" else "US Stock Market 23/5 Trading (23h / 5d)",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.textPrimary
+                            ),
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(tpColors.blueAccent)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "23/5 LIVE",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isId) us235.scheduleWindowId else us235.scheduleWindowEn,
+                        style = TabularMonoTextStyle.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = tpColors.blueOnSoft
+                        )
+                    )
+                    Text(
+                        text = us235.exchangeScope,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            color = tpColors.textSecondary
+                        )
+                    )
+                    if (!us235.matchedHeadlineTitle.isNullOrBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(tpColors.cardBg.copy(alpha = 0.72f))
+                                .then(
+                                    if (!us235.matchedHeadlineUrl.isNullOrBlank() && us235.matchedHeadlineUrl.startsWith("http")) {
+                                        Modifier.clickable { onOpenUrl(us235.matchedHeadlineUrl) }
+                                    } else Modifier
+                                )
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = if (isId) {
+                                    "Berita Bursa (${us235.matchedHeadlineSource ?: "Live"}): ${us235.matchedHeadlineTitle}"
+                                } else {
+                                    "Exchange News (${us235.matchedHeadlineSource ?: "Live"}): ${us235.matchedHeadlineTitle}"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }

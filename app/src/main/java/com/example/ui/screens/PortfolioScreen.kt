@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.credentials.CredentialManager
 import androidx.compose.material3.Button
@@ -1413,7 +1414,9 @@ fun PortfolioScreen(
                         Ios3DCard(
                             modifier = Modifier.fillMaxWidth(),
                             cornerRadius = ConcentricTokens.HeroRadius,
-                            elevation = 9.dp
+                            elevation = 9.dp,
+                            accentGlowColor = tpColors.blueAccent,
+                            borderAccentColor = tpColors.blueAccent.copy(alpha = 0.32f)
                         ) {
                             Column(
                                 modifier = Modifier
@@ -1453,25 +1456,42 @@ fun PortfolioScreen(
                                         )
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    Box(
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.11f),
+                                        border = BorderStroke(
+                                            1.dp,
+                                            tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.45f else 0.28f)
+                                        ),
                                         modifier = Modifier
-                                            .heightIn(min = 38.dp)
+                                            .heightIn(min = 40.dp)
+                                            .minimumInteractiveComponentSize()
                                             .clip(CircleShape)
-                                            .background(tpColors.blueSoft)
                                             .clickable {
                                                 haptics.tap()
                                                 showRegisteredHoldingsSheet = true
                                             }
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = if (isId) "Kelola (${holdings.size})" else "Manage (${holdings.size})",
-                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = tpColors.blueOnSoft
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Tune,
+                                                contentDescription = null,
+                                                tint = if (tpColors.isDark) Color(0xFF60A5FA) else Color(0xFF007AFF),
+                                                modifier = Modifier.size(15.dp)
                                             )
-                                        )
+                                            Text(
+                                                text = if (isId) "Kelola (${holdings.size})" else "Manage (${holdings.size})",
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (tpColors.isDark) Color(0xFF93C5FD) else Color(0xFF0062CC)
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                 }
 

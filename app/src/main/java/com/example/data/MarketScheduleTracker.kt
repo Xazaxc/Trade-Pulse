@@ -27,8 +27,20 @@ enum class FedNoticeCategory(val badgeId: String, val badgeEn: String) {
     FOMC_DECISION("Jadwal FOMC", "FOMC Schedule"),
     FED_EMERGENCY("Pemberitahuan The Fed", "Fed Notice"),
     EXCHANGE_SCHEDULE("Perubahan Jam Bursa", "Exchange Hours"),
+    US_23_5_EXTENDED("Bursa AS 23/5 Jam", "US 23/5 Trading"),
     RATE_POLICY("Kebijakan Suku Bunga", "Rate Policy")
 }
+
+data class Us235ScheduleStatus(
+    val is235Active: Boolean = true,
+    val scheduleWindowId: String = "Minggu 20:00 – Jumat 20:00 ET (23 Jam / 5 Hari, jeda kliring 1 jam)",
+    val scheduleWindowEn: String = "Sunday 20:00 – Friday 20:00 ET (23 Hours / 5 Days, 1h clearing pause)",
+    val exchangeScope: String = "NYSE Arca • Nasdaq • Cboe EDGX (23/5 Extended & Overnight ATS)",
+    val matchedHeadlineTitle: String? = null,
+    val matchedHeadlineSource: String? = null,
+    val matchedHeadlineUrl: String? = null,
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
 
 data class FedScheduleAnnouncement(
     val id: String,
@@ -184,20 +196,38 @@ data class MarketScheduleSnapshot(
     val usOverride: LiveExchangePeriodOverride? = null,
     val idxOverride: LiveExchangePeriodOverride? = null,
     val liveAdvisories: List<FedScheduleAnnouncement> = emptyList(),
+    val us235Status: Us235ScheduleStatus = Us235ScheduleStatus(),
     val lastSyncedMillis: Long = 0L
 )
 
 /**
- * Thread-safe reactive store bridging live Yahoo Finance `currentTradingPeriod` exchange hours
- * and Federal Reserve / exchange schedule advisories directly to UI clocks & sheets.
+ * Thread-safe reactive store bridging live Yahoo Finance `currentTradingPeriod` exchange hours,
+ * US 23/5 extended/overnight schedule status, and Federal Reserve / exchange schedule news
+ * advisories directly to UI clocks & sheets.
  */
 object LiveMarketScheduleTracker {
+
+    private val us235Keywords = listOf(
+        "23/5", "23-hour", "23 hour", "23 jam", "24/5", "24-hour trading",
+        "overnight trading", "nyse arca 22", "nasdaq 24", "extended hours",
+        "round-the-clock", "perdagangan 23 jam", "sesi 23/5"
+    )
 
     private val _snapshot = MutableStateFlow(MarketScheduleSnapshot())
     val snapshot: StateFlow<MarketScheduleSnapshot> = _snapshot.asStateFlow()
 
     val current: MarketScheduleSnapshot
         get() = _snapshot.value
+
+    fun is235ScheduleHeadline(title: String): Boolean {
+        val lower = title.lowercase()
+        if (us235Keywords.any { lower.contains(it) }) return true
+        val hasExchange = lower.contains("nyse") || lower.contains("nasdaq") || lower.contains("cboe") ||
+            lower.contains("sec") || lower.contains("wall street") || lower.contains("saham as") || lower.contains("us stock")
+        val hasExtended = lower.contains("overnight") || lower.contains("23") || lower.contains("24") ||
+            lower.contains("nonstop") || lower.contains("extended trading") || lower.contains("jam perdagangan")
+        return hasExchange && hasExtended
+    }
 
     fun recordExchangeOverride(override: LiveExchangePeriodOverride) {
         val prev = _snapshot.value
@@ -220,9 +250,61 @@ object LiveMarketScheduleTracker {
         syncedAtMillis: Long = System.currentTimeMillis()
     ) {
         val prev = _snapshot.value
+        val matched235 = advisories.firstOrNull {
+            it.category == FedNoticeCategory.US_23_5_EXTENDED || is235ScheduleHeadline(it.title)
+        }
+        val next235 = if (matched235 != null) {
+            prev.us235Status.copy(
+                is235Active = true,
+                matchedHeadlineTitle = matched235.title,
+                matchedHeadlineSource = matched235.source,
+                matchedHeadlineUrl = matched235.url,
+                updatedAtMillis = syncedAtMillis
+            )
+        } else {
+            prev.us235Status
+        }
         _snapshot.value = prev.copy(
             liveAdvisories = advisories,
+            us235Status = next235,
             lastSyncedMillis = maxOf(prev.lastSyncedMillis, syncedAtMillis)
+        )
+    }
+
+    /**
+     * Scans live market headlines from RSS / news feeds so any breaking news on NYSE / Nasdaq / SEC
+     * 23/5 trading hours immediately updates the US 23/5 schedule status & live advisories list.
+     */
+    fun inspectHeadlinesFor235Schedule(
+        headlines: List<MarketHeadline>,
+        nowMillis: Long = System.currentTimeMillis()
+    ) {
+        if (headlines.isEmpty()) return
+        val matched = headlines.firstOrNull { is235ScheduleHeadline(it.title) } ?: return
+        val prev = _snapshot.value
+        val pubMs = if (matched.publishedEpochSec > 0L) matched.publishedEpochSec * 1000L else nowMillis
+        val announcement = FedScheduleAnnouncement(
+            id = matched.id.ifBlank { "us_23_5_${matched.title.hashCode()}" },
+            title = matched.title.trim(),
+            publishedEpochMillis = pubMs,
+            source = matched.source.ifBlank { "US Exchange News" },
+            url = matched.url,
+            category = FedNoticeCategory.US_23_5_EXTENDED,
+            isUrgentScheduleChange = true
+        )
+        val mergedAdvisories = (listOf(announcement) + prev.liveAdvisories)
+            .distinctBy { it.title.lowercase().take(70) }
+            .take(5)
+        _snapshot.value = prev.copy(
+            liveAdvisories = mergedAdvisories,
+            us235Status = prev.us235Status.copy(
+                is235Active = true,
+                matchedHeadlineTitle = matched.title.trim(),
+                matchedHeadlineSource = matched.source.ifBlank { "US Exchange News" },
+                matchedHeadlineUrl = matched.url,
+                updatedAtMillis = nowMillis
+            ),
+            lastSyncedMillis = maxOf(prev.lastSyncedMillis, nowMillis)
         )
     }
 
@@ -230,3 +312,4 @@ object LiveMarketScheduleTracker {
         _snapshot.value = MarketScheduleSnapshot()
     }
 }
+

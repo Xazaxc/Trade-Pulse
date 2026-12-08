@@ -467,30 +467,33 @@ fun MarketsScreen(
                         }
 
                         com.example.domain.HomeSectionSlot.WEALTH_SUMMARY -> {
-                            item(key = "persistent_holdings_summary") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = bodyStartPad, end = horizPad, top = 10.dp, bottom = 2.dp)
-                                ) {
-                                    PersistentHoldingsSummaryWidget(
-                                        summary = holdingsSummary,
-                                        currency = state.currency,
-                                        usdToIdrRate = state.usdToIdrRate,
-                                        language = state.language,
-                                        onOpenPortfolio = onOpenPortfolio,
-                                        onQuickAddHolding = onQuickAddHolding,
-                                        onSelectAsset = onSelectAsset,
-                                        goldSummary = goldSummary,
-                                        onOpenGoldTab = { onOpenPortfolioSubTab(5) }
-                                    )
+                            if (!isLandscapeGrid) {
+                                item(key = "persistent_holdings_summary") {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = bodyStartPad, end = horizPad, top = 10.dp, bottom = 2.dp)
+                                    ) {
+                                        PersistentHoldingsSummaryWidget(
+                                            summary = holdingsSummary,
+                                            currency = state.currency,
+                                            usdToIdrRate = state.usdToIdrRate,
+                                            language = state.language,
+                                            onOpenPortfolio = onOpenPortfolio,
+                                            onQuickAddHolding = onQuickAddHolding,
+                                            onSelectAsset = onSelectAsset,
+                                            goldSummary = goldSummary,
+                                            onOpenGoldTab = { onOpenPortfolioSubTab(5) }
+                                        )
+                                    }
                                 }
                             }
                         }
 
                         com.example.domain.HomeSectionSlot.PSYCHOLOGY_PULSE -> {
                             item(key = "markets_psychology_pulse") {
-                                val psychAccent = if (tpColors.isDark) com.example.ui.theme.ApplePurpleDark else Color(0xFF7E22CE)
+                                val psychAccent = if (tpColors.isDark) com.example.ui.theme.ApplePurpleDark else Color(0xFF8B5CF6)
+                                val psychStatusGreen = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -555,7 +558,7 @@ fun MarketsScreen(
                                                     text = if (isId) psychologyProfile.dominantBlindSpotId else psychologyProfile.dominantBlindSpotEn,
                                                     style = MaterialTheme.typography.labelSmall.copy(
                                                         fontSize = 10.5.sp,
-                                                        color = tpColors.textSecondary
+                                                        color = if (psychologyProfile.isCalibrated) psychStatusGreen else tpColors.textSecondary
                                                     ),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -585,7 +588,23 @@ fun MarketsScreen(
                                         usdToIdrRate = state.usdToIdrRate,
                                         language = state.language,
                                         onSelectAsset = onSelectAsset,
-                                        onRefreshSentiment = onRefreshSentiment
+                                        onRefreshSentiment = onRefreshSentiment,
+                                        holdingsSummaryWidget = if (isLandscapeGrid) {
+                                            { bentoMod ->
+                                                PersistentHoldingsSummaryWidget(
+                                                    summary = holdingsSummary,
+                                                    currency = state.currency,
+                                                    usdToIdrRate = state.usdToIdrRate,
+                                                    language = state.language,
+                                                    onOpenPortfolio = onOpenPortfolio,
+                                                    onQuickAddHolding = onQuickAddHolding,
+                                                    onSelectAsset = onSelectAsset,
+                                                    modifier = bentoMod,
+                                                    goldSummary = goldSummary,
+                                                    onOpenGoldTab = { onOpenPortfolioSubTab(5) }
+                                                )
+                                            }
+                                        } else null
                                     )
                                 }
                             }

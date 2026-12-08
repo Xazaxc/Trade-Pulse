@@ -78,10 +78,10 @@ jobs:
           fi
           ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" || true
 
-      - name: Setup Gradle 9.3.1
+      - name: Setup Gradle 9.9.3
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.9.3'
 
       - name: Configure release signing keystore, Firebase config & env defaults
         env:
@@ -272,7 +272,7 @@ jobs:
           ls -lh build-release-apks
 
       - name: Upload APK build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: TradePulse-v${{ steps.version.outputs.name }}-Release-APK
           path: |

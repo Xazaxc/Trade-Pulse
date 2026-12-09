@@ -127,6 +127,8 @@ class MainActivity : ComponentActivity() {
         extractAndConsumeNotificationTarget(intent)
         // Install global uncaught force-close crash interceptor so sudden crashes persist diagnostics and auto-heal on restart
         LiveCrashAndStagedSelfHealEngine.installGlobalCrashInterceptor(applicationContext)
+        // Synchronous pre-composition guard: if previous run force-closed (e.g., UI layout / intrinsic crash), arm safe mode before Frame 1
+        LiveCrashAndStagedSelfHealEngine.armPreCompositionSafeModeIfNeeded(applicationContext)
         // Hydrate post-exit self-healed UI profile (with automatic boot-canary crash rollback) & behavioral feature blueprint
         com.example.domain.AutonomousUiSelfHealingEngine.loadPersistedProfile(applicationContext)
         com.example.domain.AutonomousFeatureSynthesizerEngine.loadPersistedState(applicationContext)
@@ -228,6 +230,9 @@ fun TradePulseApp(
         .blueprintFlow
         .collectAsStateWithLifecycle()
     val appUpdateState by tradePulseVm.appUpdateStateFlow.collectAsStateWithLifecycle()
+    val safeLayoutRecoveryMode by LiveCrashAndStagedSelfHealEngine
+        .safeLayoutRecoveryModeFlow
+        .collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(3_000L)
@@ -315,8 +320,9 @@ fun TradePulseApp(
     }
 
     LaunchedEffect(Unit) {
-        // Confirm active self-healed UI profile rendered safely without crashing (clears boot canary)
+        // Confirm active self-healed UI profile rendered safely without crashing (clears boot canary & safe layout latch)
         com.example.domain.AutonomousUiSelfHealingEngine.markActiveProfileRenderVerified(context)
+        LiveCrashAndStagedSelfHealEngine.clearSafeLayoutRecoveryMode(context)
         AssetLogoPrewarmer.prewarm(context, SymbolResolver.POPULAR_ASSETS_INDEX)
     }
 
@@ -499,7 +505,7 @@ fun TradePulseApp(
                         androidx.compose.animation.AnimatedContent(
                             targetState = selectedTab,
                             transitionSpec = {
-                                if (prefersReducedMotion) {
+                                if (prefersReducedMotion || safeLayoutRecoveryMode) {
                                     androidx.compose.animation.EnterTransition.None togetherWith
                                         androidx.compose.animation.ExitTransition.None
                                 } else {

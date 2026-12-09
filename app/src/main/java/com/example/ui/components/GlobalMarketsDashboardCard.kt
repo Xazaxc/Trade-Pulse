@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -144,7 +143,9 @@ fun GlobalMarketsDashboardCard(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val isWideLandscape = maxWidth >= 600.dp
+        val fullWidth = maxWidth
+        val isWideLandscape = fullWidth >= 600.dp
+        val halfCardWidth = (fullWidth - 10.dp) / 2f
 
         if (isWideLandscape) {
             if (holdingsSummaryWidget != null) {
@@ -152,19 +153,12 @@ fun GlobalMarketsDashboardCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Top Bento Row: Equal-height IntrinsicSize.Min pair (zero vertical dead space)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top
+                    // Top Bento Row: Crash-proof equal-height pair (zero IntrinsicSize.Min / zero vertical dead space)
+                    EqualHeightBentoRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalSpacing = 10.dp
                     ) {
-                        holdingsSummaryWidget(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
+                        holdingsSummaryWidget(Modifier.fillMaxSize())
                         MajorIndicesSummaryCard(
                             majorIndices = majorIndices,
                             mergedSnapshots = mergedSnapshots,
@@ -173,27 +167,21 @@ fun GlobalMarketsDashboardCard(
                             usdToIdrRate = usdToIdrRate,
                             isId = isId,
                             onSelectAsset = onSelectAsset,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
+                            allowThreeColumns = halfCardWidth >= 500.dp,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                     // Bottom Bento Row: Equal-height Fear & Greed + Global Gold & Commodities pair
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.Top
+                    EqualHeightBentoRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalSpacing = 10.dp
                     ) {
                         FearAndGreedDashboardCard(
                             fearAndGreed = fearAndGreed,
                             sentimentState = sentimentState,
                             language = language,
                             onRefresh = onRefreshSentiment,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
+                            modifier = Modifier.fillMaxSize()
                         )
                         GlobalGoldAndCommoditiesCard(
                             goldAsset = goldAsset,
@@ -203,34 +191,26 @@ fun GlobalMarketsDashboardCard(
                             usdToIdrRate = usdToIdrRate,
                             isId = isId,
                             onSelectAsset = onSelectAsset,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                 }
             } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top
+                EqualHeightBentoRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalSpacing = 10.dp,
+                    weights = listOf(0.95f, 1.12f)
                 ) {
                     FearAndGreedDashboardCard(
                         fearAndGreed = fearAndGreed,
                         sentimentState = sentimentState,
                         language = language,
                         onRefresh = onRefreshSentiment,
-                        modifier = Modifier
-                            .weight(0.95f)
-                            .fillMaxHeight()
+                        modifier = Modifier.fillMaxSize()
                     )
 
                     Column(
-                        modifier = Modifier
-                            .weight(1.12f)
-                            .fillMaxHeight(),
+                        modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         MajorIndicesSummaryCard(
@@ -240,7 +220,8 @@ fun GlobalMarketsDashboardCard(
                             currency = currency,
                             usdToIdrRate = usdToIdrRate,
                             isId = isId,
-                            onSelectAsset = onSelectAsset
+                            onSelectAsset = onSelectAsset,
+                            allowThreeColumns = halfCardWidth >= 500.dp
                         )
 
                         GlobalGoldAndCommoditiesCard(
@@ -272,7 +253,8 @@ fun GlobalMarketsDashboardCard(
                     currency = currency,
                     usdToIdrRate = usdToIdrRate,
                     isId = isId,
-                    onSelectAsset = onSelectAsset
+                    onSelectAsset = onSelectAsset,
+                    allowThreeColumns = fullWidth >= 500.dp
                 )
 
                 FearAndGreedDashboardCard(
@@ -310,6 +292,7 @@ private fun MajorIndicesSummaryCard(
     usdToIdrRate: Double,
     isId: Boolean,
     onSelectAsset: (ResolvedAsset) -> Unit,
+    allowThreeColumns: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val haptics = rememberTactileHaptics()
@@ -375,11 +358,27 @@ private fun MajorIndicesSummaryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
+                    val usPillBg = if (tpColors.isDark) Color(0xFF133B6B) else Color(0xFF007AFF)
+                    val usPillInk = if (tpColors.isDark) Color(0xFF6BB5FF) else Color.White
+                    val livePillBg = if (isUsingOfflineCacheOnly) {
+                        tpColors.amberSoft
+                    } else if (tpColors.isDark) {
+                        Color(0xFF114D31)
+                    } else {
+                        Color(0xFF4BFF94)
+                    }
+                    val livePillInk = if (isUsingOfflineCacheOnly) {
+                        tpColors.amberText
+                    } else if (tpColors.isDark) {
+                        Color(0xFF8CFFBE)
+                    } else {
+                        Color(0xFF032B17)
+                    }
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(tpColors.blueSoft)
-                            .border(0.8.dp, tpColors.blueAccent.copy(alpha = 0.45f), CircleShape)
+                            .background(usPillBg)
+                            .border(0.8.dp, tpColors.blueAccent.copy(alpha = 0.65f), CircleShape)
                             .clickable(enabled = spxAsset != null && usSessionStatus != null) {
                                 if (spxAsset != null && usSessionStatus != null) {
                                     haptics.tap()
@@ -393,7 +392,7 @@ private fun MajorIndicesSummaryCard(
                             style = TabularMonoTextStyle.copy(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = tpColors.blueOnSoft
+                                color = usPillInk
                             )
                         )
                     }
@@ -402,10 +401,10 @@ private fun MajorIndicesSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (isUsingOfflineCacheOnly) tpColors.amberSoft else tpColors.greenSoft)
+                            .background(livePillBg)
                             .border(
                                 0.8.dp,
-                                (if (isUsingOfflineCacheOnly) tpColors.amberText else tpColors.greenAccent).copy(alpha = 0.45f),
+                                (if (isUsingOfflineCacheOnly) tpColors.amberText else Color(0xFF4BFF94)).copy(alpha = 0.65f),
                                 CircleShape
                             )
                             .padding(horizontal = 8.dp, vertical = 3.5.dp)
@@ -414,7 +413,7 @@ private fun MajorIndicesSummaryCard(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(if (isUsingOfflineCacheOnly) AppleAmber else tpColors.greenAccent)
+                                .background(if (isUsingOfflineCacheOnly) AppleAmber else livePillInk)
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
@@ -425,8 +424,8 @@ private fun MajorIndicesSummaryCard(
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = adaptive.constrainedBadgeSp(10f).sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isUsingOfflineCacheOnly) tpColors.amberText else tpColors.greenText
+                                fontWeight = FontWeight.ExtraBold,
+                                color = livePillInk
                             )
                         )
                     }
@@ -502,11 +501,10 @@ private fun MajorIndicesSummaryCard(
             Spacer(Modifier.height(8.dp))
 
             // Compact Info-Dense Bento Index Tiles with high/low day range & live session badge
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val useThreeColumns = maxWidth >= 500.dp && !adaptive.useTwoColBenchmarkGrid
+            val useThreeColumns = allowThreeColumns && !adaptive.useTwoColBenchmarkGrid
 
-                @Composable
-                fun renderIndexBentoTile(idxAsset: ResolvedAsset, tileModifier: Modifier, isFullRowTile: Boolean = false) {
+            @Composable
+            fun renderIndexBentoTile(idxAsset: ResolvedAsset, tileModifier: Modifier, isFullRowTile: Boolean = false) {
                     val snap = mergedSnapshots[idxAsset.tvSymbol]
                     val idxSession = remember(idxAsset.tvSymbol, liveClockMillis, scheduleSnapshot) {
                         MarketSessionHelper.getSessionStatus(idxAsset, liveClockMillis, scheduleSnapshot)
@@ -782,18 +780,14 @@ private fun MajorIndicesSummaryCard(
                 }
 
                 if (useThreeColumns) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    EqualHeightBentoRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalSpacing = 8.dp
                     ) {
                         majorIndices.forEach { idxAsset ->
                             renderIndexBentoTile(
                                 idxAsset,
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight(),
+                                Modifier.fillMaxSize(),
                                 isFullRowTile = false
                             )
                         }
@@ -802,22 +796,18 @@ private fun MajorIndicesSummaryCard(
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         val topPair = majorIndices.take(2)
                         if (topPair.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(IntrinsicSize.Min),
-                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            EqualHeightBentoRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalSpacing = 7.dp
                             ) {
                                 topPair.forEach { idxAsset ->
                                     renderIndexBentoTile(
                                         idxAsset,
-                                        Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight(),
+                                        Modifier.fillMaxSize(),
                                         isFullRowTile = false
                                     )
                                 }
-                                if (topPair.size == 1) Spacer(Modifier.weight(1f))
+                                if (topPair.size == 1) Spacer(Modifier.fillMaxWidth())
                             }
                         }
                         majorIndices.drop(2).forEach { idxAsset ->
@@ -825,7 +815,6 @@ private fun MajorIndicesSummaryCard(
                         }
                     }
                 }
-            }
         }
     }
 
@@ -1140,16 +1129,14 @@ private fun GlobalGoldAndCommoditiesCard(
                 }
             }
 
-            // Commodities Bento Grid: Tight 2x2 IntrinsicSize.Min Rows
+            // Commodities Bento Grid: Tight 2x2 Crash-Proof EqualHeightBentoRow Rows
             if (commodities.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     commodities.chunked(2).forEach { rowItems ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        EqualHeightBentoRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalSpacing = 7.dp
                         ) {
                             rowItems.forEach { comAsset ->
                                 CommodityGridSubTile(
@@ -1162,12 +1149,10 @@ private fun GlobalGoldAndCommoditiesCard(
                                         haptics.tap()
                                         onSelectAsset(comAsset)
                                     },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                            if (rowItems.size == 1) Spacer(Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -1647,19 +1632,16 @@ private fun FearAndGreedDashboardCard(
                     verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     driverItems.chunked(2).forEach { pair ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        EqualHeightBentoRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalSpacing = 7.dp
                         ) {
                             pair.forEach { (label, valText, score) ->
                                 val accent = scoreToneColor(score)
                                 val scoreTextInk = scoreTextToneColor(score, tpColors)
                                 Column(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
+                                        .fillMaxSize()
                                         .clip(RoundedCornerShape(groupRadius))
                                         .background(tpColors.subtleSurface)
                                         .border(0.75.dp, tpColors.cardBorder, RoundedCornerShape(groupRadius))
@@ -1720,6 +1702,7 @@ private fun FearAndGreedDashboardCard(
                                     }
                                 }
                             }
+                            if (pair.size == 1) Spacer(Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -2073,59 +2056,45 @@ private fun AppleFearAndGreedHeroMeter(
                 )
             }
 
-            // Full-Width Apple Weather AQI–style Spectrum Linear Track
+            // Full-Width Apple Weather AQI–style Spectrum Linear Track (Canvas — zero SubcomposeLayout)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BoxWithConstraints(
+                androidx.compose.foundation.Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(18.dp),
-                    contentAlignment = Alignment.CenterStart
+                        .height(18.dp)
                 ) {
-                    val trackWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-                        maxWidth.toPx()
-                    }
-                    val thumbSizePx = with(androidx.compose.ui.platform.LocalDensity.current) {
-                        16.dp.toPx()
-                    }
-                    val thumbX = ((trackWidthPx - thumbSizePx) * animFraction)
-                        .roundToInt()
-                        .coerceAtLeast(0)
-
-                    // Gradient Spectrum Pill
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        AppleRed,
-                                        Color(0xFFFF9500),
-                                        Color(0xFFFFCC00),
-                                        Color(0xFF69D887),
-                                        AppleGreen
-                                    )
-                                )
+                    val trackH = 8.dp.toPx()
+                    val trackY = (size.height - trackH) / 2f
+                    val trackRadius = trackH / 2f
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                AppleRed,
+                                Color(0xFFFF9500),
+                                Color(0xFFFFCC00),
+                                Color(0xFF69D887),
+                                AppleGreen
                             )
+                        ),
+                        topLeft = Offset(0f, trackY),
+                        size = Size(size.width, trackH),
+                        cornerRadius = CornerRadius(trackRadius, trackRadius)
                     )
-
-                    // Crisp Elevated Bead Indicator
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(thumbX, 0) }
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(Color.White),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(zoneInk)
-                        )
-                    }
+                    val outerR = 8.dp.toPx()
+                    val innerR = 4.5.dp.toPx()
+                    val cx = (outerR + (size.width - outerR * 2f).coerceAtLeast(0f) * animFraction)
+                        .coerceIn(outerR, (size.width - outerR).coerceAtLeast(outerR))
+                    val cy = size.height / 2f
+                    drawCircle(
+                        color = Color.White,
+                        radius = outerR,
+                        center = Offset(cx, cy)
+                    )
+                    drawCircle(
+                        color = zoneInk,
+                        radius = innerR,
+                        center = Offset(cx, cy)
+                    )
                 }
 
                 Row(

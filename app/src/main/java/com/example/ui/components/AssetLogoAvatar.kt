@@ -524,11 +524,11 @@ private fun NewsTopicFallbackTile(
     modifier: Modifier = Modifier
 ) {
     val (colors, icon) = when (topic) {
-        NewsTopic.TECH_TRENDS -> listOf(Color(0xFF4F46E5), Color(0xFF1E1B4B)) to Icons.Rounded.Memory
-        NewsTopic.GLOBAL_ECONOMICS -> listOf(Color(0xFF0284C7), Color(0xFF0C4A6E)) to Icons.Rounded.Language
-        NewsTopic.COMMODITIES_GOLD -> listOf(Color(0xFFD97706), Color(0xFF78350F)) to Icons.Rounded.Diamond
-        NewsTopic.CRYPTO_DIGITAL -> listOf(Color(0xFFF59E0B), Color(0xFF92400E)) to Icons.Rounded.CurrencyBitcoin
-        NewsTopic.MARKET_ANALYSIS, NewsTopic.ALL -> listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF)) to Icons.Rounded.AutoGraph
+        NewsTopic.TECH_TRENDS -> listOf(Color(0xFF6366F1), Color(0xFF4338CA)) to Icons.Rounded.Memory
+        NewsTopic.GLOBAL_ECONOMICS -> listOf(Color(0xFF29A3FF), Color(0xFF007AFF)) to Icons.Rounded.Language
+        NewsTopic.COMMODITIES_GOLD -> listOf(Color(0xFFFBBF24), Color(0xFFD97706)) to Icons.Rounded.Diamond
+        NewsTopic.CRYPTO_DIGITAL -> listOf(Color(0xFFF59E0B), Color(0xFFB45309)) to Icons.Rounded.CurrencyBitcoin
+        NewsTopic.MARKET_ANALYSIS, NewsTopic.ALL -> listOf(Color(0xFF38ACFF), Color(0xFF007AFF)) to Icons.Rounded.AutoGraph
     }
     Box(
         modifier = modifier.background(Brush.linearGradient(colors)),
@@ -590,14 +590,14 @@ private fun BespokeFallbackEmblem(
         )
         asset.category == AssetCategory.FOREX -> CommodityCircleBadge(
             size = size,
-            colors = listOf(Color(0xFF34C759), Color(0xFF15803D)),
+            colors = listOf(Color(0xFF6BFFAA), Color(0xFF22E57C)),
             icon = Icons.Rounded.CurrencyExchange,
-            tint = Color.White,
+            tint = Color(0xFF032B17),
             modifier = modifier
         )
         asset.category == AssetCategory.INDEX -> CommodityCircleBadge(
             size = size,
-            colors = listOf(Color(0xFF5856D6), Color(0xFF3730A3)),
+            colors = listOf(Color(0xFF7B8BFF), Color(0xFF5856D6)),
             icon = Icons.Rounded.ShowChart,
             tint = Color.White,
             modifier = modifier
@@ -614,7 +614,7 @@ private fun BankMandiriCircleLogo(size: Dp, modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF004C97), Color(0xFF003370), Color(0xFF00214D))
+                    colors = listOf(Color(0xFF29A3FF), Color(0xFF007AFF), Color(0xFF0055C4))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -787,12 +787,12 @@ private fun MonogramCircleFallback(
     modifier: Modifier = Modifier
 ) {
     val gradientColors = when (asset.category) {
-        AssetCategory.US_STOCK -> listOf(Color(0xFF38ACFF), Color(0xFF0A84FF))
-        AssetCategory.IDX_STOCK -> listOf(Color(0xFF28EE78), Color(0xFF00C858))
-        AssetCategory.CRYPTO -> listOf(Color(0xFFF59E0B), Color(0xFFB45309))
-        AssetCategory.INDEX -> listOf(Color(0xFF6366F1), Color(0xFF4338CA))
-        AssetCategory.FUTURES -> listOf(Color(0xFFD97706), Color(0xFF92400E))
-        AssetCategory.FOREX -> listOf(Color(0xFF0EA5E9), Color(0xFF0369A1))
+        AssetCategory.US_STOCK -> listOf(Color(0xFF38ACFF), Color(0xFF007AFF))
+        AssetCategory.IDX_STOCK -> listOf(Color(0xFF6BFFAA), Color(0xFF28E87A))
+        AssetCategory.CRYPTO -> listOf(Color(0xFFFBBF24), Color(0xFFD97706))
+        AssetCategory.INDEX -> listOf(Color(0xFF818CF8), Color(0xFF5856D6))
+        AssetCategory.FUTURES -> listOf(Color(0xFFFBBF24), Color(0xFFB45309))
+        AssetCategory.FOREX -> listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
     }
     Box(
         modifier = modifier

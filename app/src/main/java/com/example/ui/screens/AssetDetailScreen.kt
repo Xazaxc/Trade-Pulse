@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -102,6 +101,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.EqualHeightBentoRow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1207,13 +1207,13 @@ private fun DetailSectionTabBar(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             colors = if (isDark) {
                                 listOf(
-                                    Color(0xFF2DA1FF),
+                                    Color(0xFF29A3FF),
                                     Color(0xFF0A84FF)
                                 )
                             } else {
                                 listOf(
-                                    Color(0xFF38ACFF),
-                                    Color(0xFF0A84FF)
+                                    Color(0xFF29A3FF),
+                                    Color(0xFF007AFF)
                                 )
                             }
                         )
@@ -1224,8 +1224,8 @@ private fun DetailSectionTabBar(
                     drawRoundRect(
                         brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.58f),
-                                Color(0xFF9CD4FF).copy(alpha = 0.35f)
+                                Color.White.copy(alpha = 0.45f),
+                                Color(0xFF7BC2FF).copy(alpha = 0.28f)
                             )
                         ),
                         topLeft = androidx.compose.ui.geometry.Offset(0.6f, 0.6f),
@@ -1248,7 +1248,7 @@ private fun DetailSectionTabBar(
                     val textColor = if (isSelected) {
                         Color.White
                     } else {
-                        tpColors.textPrimary.copy(alpha = 0.84f)
+                        tpColors.textPrimary.copy(alpha = 0.88f)
                     }
 
                     Row(
@@ -1285,7 +1285,7 @@ private fun DetailSectionTabBar(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(if (isSelected) Color(0xFF9BFFB8) else tpColors.greenAccent)
+                                    .background(if (isSelected) Color(0xFF4BFF94) else tpColors.greenAccent)
                             )
                         }
                     }
@@ -1366,7 +1366,7 @@ private fun TechnicalSwipeableCompartmentSection(
                             .background(
                                 brush = if (isSelected) {
                                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                                        listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
+                                        listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
                                     )
                                 } else {
                                     androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -3295,11 +3295,9 @@ private fun TradingPlanCard(
             val tp2Soft = if (tpColors.isDark) Color(0x2E14B8A6) else Color(0xFFE6FFFA)
             val tp2Dot = if (tpColors.isDark) Color(0xFF2DD4BF) else Color(0xFF0D9488)
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            EqualHeightBentoRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalSpacing = 8.dp
             ) {
                 PlanMetricTile(
                     label = if (isId) "Zona Entry" else "Entry Zone",
@@ -3309,7 +3307,7 @@ private fun TradingPlanCard(
                     dotColor = tpColors.blueAccent,
                     badgeBg = tpColors.blueSoft,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .fillMaxHeight()
                         .testTag("plan_tile_entry")
                 )
@@ -3321,7 +3319,7 @@ private fun TradingPlanCard(
                     dotColor = tpColors.redAccent,
                     badgeBg = tpColors.redSoft,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .fillMaxHeight()
                         .testTag("plan_tile_sl")
                 )
@@ -3329,11 +3327,9 @@ private fun TradingPlanCard(
 
             Spacer(Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            EqualHeightBentoRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalSpacing = 8.dp
             ) {
                 PlanMetricTile(
                     label = "Target TP1",
@@ -3343,7 +3339,7 @@ private fun TradingPlanCard(
                     dotColor = tpColors.greenAccent,
                     badgeBg = tpColors.greenSoft,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .fillMaxHeight()
                         .testTag("plan_tile_tp1")
                 )
@@ -3355,7 +3351,7 @@ private fun TradingPlanCard(
                     dotColor = tp2Dot,
                     badgeBg = tp2Soft,
                     modifier = Modifier
-                        .weight(1f)
+                        .fillMaxWidth()
                         .fillMaxHeight()
                         .testTag("plan_tile_tp2")
                 )

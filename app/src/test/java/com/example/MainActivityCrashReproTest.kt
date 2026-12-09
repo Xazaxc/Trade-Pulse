@@ -155,4 +155,56 @@ class MainActivityCrashReproTest {
             Thread.setDefaultUncaughtExceptionHandler(prevHandler)
         }
     }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w892dp-h412dp-land-xxhdpi")
+    fun launchMainActivity_landscapePhone_doesNotForceClose() {
+        val uncaughtRef = AtomicReference<Throwable?>(null)
+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            uncaughtRef.compareAndSet(null, throwable)
+        }
+        try {
+            composeRule.waitForIdle()
+            if (composeRule.onAllNodesWithTag("onboarding_skip_button").fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithTag("onboarding_skip_button").performClick()
+                composeRule.waitForIdle()
+            }
+            composeRule.onNodeWithTag("persistent_holdings_summary_widget").assertExists()
+            composeRule.onNodeWithTag("dashboard_major_indices_card").assertExists()
+            composeRule.onNodeWithTag("tab_portfolio").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("tab_calculator").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("tab_markets").performClick()
+            composeRule.waitForIdle()
+            assertNull("Uncaught landscape phone exception: ${uncaughtRef.get()?.stackTraceToString()}", uncaughtRef.get())
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(prevHandler)
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "sw600dp-w1024dp-h720dp-land-xhdpi")
+    fun launchMainActivity_landscapeTablet_doesNotForceClose() {
+        val uncaughtRef = AtomicReference<Throwable?>(null)
+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            uncaughtRef.compareAndSet(null, throwable)
+        }
+        try {
+            composeRule.waitForIdle()
+            if (composeRule.onAllNodesWithTag("onboarding_skip_button").fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithTag("onboarding_skip_button").performClick()
+                composeRule.waitForIdle()
+            }
+            composeRule.onNodeWithTag("persistent_holdings_summary_widget").assertExists()
+            composeRule.onNodeWithTag("dashboard_major_indices_card").assertExists()
+            composeRule.onNodeWithTag("dashboard_sentiment_card").assertExists()
+            composeRule.onNodeWithTag("dashboard_global_commodities_card").assertExists()
+            assertNull("Uncaught landscape tablet exception: ${uncaughtRef.get()?.stackTraceToString()}", uncaughtRef.get())
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(prevHandler)
+        }
+    }
 }

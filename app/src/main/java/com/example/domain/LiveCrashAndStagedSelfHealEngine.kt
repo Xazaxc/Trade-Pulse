@@ -131,6 +131,7 @@ object LiveCrashAndStagedSelfHealEngine {
     private const val KEY_CRASH_WINDOW_TS = "crash_window_ts_v1"
     private const val KEY_TOTAL_RECOVERIES = "total_auto_recoveries_v1"
     private const val KEY_LEARNED_RULES = "learned_remediation_rules_v1"
+    private const val KEY_SAFE_LAYOUT_MODE = "safe_layout_recovery_mode_v1"
     private const val CRASH_LOOP_WINDOW_MS = 180_000L
 
     private val lock = Any()
@@ -164,6 +165,9 @@ object LiveCrashAndStagedSelfHealEngine {
 
     private val _recoveryStateFlow = MutableStateFlow(LiveRecoverySessionState())
     val recoveryStateFlow: StateFlow<LiveRecoverySessionState> = _recoveryStateFlow.asStateFlow()
+
+    private val _safeLayoutRecoveryModeFlow = MutableStateFlow(false)
+    val safeLayoutRecoveryModeFlow: StateFlow<Boolean> = _safeLayoutRecoveryModeFlow.asStateFlow()
 
     @Volatile
     private var unresolvedFaultCount: Int = 0
@@ -256,6 +260,48 @@ object LiveCrashAndStagedSelfHealEngine {
         val raw = prefs.getString(KEY_PENDING_CRASH, null) ?: return null
         val parsed = deserializeCrashRecord(raw) ?: return null
         return if (parsed.repaired) null else parsed
+    }
+
+    /**
+     * Synchronous pre-composition guard called in `MainActivity.onCreate` BEFORE `setContent`.
+     * Reads any pending prior force-close crash record (such as landscape intrinsic / Compose crashes)
+     * and immediately arms safe layout fallback before Frame 1 renders so crash loops cannot occur.
+     */
+    @SuppressLint("ApplySharedPref")
+    fun armPreCompositionSafeModeIfNeeded(context: Context): Boolean {
+        val ctx = context.applicationContext
+        appContext = ctx
+        val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val pending = readPendingCrashRecord(ctx)
+        val persistedSafe = prefs.getBoolean(KEY_SAFE_LAYOUT_MODE, false)
+        val shouldArm = persistedSafe || pending != null
+        _safeLayoutRecoveryModeFlow.value = shouldArm
+        if (shouldArm && !persistedSafe) {
+            prefs.edit().putBoolean(KEY_SAFE_LAYOUT_MODE, true).commit()
+        }
+        if (pending != null) {
+            AppExecutionLogBus.log(
+                category = ProcessLogCategory.SELF_HEAL,
+                severity = ProcessLogSeverity.WARN,
+                algorithmName = "PreCompositionGuard",
+                stageFlow = "OnCreateBeforeSetContent -> SafeLayoutArmed(${pending.domain.name})",
+                message = "Deteksi crash sebelum render Frame 1 (${pending.exceptionClass}): mode tata letak aman diaktifkan."
+            )
+        }
+        return shouldArm
+    }
+
+    /**
+     * Releases safe layout fallback mode once the current frame tree & background self-heal
+     * supervisor verify clean rendering without uncaught exceptions.
+     */
+    fun clearSafeLayoutRecoveryMode(context: Context? = appContext) {
+        _safeLayoutRecoveryModeFlow.value = false
+        (context?.applicationContext ?: appContext)
+            ?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putBoolean(KEY_SAFE_LAYOUT_MODE, false)
+            ?.apply()
     }
 
     /**
@@ -730,6 +776,7 @@ object LiveCrashAndStagedSelfHealEngine {
         stagedStepDelayMs = 480L
         appBridge = null
         boundaryPhaseSink = null
+        _safeLayoutRecoveryModeFlow.value = false
         _recoveryStateFlow.value = LiveRecoverySessionState()
     }
 

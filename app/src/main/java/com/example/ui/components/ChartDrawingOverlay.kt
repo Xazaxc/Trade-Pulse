@@ -442,7 +442,7 @@ private fun ChartMiniFilterPill(
     val tpColors = TradePulseTheme.colors
     val pillBg = when {
         selected -> accentColor.copy(alpha = if (tpColors.isDark) 0.28f else 0.16f)
-        tpColors.isDark -> Color(0xFF122136)
+        tpColors.isDark -> tpColors.subtleSurface
         else -> Color.White
     }
     val pillBorder = if (selected) {

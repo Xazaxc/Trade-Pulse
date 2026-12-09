@@ -79,9 +79,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val SoftAzureBlueLight = Color(0xFF007AFF)
-private val SoftAzureBlueDark = Color(0xFF2997FF)
+private val SoftAzureBlueDark = Color(0xFF0A84FF)
 private val ThinkingCyanLight = Color(0xFF06B6D4)
-private val ThinkingCyanDark = Color(0xFF38BDF8)
+private val ThinkingCyanDark = Color(0xFF38ACFF)
 private val ThinkingIndigoLight = Color(0xFF5856D6)
 private val ThinkingIndigoDark = Color(0xFF818CF8)
 

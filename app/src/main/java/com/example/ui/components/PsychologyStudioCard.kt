@@ -269,7 +269,7 @@ fun PsychologyStudioCard(
                                 .background(
                                     brush = if (selected) {
                                         androidx.compose.ui.graphics.Brush.verticalGradient(
-                                            listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
+                                            listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
                                         )
                                     } else {
                                         androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -1013,7 +1013,7 @@ private fun LivePricePredictionLabSection(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = CircleShape,
-                    color = AppleSystemBlue,
+                    color = tpColors.blueAccent,
                     modifier = Modifier
                         .heightIn(min = 36.dp)
                         .clip(CircleShape)
@@ -1250,7 +1250,7 @@ private fun LivePricePredictionLabSection(
                             activeAnalysis?.decision?.name ?: "UNKNOWN"
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = AppleSystemBlue, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent, contentColor = Color.White),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()

@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -999,56 +999,70 @@ fun CandlestickForecastCard(
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
+                            val dividerLineColor = tpColors.hairline
+                            EqualHeightBentoRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(IntrinsicSize.Min)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(tpColors.subtleSurface)
-                                    .padding(vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .drawBehind {
+                                        val strokeW = 1.dp.toPx()
+                                        val yPad = 6.dp.toPx()
+                                        val x1 = size.width / 3f
+                                        val x2 = (size.width * 2f) / 3f
+                                        drawLine(
+                                            color = dividerLineColor,
+                                            start = androidx.compose.ui.geometry.Offset(x1, yPad),
+                                            end = androidx.compose.ui.geometry.Offset(x1, size.height - yPad),
+                                            strokeWidth = strokeW
+                                        )
+                                        drawLine(
+                                            color = dividerLineColor,
+                                            start = androidx.compose.ui.geometry.Offset(x2, yPad),
+                                            end = androidx.compose.ui.geometry.Offset(x2, size.height - yPad),
+                                            strokeWidth = strokeW
+                                        )
+                                    }
+                                    .padding(vertical = 8.dp),
+                                horizontalSpacing = 0.dp
                             ) {
                                 if (isPerSecond && perSecondSnapshot != null) {
                                     CalibrationMetricColumn(
                                         label = if (isId) "Cakupan" else "Coverage",
                                         value = "${perSecondSnapshot.analysisCoveragePct}%",
                                         valueColor = tpColors.greenText,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
-                                    Box(Modifier.width(1.dp).fillMaxHeight().background(tpColors.hairline))
                                     CalibrationMetricColumn(
                                         label = "Kecepatan",
                                         value = String.format(Locale.US, "%+.1f bps", perSecondSnapshot.tickVelocityBps),
                                         valueColor = tpColors.blueAccent,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
-                                    Box(Modifier.width(1.dp).fillMaxHeight().background(tpColors.hairline))
                                     CalibrationMetricColumn(
                                         label = "Vol 1s",
                                         value = String.format(Locale.US, "%.1f bps", perSecondSnapshot.microVolatilityBps),
                                         valueColor = tpColors.textPrimary,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 } else {
                                     CalibrationMetricColumn(
                                         label = if (isId) "Kalibrasi" else "Calibration",
                                         value = "${calibration.calibrationQualityPct}%",
                                         valueColor = tierFg,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
-                                    Box(Modifier.width(1.dp).fillMaxHeight().background(tpColors.hairline))
                                     CalibrationMetricColumn(
                                         label = if (isId) "Konsensus" else "Consensus",
                                         value = "${calibration.modelAgreementPct}%",
                                         valueColor = tpColors.blueAccent,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
-                                    Box(Modifier.width(1.dp).fillMaxHeight().background(tpColors.hairline))
                                     CalibrationMetricColumn(
                                         label = "CLV",
                                         value = String.format(Locale.US, "%+.2f", activeForecast.closeLocationValue),
                                         valueColor = tpColors.textPrimary,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }

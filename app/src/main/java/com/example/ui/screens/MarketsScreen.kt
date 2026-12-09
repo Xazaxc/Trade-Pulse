@@ -1157,23 +1157,23 @@ private fun MarketCategoryTabBar(
             MarketCategoryFilter.entries.forEach { filter ->
                 val isSelected = filter == selectedFilter
                 val dotColor = when (filter) {
-                    MarketCategoryFilter.US_STOCK -> Color(0xFF1894FF)
-                    MarketCategoryFilter.CRYPTO -> Color(0xFF9F67FF)
-                    MarketCategoryFilter.GOLD_COMMODITIES -> Color(0xFFFFA800)
-                    MarketCategoryFilter.MACRO -> Color(0xFF00B8F0)
-                    MarketCategoryFilter.IDX_STOCK -> Color(0xFF00DC64)
-                    MarketCategoryFilter.ALL -> Color(0xFF1894FF)
+                    MarketCategoryFilter.US_STOCK -> Color(0xFF0A84FF)
+                    MarketCategoryFilter.CRYPTO -> Color(0xFFA77BFF)
+                    MarketCategoryFilter.GOLD_COMMODITIES -> Color(0xFFFFB020)
+                    MarketCategoryFilter.MACRO -> Color(0xFF38ACFF)
+                    MarketCategoryFilter.IDX_STOCK -> Color(0xFF4BFF94)
+                    MarketCategoryFilter.ALL -> Color(0xFF0A84FF)
                 }
 
                 val pillBrush = if (isSelected) {
                     Brush.horizontalGradient(
-                        listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
+                        listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
                     )
                 } else {
                     Brush.horizontalGradient(
                         listOf(
-                            if (tpColors.isDark) Color(0xFF232C3B) else Color(0xFFEAF2FD),
-                            if (tpColors.isDark) Color(0xFF1C2431) else Color(0xFFF4F8FF)
+                            if (tpColors.isDark) Color(0xFF182C4A) else Color(0xFFE6F1FF),
+                            if (tpColors.isDark) Color(0xFF13223A) else Color(0xFFF2F7FF)
                         )
                     )
                 }
@@ -1186,7 +1186,7 @@ private fun MarketCategoryTabBar(
                         .background(pillBrush)
                         .border(
                             width = if (isSelected) 1.dp else 0.75.dp,
-                            color = if (isSelected) Color(0xFF70C2FF) else tpColors.blueAccent.copy(alpha = 0.24f),
+                            color = if (isSelected) Color(0xFF7BC2FF) else tpColors.blueAccent.copy(alpha = 0.28f),
                             shape = CircleShape
                         )
                         .clickable { onSelectCategory(filter) }

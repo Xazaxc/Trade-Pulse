@@ -788,11 +788,11 @@ fun InteractiveCandlestickChart(
             .clip(RoundedCornerShape(ConcentricTokens.TileRadius))
             .background(
                 if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg
-                else Color(0xFFF3F8FF)
+                else Color(0xFFEAF7FF)
             )
             .border(
                 width = 1.dp,
-                color = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFBAD8FF),
+                color = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFF8CD9FF),
                 shape = RoundedCornerShape(ConcentricTokens.TileRadius)
             )
 
@@ -853,8 +853,8 @@ fun InteractiveCandlestickChart(
                 val topPadPx = with(density) { 10.dp.toPx() }
                 val bottomPadPx = with(density) { 8.dp.toPx() }
 
-                val gridColor = if (tpColors.isDark) com.example.ui.theme.ProChartGrid else Color(0xFFD6E6FA)
-                val hairlineColor = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFBAD8FF)
+                val gridColor = if (tpColors.isDark) com.example.ui.theme.ProChartGrid else Color(0xFFC4E7FF)
+                val hairlineColor = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFF8CD9FF)
                 val labelColor = if (tpColors.isDark) com.example.ui.theme.ProChartAxisText else tpColors.textSecondary
                 val axisLabelStyle: TextStyle = TabularMonoTextStyle.copy(
                     fontSize = 9.5.sp,
@@ -866,7 +866,7 @@ fun InteractiveCandlestickChart(
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
-                val ema9Color = Color(0xFF2DA1FF)
+                val ema9Color = Color(0xFF0A84FF)
                 val ema20Color = Color(0xFFFFB800)
                 val crosshairColor = com.example.ui.theme.ProChartCrosshair
                 val canvasWidthPx = with(density) { maxWidth.toPx() }
@@ -1928,18 +1928,18 @@ private fun ChartToolPillButton(
     val bgModifier = if (isSelected) {
         Modifier.background(
             Brush.verticalGradient(
-                listOf(Color(0xFF2DA1FF), Color(0xFF0A84FF))
+                listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
             )
         )
     } else {
         Modifier.background(
-            if (tpColors.isDark) Color(0xFF122136) else Color.White
+            if (tpColors.isDark) Color(0xFF132D4B) else Color.White
         )
     }
     val border = if (isSelected) {
-        Color(0xFF70C2FF)
+        Color(0xFF7BC2FF)
     } else {
-        tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.34f else 0.24f)
+        tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.42f else 0.30f)
     }
     val fg = if (isSelected) Color.White else tpColors.textPrimary
 
@@ -1998,7 +1998,7 @@ private fun ChartIconPillButton(
         modifier = modifier
             .size(33.dp)
             .clip(CircleShape)
-            .background(if (tpColors.isDark) Color(0xFF122136) else Color.White)
+            .background(if (tpColors.isDark) Color(0xFF132D4B) else Color.White)
             .border(
                 0.85.dp,
                 tpColors.blueAccent.copy(alpha = if (enabled) 0.36f else 0.14f),

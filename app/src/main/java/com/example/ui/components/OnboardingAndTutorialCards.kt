@@ -301,7 +301,7 @@ fun FirstInstallOnboardingShowcaseCard(
                 howToId = "Cara Pakai: Di layar saham ketuk tab 'Trading Plan' untuk level Entry/SL/TP, lalu gunakan Tab Kalkulator di bawah untuk hitung lot aman.",
                 howToEn = "How to Use: Inside any stock screen tap 'Trading Plan' for Entry/SL/TP levels, then use the bottom Calculator tab for safe lot sizing.",
                 icon = Icons.Rounded.Insights,
-                accentColor = Color(0xFF0284C7),
+                accentColor = Color(0xFF007AFF),
                 imageResId = R.drawable.img_ob_quant_plan_1796386544939
             ),
             OnboardingCarouselSlide(
@@ -314,7 +314,7 @@ fun FirstInstallOnboardingShowcaseCard(
                 howToId = "Cara Pakai: Di Tab Portofolio buka 'Jurnal' untuk mencatat transaksi (ketuk tombol biru untuk ringkasan) atau 'Psikologi' untuk Prediksi Live.",
                 howToEn = "How to Use: In Portfolio open 'Journal' to log trades (tap the blue button for insights) or 'Mindset' for Live Predictions.",
                 icon = Icons.Rounded.Psychology,
-                accentColor = Color(0xFF059669),
+                accentColor = Color(0xFF4BFF94),
                 imageResId = R.drawable.img_ob_mind_brain_1796386544738
             )
         )
@@ -346,7 +346,7 @@ fun FirstInstallOnboardingShowcaseCard(
                 detailBodyId = "Pusat kendali seluruh aset Anda. Memiliki 6 sub-tab: (1) Kurva Pertumbuhan & Daftar Aset, (2) Pantauan & Heatmap, (3) Kuantitatif VaR & Rebalance, (4) Jurnal Trading, (5) Psikologi & Prediksi Live, serta (6) Pelacak Emas Digital & Fisik Lintas Aplikasi.",
                 detailBodyEn = "Command center for all your holdings with 6 sub-tabs: (1) Growth Curve & Holdings, (2) Watchlist & Heatmap, (3) Quant VaR & Rebalance, (4) Trading Journal, (5) Mindset & Live Prediction, and (6) Multi-Platform Digital & Physical Gold Tracker.",
                 icon = Icons.Rounded.AccountBalanceWallet,
-                accentColor = Color(0xFF0284C7)
+                accentColor = Color(0xFF007AFF)
             ),
             InteractiveNavigationHotspot(
                 id = "trading_plan_hotspot",
@@ -444,43 +444,37 @@ fun FirstInstallOnboardingShowcaseCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = if (isId) {
-                                "Selamat Datang di TradePulse"
-                            } else {
-                                "Welcome to TradePulse"
-                            },
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = tpColors.textPrimary,
-                                letterSpacing = (-0.3).sp
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (isId) {
-                                "Panduan Fitur • Langkah ${pagerState.currentPage + 1} dari ${carouselSlides.size}"
-                            } else {
-                                "Feature Tour • Step ${pagerState.currentPage + 1} of ${carouselSlides.size}"
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Medium,
-                                color = tpColors.textSecondary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = if (isId) {
+                            "Selamat Datang di TradePulse"
+                        } else {
+                            "Welcome to TradePulse"
+                        },
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.textPrimary,
+                            letterSpacing = (-0.3).sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (isId) {
+                            "Panduan Fitur • Langkah ${pagerState.currentPage + 1} dari ${carouselSlides.size}"
+                        } else {
+                            "Feature Tour • Step ${pagerState.currentPage + 1} of ${carouselSlides.size}"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            color = tpColors.textSecondary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 // Sleek iOS Translucent Capsule Skip Pill (matches "× Tutup" style in screenshot)
@@ -1138,14 +1132,14 @@ fun FirstTimeStockChartTutorialCard(
     val isLastTab = pagerState.currentPage == tabPages.lastIndex
 
     val cardBrush = if (tpColors.isDark) {
-        Brush.verticalGradient(listOf(Color(0xFF171D28), Color(0xFF10141D)))
+        Brush.verticalGradient(listOf(Color(0xFF152942), Color(0xFF0F1F33)))
     } else {
-        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF6F8FC)))
+        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEAF7FF)))
     }
-    val iOSBorder = if (tpColors.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFDCE4F0)
-    val iOSCapBg = if (tpColors.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFEEF2F8)
-    val iOSCapBorder = if (tpColors.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFD5DFEE)
-    val iOSSegTrackBg = if (tpColors.isDark) Color(0xFF0B0F17) else Color(0xFFEAEEF6)
+    val iOSBorder = if (tpColors.isDark) Color(0xFF29A3FF).copy(alpha = 0.28f) else Color(0xFFBDD9FF)
+    val iOSCapBg = if (tpColors.isDark) Color(0xFF0A84FF).copy(alpha = 0.18f) else Color(0xFFE8F2FF)
+    val iOSCapBorder = if (tpColors.isDark) Color(0xFF29A3FF).copy(alpha = 0.30f) else Color(0xFFB5D4FF)
+    val iOSSegTrackBg = if (tpColors.isDark) Color(0xFF0C1A2D) else Color(0xFFE8F2FF)
 
     Surface(
         modifier = modifier
@@ -1164,40 +1158,16 @@ fun FirstTimeStockChartTutorialCard(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Sleek iOS Header matching screenshot (Squircle Icon + Title + Capsule "× Tutup" Pill)
+            // 1. Clean iOS Header without stock-card icon + Capsule "× Tutup" Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(11.dp),
-                    modifier = Modifier.weight(1f)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(activeAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.12f))
-                            .border(
-                                width = 0.75.dp,
-                                color = activeAccent.copy(alpha = 0.30f),
-                                shape = RoundedCornerShape(12.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = activePage.icon,
-                            contentDescription = null,
-                            tint = activeAccent,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
                         Text(
                             text = if (isId) {
                                 "Panduan Saham $assetSymbol"
@@ -1225,7 +1195,6 @@ fun FirstTimeStockChartTutorialCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
                 }
 
                 // Sleek iOS Capsule "× Tutup" button matching screenshot

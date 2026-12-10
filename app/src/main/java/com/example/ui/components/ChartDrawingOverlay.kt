@@ -249,9 +249,9 @@ fun ChartIndicatorsAndDrawingBar(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
-    val purpleAccent = if (tpColors.isDark) Color(0xFFC084FC) else Color(0xFF9333EA)
+    val purpleAccent = if (tpColors.isDark) ApplePurpleDark else Color(0xFF7E22CE)
     val greenAccent = tpColors.greenText
-    val blueAccent = tpColors.blueAccent
+    val blueAccent = tpColors.blueOnSoft
     val amberAccent = tpColors.amberText
     val isId = language == AppLanguage.ID
 
@@ -260,8 +260,8 @@ fun ChartIndicatorsAndDrawingBar(
             .fillMaxWidth()
             .testTag("chart_indicators_drawing_bar"),
         shape = RoundedCornerShape(14.dp),
-        color = if (tpColors.isDark) Color(0xFF0D1829) else Color(0xFFF3F8FF),
-        border = BorderStroke(0.95.dp, tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.35f else 0.24f))
+        color = tpColors.subtleSurface,
+        border = BorderStroke(0.85.dp, tpColors.cardBorder)
     ) {
         Column(
             modifier = Modifier
@@ -441,25 +441,25 @@ private fun ChartMiniFilterPill(
 ) {
     val tpColors = TradePulseTheme.colors
     val pillBg = when {
-        selected -> accentColor.copy(alpha = if (tpColors.isDark) 0.28f else 0.16f)
-        tpColors.isDark -> tpColors.subtleSurface
+        selected -> accentColor.copy(alpha = if (tpColors.isDark) 0.24f else 0.14f)
+        tpColors.isDark -> tpColors.cardBg
         else -> Color.White
     }
     val pillBorder = if (selected) {
-        accentColor
+        accentColor.copy(alpha = if (tpColors.isDark) 0.78f else 0.62f)
     } else {
-        tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.28f else 0.20f)
+        tpColors.cardBorder
     }
     val labelColor = if (selected) accentColor else tpColors.textPrimary
     Surface(
         shape = CircleShape,
         color = pillBg,
         border = BorderStroke(
-            width = if (selected) 1.25.dp else 0.85.dp,
+            width = if (selected) 1.1.dp else 0.85.dp,
             color = pillBorder
         ),
         modifier = modifier
-            .height(33.dp)
+            .height(32.dp)
             .testTag(testTag)
             .semantics { contentDescription = label }
             .clickable(role = Role.Button, onClick = onClick)
@@ -473,13 +473,13 @@ private fun ChartMiniFilterPill(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) accentColor else tpColors.blueAccent,
+                    tint = if (selected) accentColor else tpColors.textPrimary,
                     modifier = Modifier.size(12.5.dp)
                 )
             } else {
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(5.5.dp)
                         .clip(CircleShape)
                         .background(accentColor)
                 )

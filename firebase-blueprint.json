@@ -320,67 +320,6 @@
         "createdAt",
         "updatedAt"
       ]
-    },
-    "PsychologyProfile": {
-      "title": "PsychologyProfile",
-      "description": "User-owned trading psychology quiz answers synced across devices.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
-        "answersJson": { "type": "string", "description": "JSON object mapping quiz questionId to chosen optionId." },
-        "answeredCount": { "type": "integer", "description": "Number of completed quiz questions (0-100)." },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
-        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
-      },
-      "required": [
-        "userId",
-        "answersJson",
-        "answeredCount",
-        "createdAt",
-        "updatedAt"
-      ]
-    },
-    "PricePredictionRecord": {
-      "title": "PricePredictionRecord",
-      "description": "User-owned live market direction prediction and automatic grading record.",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
-        "symbol": { "type": "string", "description": "Short asset ticker symbol." },
-        "tvSymbol": { "type": "string", "description": "TradingView exchange-prefixed symbol." },
-        "startPrice": { "type": "number", "description": "Asset price at the moment the prediction was locked." },
-        "predictedDirection": {
-          "type": "string",
-          "enum": ["BULLISH", "BEARISH", "SIDEWAYS"],
-          "description": "User predicted market direction."
-        },
-        "confidencePct": { "type": "integer", "description": "Confidence percentage (50-95)." },
-        "rationale": { "type": "string", "description": "Optional user thesis for the prediction." },
-        "appSignalAtPrediction": {
-          "type": "string",
-          "enum": ["STRONG_BUY", "WAIT_AND_SEE", "AVOID", "UNKNOWN"],
-          "description": "App signal when prediction was submitted."
-        },
-        "createdAtMillis": { "type": "integer", "description": "Client creation epoch millis for ordering." },
-        "evaluatedPrice": { "type": "number", "description": "Evaluated market price once graded (optional)." },
-        "actualMovePct": { "type": "number", "description": "Realized percentage price change (optional)." },
-        "wasAccurate": { "type": "boolean", "description": "Whether the prediction matched the actual move (optional)." },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
-        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
-      },
-      "required": [
-        "userId",
-        "symbol",
-        "tvSymbol",
-        "startPrice",
-        "predictedDirection",
-        "confidencePct",
-        "rationale",
-        "appSignalAtPrediction",
-        "createdAtMillis",
-        "createdAt",
-        "updatedAt"
-      ]
     }
   },
   "firestore": {
@@ -411,14 +350,6 @@
     "/users/{userId}/journalEntries/{entryId}": {
       "schema": { "$ref": "#/entities/TradingJournalEntry" },
       "description": "User-owned trading journal records with psychology tags and signal reconciliation."
-    },
-    "/users/{userId}/psychologyProfiles/{profileId}": {
-      "schema": { "$ref": "#/entities/PsychologyProfile" },
-      "description": "User-owned trading psychology quiz responses synced across devices."
-    },
-    "/users/{userId}/pricePredictions/{predictionId}": {
-      "schema": { "$ref": "#/entities/PricePredictionRecord" },
-      "description": "User-owned live price direction predictions and grading outcomes."
     }
   }
 }

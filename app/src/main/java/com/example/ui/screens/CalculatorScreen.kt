@@ -732,16 +732,14 @@ fun CalculatorScreen(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (tpColors.isDark) {
-                                        listOf(Color(0xFF29A3FF), Color(0xFF0A84FF), Color(0xFF006AE6))
+                                        listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
                                     } else {
-                                        listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
+                                        listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
                                     }
                                 )
                             )
                             .padding(20.dp)
                     ) {
-                        val calcInk = Color.White
-                        val calcInkSubtle = Color.White.copy(alpha = 0.86f)
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -752,8 +750,8 @@ fun CalculatorScreen(
                                     text = if (isId) "Ukuran Posisi Disarankan" else "Recommended Position Size",
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontSize = 13.5.sp,
-                                        color = calcInkSubtle,
-                                        fontWeight = FontWeight.Bold
+                                        color = Color.White.copy(alpha = 0.88f),
+                                        fontWeight = FontWeight.SemiBold
                                     ),
                                     minFontSize = 10.sp,
                                     modifier = Modifier.weight(1f),
@@ -765,8 +763,8 @@ fun CalculatorScreen(
                                         .clip(CircleShape)
                                         .background(
                                             when {
-                                                !sizing.isValid -> Color(0xFFFFD8A8)
-                                                rrr >= 2.0 -> Color(0xFF4BFF94)
+                                                !sizing.isValid -> Color(0xFFFF9F0A).copy(alpha = 0.30f)
+                                                rrr >= 2.0 -> AppleGreen.copy(alpha = 0.30f)
                                                 else -> Color.White.copy(alpha = 0.22f)
                                             }
                                         )
@@ -782,12 +780,8 @@ fun CalculatorScreen(
                                         },
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = adaptive.constrainedBadgeSp(11f).sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = when {
-                                                !sizing.isValid -> Color(0xFF7C2D12)
-                                                rrr >= 2.0 -> Color(0xFF032B17)
-                                                else -> calcInk
-                                            }
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
                                         ),
                                         maxLines = 1,
                                         softWrap = false,
@@ -800,9 +794,9 @@ fun CalculatorScreen(
                                 text = positionSizeText,
                                 style = TabularMonoTextStyle.copy(
                                     fontSize = 28.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
                                     letterSpacing = (-0.5).sp,
-                                    color = calcInk
+                                    color = Color.White
                                 ),
                                 minFontSize = 18.sp,
                                 modifier = Modifier.fillMaxWidth(),
@@ -830,13 +824,13 @@ fun CalculatorScreen(
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF7C2D12)
+                                        color = Color(0xFFFFE5B4)
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("calculator_validation_banner")
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color(0xFFFFF3E0))
+                                        .background(Color.Black.copy(alpha = 0.22f))
                                         .padding(horizontal = 10.dp, vertical = 7.dp)
                                 )
                             }
@@ -856,8 +850,7 @@ fun CalculatorScreen(
                                     Text(
                                         text = if (isId) "Risiko Maksimal" else "Max Risk",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = calcInkSubtle,
-                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White.copy(alpha = 0.80f),
                                             fontSize = 10.5.sp
                                         )
                                     )
@@ -866,7 +859,7 @@ fun CalculatorScreen(
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = calcInk
+                                            color = Color.White
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -877,15 +870,14 @@ fun CalculatorScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(innerWellShape)
-                                        .background(Color.White.copy(alpha = 0.18f))
+                                        .background(Color.White.copy(alpha = 0.22f))
                                         .padding(horizontal = 12.dp, vertical = 9.dp),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
                                         text = if (isId) "Potensi Profit" else "Potential Profit",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = calcInkSubtle,
-                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White.copy(alpha = 0.85f),
                                             fontSize = 10.5.sp
                                         )
                                     )
@@ -894,7 +886,7 @@ fun CalculatorScreen(
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF8CFFBE)
+                                            color = Color.White
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -906,7 +898,7 @@ fun CalculatorScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.50f))
+                                    .background(Color.White.copy(alpha = 0.14f))
                                     .padding(horizontal = 12.dp, vertical = 7.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
@@ -914,8 +906,7 @@ fun CalculatorScreen(
                                 Text(
                                     text = if (isId) "Total Nilai Pembelian" else "Total Position Exposure",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        color = calcInk,
-                                        fontWeight = FontWeight.SemiBold
+                                        color = Color.White.copy(alpha = 0.85f)
                                     )
                                 )
                                 Text(
@@ -1302,16 +1293,14 @@ fun CalculatorScreen(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (tpColors.isDark) {
-                                        listOf(Color(0xFF29A3FF), Color(0xFF0A84FF), Color(0xFF006AE6))
+                                        listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
                                     } else {
-                                        listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
+                                        listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
                                     }
                                 )
                             )
                             .padding(20.dp)
                     ) {
-                        val dcaInk = Color.White
-                        val dcaInkSubtle = Color.White.copy(alpha = 0.86f)
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1321,22 +1310,22 @@ fun CalculatorScreen(
                                 Text(
                                     text = if (isId) "Estimasi Nilai Akhir (${years} Thn)" else "Projected Value (${years} Yrs)",
                                     style = MaterialTheme.typography.labelLarge.copy(
-                                        color = dcaInkSubtle,
-                                        fontWeight = FontWeight.Bold
+                                        color = Color.White.copy(alpha = 0.88f),
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 )
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(Color(0xFF4BFF94))
+                                        .background(Color.White.copy(alpha = 0.22f))
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
                                         text = "${String.format(Locale.US, "%.2f", growthMultiple)}×",
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFF032B17)
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
                                         )
                                     )
                                 }
@@ -1346,9 +1335,9 @@ fun CalculatorScreen(
                                 text = fmtDcaCurrency(finalBalance),
                                 style = TabularMonoTextStyle.copy(
                                     fontSize = 28.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
                                     letterSpacing = (-0.5).sp,
-                                    color = dcaInk
+                                    color = Color.White
                                 )
                             )
 
@@ -1367,8 +1356,7 @@ fun CalculatorScreen(
                                     Text(
                                         text = if (isId) "Modal Disetor" else "Contributed",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = dcaInkSubtle,
-                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White.copy(alpha = 0.80f),
                                             fontSize = 10.5.sp
                                         )
                                     )
@@ -1377,7 +1365,7 @@ fun CalculatorScreen(
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = dcaInk
+                                            color = Color.White
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1388,15 +1376,14 @@ fun CalculatorScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(innerWellShape)
-                                        .background(Color.White.copy(alpha = 0.18f))
+                                        .background(Color.White.copy(alpha = 0.22f))
                                         .padding(horizontal = 12.dp, vertical = 9.dp),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
                                         text = if (isId) "Bunga Majemuk" else "Compounding Gain",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = dcaInkSubtle,
-                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White.copy(alpha = 0.85f),
                                             fontSize = 10.5.sp
                                         )
                                     )
@@ -1405,7 +1392,7 @@ fun CalculatorScreen(
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF8CFFBE)
+                                            color = Color.White
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis

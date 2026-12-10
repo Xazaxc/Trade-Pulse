@@ -108,7 +108,7 @@ fun MarketAssetRowContent(
     }
 
     val rowHighlight = if (isSelected) {
-        if (tpColors.isDark) Color(0xFF133256) else Color(0xFFDDF3FF)
+        if (tpColors.isDark) Color(0xFF0A182D) else Color(0xFFE7F2FF)
     } else {
         Color.Transparent
     }
@@ -160,16 +160,15 @@ fun MarketAssetRowContent(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(tpColors.blueSoft)
-                            .border(0.6.dp, tpColors.blueAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 5.5.dp, vertical = 1.5.dp)
+                            .background(tpColors.subtleSurface)
+                            .padding(horizontal = 5.dp, vertical = 1.5.dp)
                     ) {
                         Text(
                             text = asset.exchange,
                             style = TabularMonoTextStyle.copy(
                                 fontSize = adaptive.constrainedBadgeSp(9f).sp,
-                                color = tpColors.blueOnSoft,
-                                fontWeight = FontWeight.Bold
+                                color = tpColors.textMuted,
+                                fontWeight = FontWeight.SemiBold
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

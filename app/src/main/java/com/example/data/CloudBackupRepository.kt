@@ -23,8 +23,6 @@ import com.example.domain.AppWideTrafficAndLagSelfHealer
 import com.example.domain.AutonomousAlgorithmSynthesizerEngine
 import com.example.domain.GoldPlatformProvider
 import com.example.domain.GoldProductCategory
-import com.example.domain.PredictionDirection
-import com.example.domain.PricePredictionRecord
 import com.example.domain.ProcessLogCategory
 import com.example.domain.ProcessLogSeverity
 import com.example.domain.StrategyMode
@@ -473,58 +471,6 @@ class CloudBackupRepository(
                         approxBytes += 120L
                     }
                 }
-
-                // 2c. Sync Cognitive Psychology Quiz Profile (`psychologyProfiles/default`)
-                val featuresPrefs = appContext.getSharedPreferences(TradingFeaturesRepository.PREFS_NAME, Context.MODE_PRIVATE)
-                val localPsychAnswers = TradingFeaturesRepository.parsePsychAnswersJson(
-                    featuresPrefs.getString(TradingFeaturesRepository.KEY_PSYCH_ANSWERS_JSON, null)
-                )
-                val psychDocRef = userRef.collection("psychologyProfiles")
-                    .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
-                val existingPsychDoc = psychDocRef.get().await()
-                if (existingPsychDoc.exists()) {
-                    psychDocRef.update(
-                        TradingFeaturesRepository.buildUpdatePsychologyProfilePayload(localPsychAnswers)
-                    ).await()
-                    approxBytes += 280L
-                } else if (localPsychAnswers.isNotEmpty()) {
-                    psychDocRef.set(
-                        TradingFeaturesRepository.buildCreatePsychologyProfilePayload(uid, localPsychAnswers)
-                    ).await()
-                    approxBytes += 320L
-                }
-
-                // 2d. Sync Live Price Prediction Quiz History (`pricePredictions/*`)
-                val predictionsCol = userRef.collection("pricePredictions")
-                val localPredictions = TradingFeaturesRepository.parsePredictionsJson(
-                    featuresPrefs.getString(TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON, null)
-                )
-                val existingPredDocs = predictionsCol.get().await().documents.associateBy { it.id }
-                val localPredIds = mutableSetOf<String>()
-                for (pred in localPredictions.take(60)) {
-                    val docId = sanitizeDocId(pred.id)
-                    if (docId.isBlank()) continue
-                    localPredIds.add(docId)
-                    val existingDoc = existingPredDocs[docId]
-                    if (existingDoc != null && existingDoc.exists()) {
-                        if (pred.wasAccurate != null && existingDoc.getBoolean("wasAccurate") == null) {
-                            predictionsCol.document(docId).update(
-                                TradingFeaturesRepository.buildEvaluatePredictionPayload(pred)
-                            ).await()
-                        }
-                    } else {
-                        predictionsCol.document(docId).set(
-                            TradingFeaturesRepository.buildCreatePredictionPayload(uid, pred)
-                        ).await()
-                    }
-                    approxBytes += 300L
-                }
-                for ((remoteId, _) in existingPredDocs) {
-                    if (remoteId !in localPredIds) {
-                        predictionsCol.document(remoteId).delete().await()
-                        approxBytes += 100L
-                    }
-                }
             } else {
                 for (holding in localHoldings.take(500)) {
                     val docId = sanitizeDocId(holding.id)
@@ -708,17 +654,13 @@ class CloudBackupRepository(
             val holdingsSnap = userRef.collection("holdings").get().await()
             val goldHoldingsSnap = userRef.collection("goldHoldings").get().await()
             val watchlistSnap = userRef.collection("watchlist").get().await()
-            val psychProfileDoc = userRef.collection("psychologyProfiles")
-                .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
-                .get().await()
-            val predictionsSnap = userRef.collection("pricePredictions").get().await()
             val backupDoc = userRef.collection("backups").document(BACKUP_DOC_ID).get().await()
 
             AppTelemetryStore.recordCloudOrAiExchange(
-                approxBytes = (600L + holdingsSnap.size() * 380L + goldHoldingsSnap.size() * 340L + watchlistSnap.size() * 280L + predictionsSnap.size() * 280L).coerceAtLeast(600L)
+                approxBytes = (600L + holdingsSnap.size() * 380L + goldHoldingsSnap.size() * 340L + watchlistSnap.size() * 280L).coerceAtLeast(600L)
             )
 
-            if (holdingsSnap.isEmpty && goldHoldingsSnap.isEmpty && watchlistSnap.isEmpty && !psychProfileDoc.exists() && predictionsSnap.isEmpty && !backupDoc.exists()) {
+            if (holdingsSnap.isEmpty && goldHoldingsSnap.isEmpty && watchlistSnap.isEmpty && !backupDoc.exists()) {
                 reconciledUids.add(uid)
                 val backupRes = backupAllToCloud(silent = true)
                 val synced = backupRes.getOrNull()
@@ -808,48 +750,6 @@ class CloudBackupRepository(
 
             reconciledUids.add(uid)
 
-            val featuresPrefs = appContext.getSharedPreferences(TradingFeaturesRepository.PREFS_NAME, Context.MODE_PRIVATE)
-            val localPsychAnswers = TradingFeaturesRepository.parsePsychAnswersJson(
-                featuresPrefs.getString(TradingFeaturesRepository.KEY_PSYCH_ANSWERS_JSON, null)
-            )
-            val remotePsychAnswers = if (psychProfileDoc.exists()) {
-                TradingFeaturesRepository.parsePsychAnswersJson(psychProfileDoc.getString("answersJson"))
-            } else {
-                emptyMap()
-            }
-            val uniqueLocalPsych = if (lastSyncedBefore == 0L || !psychProfileDoc.exists()) {
-                localPsychAnswers.filterKeys { it !in remotePsychAnswers }
-            } else {
-                emptyMap()
-            }
-            val mergedPsychAnswers = remotePsychAnswers + uniqueLocalPsych
-            if (psychProfileDoc.exists() || uniqueLocalPsych.isNotEmpty()) {
-                featuresPrefs.edit().putString(
-                    TradingFeaturesRepository.KEY_PSYCH_ANSWERS_JSON,
-                    TradingFeaturesRepository.serializePsychAnswersJson(mergedPsychAnswers)
-                ).apply()
-            }
-
-            val remotePredictions = parsePredictionsSnapshot(predictionsSnap)
-            val localPredictions = TradingFeaturesRepository.parsePredictionsJson(
-                featuresPrefs.getString(TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON, null)
-            )
-            val remotePredIds = remotePredictions.map { it.id }.toSet()
-            val uniqueLocalPredictions = if (lastSyncedBefore == 0L || predictionsSnap.isEmpty) {
-                localPredictions.filter { sanitizeDocId(it.id) !in remotePredIds && it.id !in remotePredIds }
-            } else {
-                emptyList()
-            }
-            val mergedPredictions = (remotePredictions + uniqueLocalPredictions)
-                .sortedByDescending { it.createdAtMillis }
-                .take(60)
-            if (!predictionsSnap.isEmpty || uniqueLocalPredictions.isNotEmpty()) {
-                featuresPrefs.edit().putString(
-                    TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON,
-                    TradingFeaturesRepository.serializePredictionsJson(mergedPredictions)
-                ).apply()
-            }
-
             val remoteSynthGen = if (backupDoc.exists()) {
                 (backupDoc.get("synthGeneration") as? Number)?.toInt() ?: 19
             } else 19
@@ -857,8 +757,6 @@ class CloudBackupRepository(
             val needsPushBack = uniqueLocalHoldings.isNotEmpty() ||
                 uniqueLocalGoldHoldings.isNotEmpty() ||
                 uniqueLocalWatchlist.isNotEmpty() ||
-                uniqueLocalPsych.isNotEmpty() ||
-                uniqueLocalPredictions.isNotEmpty() ||
                 localSynthGen > remoteSynthGen ||
                 applied.localHadNewerMl
 
@@ -926,16 +824,12 @@ class CloudBackupRepository(
             val holdingsSnap = userRef.collection("holdings").get().await()
             val goldHoldingsSnap = userRef.collection("goldHoldings").get().await()
             val watchlistSnap = userRef.collection("watchlist").get().await()
-            val psychProfileDoc = userRef.collection("psychologyProfiles")
-                .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
-                .get().await()
-            val predictionsSnap = userRef.collection("pricePredictions").get().await()
             val backupDoc = userRef.collection("backups").document(BACKUP_DOC_ID).get().await()
 
-            val approxBytes = 600L + (holdingsSnap.size() * 380L) + (goldHoldingsSnap.size() * 340L) + (watchlistSnap.size() * 280L) + (predictionsSnap.size() * 280L)
+            val approxBytes = 600L + (holdingsSnap.size() * 380L) + (goldHoldingsSnap.size() * 340L) + (watchlistSnap.size() * 280L)
             AppTelemetryStore.recordCloudOrAiExchange(approxBytes = approxBytes.coerceAtLeast(600L))
 
-            if (holdingsSnap.isEmpty && goldHoldingsSnap.isEmpty && watchlistSnap.isEmpty && !psychProfileDoc.exists() && predictionsSnap.isEmpty && !backupDoc.exists()) {
+            if (holdingsSnap.isEmpty && goldHoldingsSnap.isEmpty && watchlistSnap.isEmpty && !backupDoc.exists()) {
                 CloudTrafficStatusBus.clearImmediately()
                 return@withContext Result.failure(IllegalStateException("Belum ada cadangan Cloud ditemukan untuk akun ini."))
             }
@@ -991,22 +885,6 @@ class CloudBackupRepository(
             }
 
             reconciledUids.add(uid)
-
-            val featuresPrefs = appContext.getSharedPreferences(TradingFeaturesRepository.PREFS_NAME, Context.MODE_PRIVATE)
-            if (psychProfileDoc.exists()) {
-                val restoredPsych = TradingFeaturesRepository.parsePsychAnswersJson(psychProfileDoc.getString("answersJson"))
-                featuresPrefs.edit().putString(
-                    TradingFeaturesRepository.KEY_PSYCH_ANSWERS_JSON,
-                    TradingFeaturesRepository.serializePsychAnswersJson(restoredPsych)
-                ).apply()
-            }
-            if (!predictionsSnap.isEmpty) {
-                val restoredPreds = parsePredictionsSnapshot(predictionsSnap)
-                featuresPrefs.edit().putString(
-                    TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON,
-                    TradingFeaturesRepository.serializePredictionsJson(restoredPreds)
-                ).apply()
-            }
 
             CloudTrafficStatusBus.emit(
                 phase = CloudTrafficPhase.COMPLETED,
@@ -1137,29 +1015,6 @@ class CloudBackupRepository(
             updatedAtMillis = updatedAt
         )
     }
-
-    private fun parsePredictionsSnapshot(
-        predictionsSnap: com.google.firebase.firestore.QuerySnapshot
-    ): List<PricePredictionRecord> = predictionsSnap.documents.mapNotNull { doc ->
-        val startPrice = (doc.get("startPrice") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 }
-            ?: return@mapNotNull null
-        val symbol = doc.getString("symbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        val tvSymbol = doc.getString("tvSymbol")?.takeIf { it.isNotBlank() } ?: symbol
-        PricePredictionRecord(
-            id = doc.id,
-            symbol = symbol,
-            tvSymbol = tvSymbol,
-            startPrice = startPrice,
-            predictedDirection = PredictionDirection.fromRaw(doc.getString("predictedDirection")),
-            confidencePct = ((doc.get("confidencePct") as? Number)?.toInt() ?: 65).coerceIn(50, 95),
-            rationale = doc.getString("rationale").orEmpty(),
-            appSignalAtPrediction = TradingFeaturesRepository.normalizeSignal(doc.getString("appSignalAtPrediction")),
-            createdAtMillis = (doc.get("createdAtMillis") as? Number)?.toLong() ?: System.currentTimeMillis(),
-            evaluatedPrice = (doc.get("evaluatedPrice") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 },
-            actualMovePct = (doc.get("actualMovePct") as? Number)?.toDouble()?.takeIf { it.isFinite() },
-            wasAccurate = doc.getBoolean("wasAccurate")
-        )
-    }.sortedByDescending { it.createdAtMillis }
 
     private suspend fun applyBackupDocState(
         backupDoc: DocumentSnapshot,

@@ -135,10 +135,10 @@ private val LightTradePulseColors = TradePulseColors(
     amberText = AppleAmberDark,
     goldCardBg = Color(0xFFFFFCF3),
     goldCardBorder = Color(0xFFEED07D),
-    chartGrid = Color(0xFFD8E6F8),
+    chartGrid = Color(0xFFE5E6EB),
     glassBase = AppleGlassSurface,
     glassRim = AppleGlassBorder,
-    logoBackdrop = Color(0xFFEBF3FF)
+    logoBackdrop = Color(0xFFF6F7FB)
 )
 
 private val AmoledDarkTradePulseColors = TradePulseColors(
@@ -169,9 +169,9 @@ private val AmoledDarkTradePulseColors = TradePulseColors(
     goldCardBg = DarkGoldCardBg,
     goldCardBorder = DarkGoldCardBorder,
     chartGrid = ProChartGrid,
-    glassBase = Color(0xD9112238),
-    glassRim = Color(0x524DA6FF),
-    logoBackdrop = Color(0xFF162C47)
+    glassBase = Color(0xD91C1C1E),
+    glassRim = Color(0x4DFFFFFF),
+    logoBackdrop = Color(0xFF1C1C1E)
 )
 
 val LocalTradePulseColors = staticCompositionLocalOf { LightTradePulseColors }

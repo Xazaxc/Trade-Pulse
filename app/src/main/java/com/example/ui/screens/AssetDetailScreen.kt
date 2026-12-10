@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -101,7 +102,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.components.EqualHeightBentoRow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -219,6 +219,12 @@ fun AssetDetailScreen(
     var showTopBarMarketStatusSheet by remember { mutableStateOf(false) }
     var showPriceAlertSheet by remember { mutableStateOf(false) }
     var showQuickJournalDialog by remember { mutableStateOf(false) }
+    var hasSeenFirstStockTutorial by remember {
+        mutableStateOf(
+            com.example.ui.components.OnboardingPreferencesStore
+                .hasSeenFirstStockChartTutorial(context)
+        )
+    }
     val activeEnabledAlertCount = remember(priceAlertsForAsset) { priceAlertsForAsset.count { it.enabled } }
 
     val backtestCandles = detail.dailyCandles.takeIf { it.size >= 40 } ?: detail.chartCandles
@@ -919,6 +925,19 @@ fun AssetDetailScreen(
         }
         }
 
+        if (!hasSeenFirstStockTutorial) {
+            com.example.ui.components.FirstTimeStockChartPopupOverlay(
+                assetSymbol = asset.symbol,
+                language = language,
+                onDismissOnceAndForAll = {
+                    haptics.tap()
+                    com.example.ui.components.OnboardingPreferencesStore
+                        .setFirstStockChartTutorialSeen(context, true)
+                    hasSeenFirstStockTutorial = true
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 
     if (showTopBarMarketStatusSheet) {
@@ -1207,13 +1226,13 @@ private fun DetailSectionTabBar(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             colors = if (isDark) {
                                 listOf(
-                                    Color(0xFF29A3FF),
-                                    Color(0xFF0A84FF)
+                                    Color(0xFF23324D).copy(alpha = 0.96f),
+                                    Color(0xFF172236).copy(alpha = 0.94f)
                                 )
                             } else {
                                 listOf(
-                                    Color(0xFF29A3FF),
-                                    Color(0xFF007AFF)
+                                    Color(0xFFEAF3FF),
+                                    Color(0xFFDFEEFF)
                                 )
                             }
                         )
@@ -1223,10 +1242,17 @@ private fun DetailSectionTabBar(
                     val r = size.height / 2f
                     drawRoundRect(
                         brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.45f),
-                                Color(0xFF7BC2FF).copy(alpha = 0.28f)
-                            )
+                            colors = if (isDark) {
+                                listOf(
+                                    Color(0xFF60A5FA).copy(alpha = 0.52f),
+                                    tpColors.blueAccent.copy(alpha = 0.25f)
+                                )
+                            } else {
+                                listOf(
+                                    Color.White,
+                                    Color(0xFF93C5FD).copy(alpha = 0.55f)
+                                )
+                            }
                         ),
                         topLeft = androidx.compose.ui.geometry.Offset(0.6f, 0.6f),
                         size = androidx.compose.ui.geometry.Size(
@@ -1246,9 +1272,9 @@ private fun DetailSectionTabBar(
                 tabs.forEachIndexed { idx, (tab, label) ->
                     val isSelected = idx == activeIdx
                     val textColor = if (isSelected) {
-                        Color.White
+                        if (isDark) Color.White else tpColors.blueAccent
                     } else {
-                        tpColors.textPrimary.copy(alpha = 0.88f)
+                        tpColors.textMuted
                     }
 
                     Row(
@@ -1264,7 +1290,7 @@ private fun DetailSectionTabBar(
                             Icon(
                                 imageVector = Icons.Rounded.AutoAwesome,
                                 contentDescription = null,
-                                tint = if (isSelected) Color.White else tpColors.blueAccent,
+                                tint = if (isSelected) tpColors.blueAccent else tpColors.textMuted,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
@@ -1283,9 +1309,9 @@ private fun DetailSectionTabBar(
                             Spacer(Modifier.width(4.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(6.dp)
+                                    .size(5.5.dp)
                                     .clip(CircleShape)
-                                    .background(if (isSelected) Color(0xFF4BFF94) else tpColors.greenAccent)
+                                    .background(AppleGreen)
                             )
                         }
                     }
@@ -1348,7 +1374,7 @@ private fun TechnicalSwipeableCompartmentSection(
                 .testTag("technical_compartment_tabs"),
             shape = CircleShape,
             color = tpColors.cardBg,
-            border = BorderStroke(1.dp, tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.38f else 0.25f))
+            border = BorderStroke(1.dp, tpColors.cardBorder)
         ) {
             Row(
                 modifier = Modifier
@@ -1363,17 +1389,7 @@ private fun TechnicalSwipeableCompartmentSection(
                             .weight(1f)
                             .height(40.dp)
                             .clip(CircleShape)
-                            .background(
-                                brush = if (isSelected) {
-                                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                                        listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
-                                    )
-                                } else {
-                                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                                        listOf(tpColors.subtleSurface, tpColors.subtleSurface)
-                                    )
-                                }
-                            )
+                            .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
                             .clickable {
                                 if (!isSelected) {
                                     haptics.selectionTick()
@@ -1664,7 +1680,7 @@ private fun GoogleStyleSlidingTabBar(
         ) {
             tabs.forEachIndexed { idx, label ->
                 val proximity = (1f - kotlin.math.abs(pageProgress - idx)).coerceIn(0f, 1f)
-                val textColor = lerp(tpColors.textPrimary.copy(alpha = 0.78f), tpColors.blueAccent, proximity)
+                val textColor = lerp(tpColors.textMuted, tpColors.blueAccent, proximity)
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -3295,9 +3311,11 @@ private fun TradingPlanCard(
             val tp2Soft = if (tpColors.isDark) Color(0x2E14B8A6) else Color(0xFFE6FFFA)
             val tp2Dot = if (tpColors.isDark) Color(0xFF2DD4BF) else Color(0xFF0D9488)
 
-            EqualHeightBentoRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalSpacing = 8.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PlanMetricTile(
                     label = if (isId) "Zona Entry" else "Entry Zone",
@@ -3307,7 +3325,7 @@ private fun TradingPlanCard(
                     dotColor = tpColors.blueAccent,
                     badgeBg = tpColors.blueSoft,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .fillMaxHeight()
                         .testTag("plan_tile_entry")
                 )
@@ -3319,7 +3337,7 @@ private fun TradingPlanCard(
                     dotColor = tpColors.redAccent,
                     badgeBg = tpColors.redSoft,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .fillMaxHeight()
                         .testTag("plan_tile_sl")
                 )
@@ -3327,9 +3345,11 @@ private fun TradingPlanCard(
 
             Spacer(Modifier.height(8.dp))
 
-            EqualHeightBentoRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalSpacing = 8.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 PlanMetricTile(
                     label = "Target TP1",
@@ -3339,7 +3359,7 @@ private fun TradingPlanCard(
                     dotColor = tpColors.greenAccent,
                     badgeBg = tpColors.greenSoft,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .fillMaxHeight()
                         .testTag("plan_tile_tp1")
                 )
@@ -3351,7 +3371,7 @@ private fun TradingPlanCard(
                     dotColor = tp2Dot,
                     badgeBg = tp2Soft,
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .weight(1f)
                         .fillMaxHeight()
                         .testTag("plan_tile_tp2")
                 )

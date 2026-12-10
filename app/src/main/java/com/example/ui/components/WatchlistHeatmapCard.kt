@@ -1055,14 +1055,14 @@ private fun HeatmapTreemapTile(
     val targetBaseColor = when {
         isNeutral -> if (isDark) Color(0xFF2B3548) else Color(0xFFCBD5E1)
         activeDelta > 0.0 -> {
-            // Bright luminous mint-green spectrum matching LiveTickerTape
-            val softGreen = if (isDark) Color(0xFF2EE884) else Color(0xFFB8FFD6)
-            val richGreen = if (isDark) Color(0xFF4BFF94) else Color(0xFF4BFF94)
+            // Brighter, fresher Apple-style emerald green spectrum
+            val softGreen = if (isDark) Color(0xFF15803D) else Color(0xFF86EFAC)
+            val richGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
             lerp(softGreen, richGreen, intensity)
         }
         else -> {
             // Brighter, fresher crimson-coral spectrum
-            val softRed = if (isDark) Color(0xFFB91C1C) else Color(0xFFFDA4AF)
+            val softRed = if (isDark) Color(0xFF991B1B) else Color(0xFFFDA4AF)
             val richRed = if (isDark) Color(0xFFEF4444) else Color(0xFFDC2626)
             lerp(softRed, richRed, intensity)
         }
@@ -1073,19 +1073,11 @@ private fun HeatmapTreemapTile(
         animationSpec = tween(durationMillis = 360),
         label = "heatmap_tile_color"
     )
-    val baseExtrusionColor = lerp(animatedBg, Color.Black, if (isDark) 0.44f else 0.25f)
+    val baseExtrusionColor = lerp(animatedBg, Color.Black, if (isDark) 0.48f else 0.28f)
 
-    val useWhiteInk = !isNeutral && activeDelta < 0.0 && (isDark || intensity >= 0.34f)
-    val titleColor = when {
-        activeDelta > 0.0 && !isNeutral -> Color(0xFF032B17)
-        useWhiteInk -> Color.White
-        else -> tpColors.textPrimary
-    }
-    val subColor = when {
-        activeDelta > 0.0 && !isNeutral -> Color(0xFF054023)
-        useWhiteInk -> Color.White.copy(alpha = 0.90f)
-        else -> tpColors.textSecondary
-    }
+    val useWhiteInk = !isNeutral && (isDark || intensity >= 0.34f)
+    val titleColor = if (useWhiteInk) Color.White else tpColors.textPrimary
+    val subColor = if (useWhiteInk) Color.White.copy(alpha = 0.90f) else tpColors.textSecondary
 
     val symbolLabel = when (tile.asset.symbol) {
         "XAUUSD" -> "GOLD"

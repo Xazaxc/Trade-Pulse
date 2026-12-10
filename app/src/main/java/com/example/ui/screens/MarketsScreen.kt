@@ -12,7 +12,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -494,7 +493,7 @@ fun MarketsScreen(
                         com.example.domain.HomeSectionSlot.PSYCHOLOGY_PULSE -> {
                             item(key = "markets_psychology_pulse") {
                                 val psychAccent = if (tpColors.isDark) com.example.ui.theme.ApplePurpleDark else Color(0xFF8B5CF6)
-                                val psychStatusGreen = tpColors.greenText
+                                val psychStatusGreen = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1144,38 +1143,25 @@ private fun MarketCategoryTabBar(
             .testTag("markets_category_tab_bar"),
         shape = CircleShape,
         cornerRadius = 50.dp,
-        elevation = 8.dp
+        elevation = 6.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MarketCategoryFilter.entries.forEach { filter ->
                 val isSelected = filter == selectedFilter
                 val dotColor = when (filter) {
-                    MarketCategoryFilter.US_STOCK -> Color(0xFF0A84FF)
-                    MarketCategoryFilter.CRYPTO -> Color(0xFFA77BFF)
-                    MarketCategoryFilter.GOLD_COMMODITIES -> Color(0xFFFFB020)
-                    MarketCategoryFilter.MACRO -> Color(0xFF38ACFF)
-                    MarketCategoryFilter.IDX_STOCK -> Color(0xFF4BFF94)
-                    MarketCategoryFilter.ALL -> Color(0xFF0A84FF)
-                }
-
-                val pillBrush = if (isSelected) {
-                    Brush.horizontalGradient(
-                        listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
-                    )
-                } else {
-                    Brush.horizontalGradient(
-                        listOf(
-                            if (tpColors.isDark) Color(0xFF182C4A) else Color(0xFFE6F1FF),
-                            if (tpColors.isDark) Color(0xFF13223A) else Color(0xFFF2F7FF)
-                        )
-                    )
+                    MarketCategoryFilter.US_STOCK -> AppleSystemBlue
+                    MarketCategoryFilter.CRYPTO -> Color(0xFF8B5CF6)
+                    MarketCategoryFilter.GOLD_COMMODITIES -> AppleAmber
+                    MarketCategoryFilter.MACRO -> Color(0xFF0EA5E9)
+                    MarketCategoryFilter.IDX_STOCK -> AppleGreen
+                    MarketCategoryFilter.ALL -> tpColors.textMuted
                 }
 
                 Box(
@@ -1183,12 +1169,7 @@ private fun MarketCategoryTabBar(
                         .heightIn(min = 48.dp)
                         .testTag("filter_${filter.name}")
                         .clip(CircleShape)
-                        .background(pillBrush)
-                        .border(
-                            width = if (isSelected) 1.dp else 0.75.dp,
-                            color = if (isSelected) Color(0xFF7BC2FF) else tpColors.blueAccent.copy(alpha = 0.28f),
-                            shape = CircleShape
-                        )
+                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
                         .clickable { onSelectCategory(filter) }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
@@ -1199,7 +1180,7 @@ private fun MarketCategoryTabBar(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(7.dp)
+                                .size(6.dp)
                                 .clip(CircleShape)
                                 .background(if (isSelected) Color.White else dotColor)
                         )
@@ -1207,9 +1188,9 @@ private fun MarketCategoryTabBar(
                         Text(
                             text = if (isId) filter.labelId else filter.labelEn,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 12.5.sp,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-                                color = if (isSelected) Color.White else tpColors.textPrimary
+                                fontSize = 12.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (isSelected) Color.White else tpColors.textSecondary
                             ),
                             maxLines = 1
                         )

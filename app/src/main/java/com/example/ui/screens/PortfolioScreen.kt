@@ -713,23 +713,21 @@ fun PortfolioScreen(
                         .background(
                             Brush.linearGradient(
                                 colors = if (tpColors.isDark) {
-                                    listOf(Color(0xFF29A3FF), Color(0xFF0A84FF), Color(0xFF006AE6))
+                                    listOf(Color(0xFF0A4D9E), Color(0xFF062C63), Color(0xFF041735))
                                 } else {
-                                    listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
+                                    listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
                                 }
                             )
                         )
                 ) {
-                    val heroInk = Color.White
-                    val heroInkSubtle = Color.White.copy(alpha = 0.86f)
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .background(
                                 Brush.radialGradient(
                                     colorStops = arrayOf(
-                                        0.0f to Color.White.copy(alpha = 0.24f),
-                                        0.58f to Color.White.copy(alpha = 0.06f),
+                                        0.0f to Color.White.copy(alpha = if (tpColors.isDark) 0.14f else 0.18f),
+                                        0.58f to Color.White.copy(alpha = 0.04f),
                                         1.0f to Color.Transparent
                                     )
                                 )
@@ -752,13 +750,13 @@ fun PortfolioScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.22f)),
+                                        .background(Color.White.copy(alpha = 0.20f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.AccountBalanceWallet,
                                         contentDescription = null,
-                                        tint = heroInk,
+                                        tint = Color.White,
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
@@ -767,8 +765,8 @@ fun PortfolioScreen(
                                     text = if (isId) "Total Nilai Portofolio" else "Total Portfolio Value",
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontSize = 13.5.sp,
-                                        color = heroInkSubtle,
-                                        fontWeight = FontWeight.Bold
+                                        color = Color.White.copy(alpha = 0.90f),
+                                        fontWeight = FontWeight.SemiBold
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -782,9 +780,9 @@ fun PortfolioScreen(
                                     .clip(CircleShape)
                                     .background(
                                         when {
-                                            totalCostUsd <= 0.0 -> Color.White.copy(alpha = 0.22f)
-                                            isProfit -> Color(0xFF4BFF94)
-                                            else -> Color(0xFFFFD8D6)
+                                            totalCostUsd <= 0.0 -> Color.White.copy(alpha = 0.20f)
+                                            isProfit -> AppleGreen.copy(alpha = 0.34f)
+                                            else -> AppleRed.copy(alpha = 0.38f)
                                         }
                                     )
                                     .padding(horizontal = 11.dp, vertical = 5.dp),
@@ -794,12 +792,8 @@ fun PortfolioScreen(
                                     text = PriceFormatter.formatPercent(totalPnlPct),
                                     style = TabularMonoTextStyle.copy(
                                         fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = when {
-                                            totalCostUsd <= 0.0 -> heroInk
-                                            isProfit -> Color(0xFF032B17)
-                                            else -> Color(0xFF9E1414)
-                                        }
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
                                     ),
                                     maxLines = 1,
                                     softWrap = false
@@ -827,9 +821,9 @@ fun PortfolioScreen(
                                 text = formatMoney(totalValueUsd),
                                 style = TabularMonoTextStyle.copy(
                                     fontSize = 30.sp,
-                                    fontWeight = FontWeight.ExtraBold,
+                                    fontWeight = FontWeight.Bold,
                                     letterSpacing = (-0.6).sp,
-                                    color = heroInk
+                                    color = Color.White
                                 ),
                                 minFontSize = 18.sp,
                                 modifier = Modifier
@@ -840,6 +834,7 @@ fun PortfolioScreen(
                             )
                         }
 
+                        // Translucent Glass Inner Metric Wells (strictly matching CalculatorScreen Z2 wells)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -856,8 +851,7 @@ fun PortfolioScreen(
                                 Text(
                                     text = if (isId) "Total Modal" else "Cost Basis",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        color = heroInkSubtle,
-                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White.copy(alpha = 0.80f),
                                         fontSize = 10.5.sp
                                     ),
                                     maxLines = 1,
@@ -868,7 +862,7 @@ fun PortfolioScreen(
                                     style = TabularMonoTextStyle.copy(
                                         fontSize = adaptive.constrainedBadgeSp(13.5f).sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = heroInk
+                                        color = Color.White
                                     ),
                                     minFontSize = 10.sp,
                                     modifier = Modifier.fillMaxWidth(),
@@ -882,15 +876,14 @@ fun PortfolioScreen(
                                     .weight(1f)
                                     .heightIn(min = 60.dp)
                                     .clip(innerWellShape)
-                                    .background(Color.White.copy(alpha = 0.18f))
+                                    .background(Color.White.copy(alpha = 0.22f))
                                     .padding(horizontal = 12.dp, vertical = 9.dp),
                                 verticalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
                                     text = if (isId) "Keuntungan / P&L" else "Net P&L",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        color = heroInkSubtle,
-                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White.copy(alpha = 0.84f),
                                         fontSize = 10.5.sp
                                     ),
                                     maxLines = 1,
@@ -901,7 +894,7 @@ fun PortfolioScreen(
                                     style = TabularMonoTextStyle.copy(
                                         fontSize = adaptive.constrainedBadgeSp(13.5f).sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isProfit) Color(0xFF8CFFBE) else Color(0xFFFFC1BC)
+                                        color = Color.White
                                     ),
                                     minFontSize = 10.sp,
                                     modifier = Modifier.fillMaxWidth(),
@@ -911,11 +904,12 @@ fun PortfolioScreen(
                             }
                         }
 
+                        // Frosted Glass Exposure & Coverage Strip (matches CalculatorScreen's CircleShape summary bar)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.16f))
+                                .background(Color.White.copy(alpha = 0.14f))
                                 .padding(horizontal = 14.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -927,8 +921,8 @@ fun PortfolioScreen(
                                     "Coverage: $totalPositionsIncludingGold Held • ${watchlist.size} Watch"
                                 },
                                 style = MaterialTheme.typography.labelMedium.copy(
-                                    color = heroInk,
-                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White.copy(alpha = 0.90f),
+                                    fontWeight = FontWeight.Medium,
                                     fontSize = adaptive.constrainedBadgeSp(11.5f).sp
                                 ),
                                 maxLines = 1,
@@ -940,14 +934,15 @@ fun PortfolioScreen(
                                 text = "ROI ${PriceFormatter.formatPercent(totalPnlPct)}",
                                 style = TabularMonoTextStyle.copy(
                                     fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = heroInk
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
                                 ),
                                 maxLines = 1,
                                 softWrap = false
                             )
                         }
 
+                        // Apple Wallet-style Dual Capsule Action Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -974,7 +969,7 @@ fun PortfolioScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.Add,
                                         contentDescription = null,
-                                        tint = Color(0xFF006BC4),
+                                        tint = AppleSystemBlue,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(5.dp))
@@ -983,7 +978,7 @@ fun PortfolioScreen(
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF006BC4)
+                                            color = AppleSystemBlue
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -997,7 +992,7 @@ fun PortfolioScreen(
                                     .heightIn(min = 48.dp)
                                     .testTag("view_registered_holdings_button")
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.56f))
+                                    .background(Color.White.copy(alpha = 0.20f))
                                     .clickable {
                                         haptics.tap()
                                         showRegisteredHoldingsSheet = true
@@ -1012,7 +1007,7 @@ fun PortfolioScreen(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
                                         contentDescription = null,
-                                        tint = heroInk,
+                                        tint = Color.White,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(Modifier.width(5.dp))
@@ -1021,7 +1016,7 @@ fun PortfolioScreen(
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = heroInk
+                                            color = Color.White
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1125,14 +1120,14 @@ fun PortfolioScreen(
                     LiquidGlassChromeSurface(
                         shape = CircleShape,
                         cornerRadius = 50.dp,
-                        elevation = 7.dp,
+                        elevation = 6.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             tabSpecs.forEachIndexed { index, (title, icon) ->
                                 val isSelected = selectedPortfolioTab == index
@@ -1141,18 +1136,7 @@ fun PortfolioScreen(
                                         .weight(1f)
                                         .height(42.dp)
                                         .clip(CircleShape)
-                                        .background(
-                                            if (isSelected) {
-                                                Brush.horizontalGradient(listOf(Color(0xFF29A3FF), Color(0xFF007AFF)))
-                                            } else {
-                                                Brush.horizontalGradient(
-                                                    listOf(
-                                                        if (tpColors.isDark) Color(0xFF182C4A) else Color(0xFFE6F1FF),
-                                                        if (tpColors.isDark) Color(0xFF13223A) else Color(0xFFF2F7FF)
-                                                    )
-                                                )
-                                            }
-                                        )
+                                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
                                         .clickable {
                                             if (!isSelected) {
                                                 haptics.selectionTick()
@@ -1170,7 +1154,7 @@ fun PortfolioScreen(
                                         Icon(
                                             imageVector = icon,
                                             contentDescription = null,
-                                            tint = if (isSelected) Color.White else tpColors.blueAccent,
+                                            tint = if (isSelected) Color.White else tpColors.textMuted,
                                             modifier = Modifier.size(15.dp)
                                         )
                                         Text(
@@ -1178,7 +1162,7 @@ fun PortfolioScreen(
                                             style = MaterialTheme.typography.labelLarge.copy(
                                                 fontSize = adaptive.constrainedBadgeSp(12f).sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) Color.White else tpColors.textPrimary
+                                                color = if (isSelected) Color.White else tpColors.textMuted
                                             ),
                                             maxLines = 1,
                                             softWrap = false,
@@ -1193,19 +1177,19 @@ fun PortfolioScreen(
                     LiquidGlassChromeSurface(
                         shape = RoundedCornerShape(24.dp),
                         cornerRadius = 24.dp,
-                        elevation = 7.dp,
+                        elevation = 6.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                                .padding(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             listOf(0..2, 3..5).forEach { range ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     range.forEach { index ->
                                         val (title, icon) = tabSpecs[index]
@@ -1215,18 +1199,7 @@ fun PortfolioScreen(
                                                 .weight(1f)
                                                 .height(42.dp)
                                                 .clip(CircleShape)
-                                                .background(
-                                                    if (isSelected) {
-                                                        Brush.horizontalGradient(listOf(Color(0xFF29A3FF), Color(0xFF007AFF)))
-                                                    } else {
-                                                        Brush.horizontalGradient(
-                                                            listOf(
-                                                                if (tpColors.isDark) Color(0xFF182C4A) else Color(0xFFE6F1FF),
-                                                                if (tpColors.isDark) Color(0xFF13223A) else Color(0xFFF2F7FF)
-                                                            )
-                                                        )
-                                                    }
-                                                )
+                                                .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
                                                 .clickable {
                                                     if (!isSelected) {
                                                         haptics.selectionTick()
@@ -1244,7 +1217,7 @@ fun PortfolioScreen(
                                                 Icon(
                                                     imageVector = icon,
                                                     contentDescription = null,
-                                                    tint = if (isSelected) Color.White else tpColors.blueAccent,
+                                                    tint = if (isSelected) Color.White else tpColors.textMuted,
                                                     modifier = Modifier.size(15.dp)
                                                 )
                                                 Text(
@@ -1252,7 +1225,7 @@ fun PortfolioScreen(
                                                     style = MaterialTheme.typography.labelLarge.copy(
                                                         fontSize = adaptive.constrainedBadgeSp(12f).sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = if (isSelected) Color.White else tpColors.textPrimary
+                                                        color = if (isSelected) Color.White else tpColors.textMuted
                                                     ),
                                                     maxLines = 1,
                                                     softWrap = false,
@@ -1507,14 +1480,14 @@ fun PortfolioScreen(
                                             Icon(
                                                 imageVector = Icons.Rounded.Tune,
                                                 contentDescription = null,
-                                                tint = tpColors.blueOnSoft,
+                                                tint = if (tpColors.isDark) Color(0xFF60A5FA) else Color(0xFF007AFF),
                                                 modifier = Modifier.size(15.dp)
                                             )
                                             Text(
                                                 text = if (isId) "Kelola (${holdings.size})" else "Manage (${holdings.size})",
                                                 style = MaterialTheme.typography.labelMedium.copy(
                                                     fontWeight = FontWeight.Bold,
-                                                    color = tpColors.blueOnSoft
+                                                    color = if (tpColors.isDark) Color(0xFF93C5FD) else Color(0xFF0062CC)
                                                 ),
                                                 maxLines = 1
                                             )

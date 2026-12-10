@@ -157,8 +157,8 @@ private fun SettingsGemmaBackgroundCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(cardSurfaceBrush)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             // Card Header: Hybrid AI badge + compact telemetry + working Master Switch
             Row(
@@ -173,7 +173,11 @@ private fun SettingsGemmaBackgroundCard(
                         .background(
                             brush = Brush.linearGradient(
                                 colors = if (state.enabled) {
-                                    listOf(Color(0xFF007AFF), Color(0xFF4BFF94))
+                                    if (isDark) {
+                                        listOf(Color(0xFF0A84FF), Color(0xFF1B8A5A))
+                                    } else {
+                                        listOf(Color(0xFF0A84FF), Color(0xFF0066CC), Color(0xFF28B463))
+                                    }
                                 } else {
                                     listOf(tpColors.subtleSurface, tpColors.pillBg)
                                 }
@@ -214,9 +218,9 @@ private fun SettingsGemmaBackgroundCard(
                                 Brush.horizontalGradient(
                                     colors = if (state.enabled) {
                                         if (isDark) {
-                                            listOf(Color(0xFF154336), Color(0xFF143554))
+                                            listOf(Color(0xFF153227), Color(0xFF142A3E))
                                         } else {
-                                            listOf(Color(0xFFCCFFE1), Color(0xFFD6F2FF))
+                                            listOf(Color(0xFFD5F3E2), Color(0xFFD8E8FF))
                                         }
                                     } else {
                                         listOf(tpColors.subtleSurface, tpColors.subtleSurface)
@@ -260,9 +264,9 @@ private fun SettingsGemmaBackgroundCard(
                     .background(
                         Brush.horizontalGradient(
                             colors = if (isDark) {
-                                listOf(Color(0xFF133052), Color(0xFF0D233D))
+                                listOf(Color(0xFF162030), Color(0xFF111722))
                             } else {
-                                listOf(Color(0xFFCCEFFF), Color(0xFFE5F6FF))
+                                listOf(Color(0xFFD7E5F9), Color(0xFFE3ECFA))
                             }
                         )
                     )
@@ -305,25 +309,25 @@ private fun SettingsGemmaBackgroundCard(
                         .background(
                             Brush.linearGradient(
                                 colors = if (isDark) {
-                                    listOf(Color(0xFF19375B), Color(0xFF122742))
+                                    listOf(Color(0xFF183052), Color(0xFF122136))
                                 } else {
-                                    listOf(Color(0xFFC2ECFF), Color(0xFFE0F4FF), Color(0xFFF3FAFF))
+                                    listOf(Color(0xFFC5DEFF), Color(0xFFE1EEFF), Color(0xFFF3F8FF))
                                 }
                             )
                         )
                         .border(
                             width = 0.85.dp,
-                            color = if (isDark) tpColors.blueAccent.copy(alpha = 0.40f) else Color(0xFF8CD9FF),
+                            color = if (isDark) tpColors.blueAccent.copy(alpha = 0.35f) else Color(0xFF9EC5FA),
                             shape = RoundedCornerShape(24.dp)
                         )
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                        .padding(horizontal = 13.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = if (isId) "Apa guna Asisten Makro & Katalis ini?" else "What does Macro & Catalyst Assistant do?",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = tpColors.blueOnSoft
+                            color = if (isDark) Color(0xFF93C5FD) else Color(0xFF0047AB)
                         )
                     )
                     Text(
@@ -333,11 +337,11 @@ private fun SettingsGemmaBackgroundCard(
                             "Filters news catalysts (<5 ms local + Cloud Gemini), enforces risk guardrails, and bounds Kelly sizing without double-counting Swarm odds."
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            lineHeight = 13.sp,
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.5.sp,
                             color = tpColors.textSecondary
                         ),
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -346,7 +350,7 @@ private fun SettingsGemmaBackgroundCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .alpha(if (state.enabled) 1f else 0.62f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     GemmaBackgroundRole.entries.forEach { role ->
                         val isRoleChecked = role in state.enabledRoles
@@ -369,7 +373,7 @@ private fun SettingsGemmaBackgroundCard(
                 // TAB 1: Live Pipeline metrics, latest macro digest, symbol bias chips, and Run Now pill
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -407,9 +411,9 @@ private fun SettingsGemmaBackgroundCard(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF153456), Color(0xFF123C34))
+                                        listOf(Color(0xFF17273C), Color(0xFF13222A))
                                     } else {
-                                        listOf(Color(0xFFCCEFFF), Color(0xFFCCFFE1))
+                                        listOf(Color(0xFFD5E7FF), Color(0xFFE7F5EE))
                                     }
                                 )
                             )
@@ -418,7 +422,7 @@ private fun SettingsGemmaBackgroundCard(
                                 color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFBBD6F7),
                                 shape = RoundedCornerShape(22.dp)
                             )
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                            .padding(horizontal = 13.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -464,9 +468,9 @@ private fun SettingsGemmaBackgroundCard(
                                 .background(
                                     Brush.horizontalGradient(
                                         colors = if (state.cloudEngineReady) {
-                                            listOf(tpColors.greenSoft, Color(0xFF4BFF94).copy(alpha = if (isDark) 0.35f else 0.45f))
+                                            listOf(tpColors.greenSoft, tpColors.greenSoft.copy(alpha = 0.75f))
                                         } else {
-                                            listOf(tpColors.blueSoft, Color(0xFFBBEAFF))
+                                            listOf(tpColors.blueSoft, Color(0xFFD2E5FF))
                                         }
                                     )
                                 )
@@ -496,9 +500,9 @@ private fun SettingsGemmaBackgroundCard(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF163252), Color(0xFF11253E))
+                                        listOf(Color(0xFF192334), Color(0xFF131924))
                                     } else {
-                                        listOf(Color(0xFFD4F2FF), Color(0xFFEFF9FF))
+                                        listOf(Color(0xFFD8E8FF), Color(0xFFF3F8FF))
                                     }
                                 )
                             )
@@ -507,8 +511,8 @@ private fun SettingsGemmaBackgroundCard(
                                 color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFC2D7F5),
                                 shape = RoundedCornerShape(22.dp)
                             )
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = if (isId) {
@@ -530,8 +534,8 @@ private fun SettingsGemmaBackgroundCard(
                                 }
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                lineHeight = 13.5.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
                                 color = tpColors.textSecondary
                             )
                         )
@@ -600,9 +604,9 @@ private fun SettingsGemmaBackgroundCard(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
+                                        listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
                                     } else {
-                                        listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                        listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF004FC4))
                                     }
                                 )
                             )
@@ -610,7 +614,7 @@ private fun SettingsGemmaBackgroundCard(
                                 haptics.tap()
                                 onRunNow()
                             }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .padding(horizontal = 16.dp, vertical = 11.dp)
                             .testTag("settings_gemma_run_now_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -665,9 +669,9 @@ private fun GemmaSubTabChip(
     val isDark = tpColors.isDark
     val selectedBrush = Brush.horizontalGradient(
         colors = if (isDark) {
-            listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
+            listOf(Color(0xFF0A84FF), Color(0xFF0056CC))
         } else {
-            listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+            listOf(Color(0xFF0A84FF), AppleSystemBlue, Color(0xFF0051B3))
         }
     )
 
@@ -720,17 +724,17 @@ private fun GemmaRoleToggleRow(
     val rowGradient = if (isChecked && masterEnabled) {
         Brush.linearGradient(
             colors = if (isDark) {
-                listOf(Color(0xFF193556), Color(0xFF132640))
+                listOf(Color(0xFF18283F), Color(0xFF131B29))
             } else {
-                listOf(Color(0xFFD6F2FF), Color(0xFFECF9FF), Color(0xFFD8FFE9))
+                listOf(Color(0xFFD8E9FF), Color(0xFFEFF6FF), Color(0xFFE7F7EE))
             }
         )
     } else {
         Brush.linearGradient(
             colors = if (isDark) {
-                listOf(tpColors.subtleSurface, Color(0xFF122033))
+                listOf(tpColors.subtleSurface, Color(0xFF12161F))
             } else {
-                listOf(Color(0xFFE6F4FF), Color(0xFFF6FBFF))
+                listOf(Color(0xFFECF1F9), Color(0xFFF9FBFE))
             }
         )
     }
@@ -743,14 +747,14 @@ private fun GemmaRoleToggleRow(
             .border(
                 width = 0.75.dp,
                 color = if (isChecked && masterEnabled) {
-                    if (isDark) tpColors.blueAccent.copy(alpha = 0.35f) else Color(0xFFBDD9FF)
+                    if (isDark) tpColors.blueAccent.copy(alpha = 0.28f) else Color(0xFFB5D2FA)
                 } else {
                     tpColors.cardBorder
                 },
                 shape = rowShape
             )
             .clickable(enabled = masterEnabled) { onToggle(!isChecked) }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -761,7 +765,11 @@ private fun GemmaRoleToggleRow(
                 .background(
                     brush = if (isChecked && masterEnabled) {
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                            colors = if (isDark) {
+                                listOf(Color(0xFF0A84FF).copy(alpha = 0.38f), Color(0xFF0051B3).copy(alpha = 0.30f))
+                            } else {
+                                listOf(Color(0xFF0A84FF), Color(0xFF0056CC))
+                            }
                         )
                     } else {
                         Brush.linearGradient(listOf(tpColors.pillBg, tpColors.subtleSurface))
@@ -773,7 +781,7 @@ private fun GemmaRoleToggleRow(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (isChecked && masterEnabled) {
-                    Color.White
+                    if (isDark) Color(0xFF93C5FD) else Color.White
                 } else {
                     tpColors.textMuted
                 },
@@ -820,8 +828,8 @@ private fun GemmaRoleToggleRow(
             Text(
                 text = if (isId) role.usageDescId else role.usageDescEn,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
                     color = tpColors.textSecondary
                 ),
                 maxLines = 2,
@@ -879,7 +887,7 @@ private fun GemmaMetricTile(
                 color = accent.copy(alpha = if (isDark) 0.28f else 0.30f),
                 shape = tileShape
             )
-            .padding(horizontal = 10.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {

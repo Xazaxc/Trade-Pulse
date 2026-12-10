@@ -301,7 +301,7 @@ fun FirstInstallOnboardingShowcaseCard(
                 howToId = "Cara Pakai: Di layar saham ketuk tab 'Trading Plan' untuk level Entry/SL/TP, lalu gunakan Tab Kalkulator di bawah untuk hitung lot aman.",
                 howToEn = "How to Use: Inside any stock screen tap 'Trading Plan' for Entry/SL/TP levels, then use the bottom Calculator tab for safe lot sizing.",
                 icon = Icons.Rounded.Insights,
-                accentColor = Color(0xFF007AFF),
+                accentColor = Color(0xFF0284C7),
                 imageResId = R.drawable.img_ob_quant_plan_1796386544939
             ),
             OnboardingCarouselSlide(
@@ -314,7 +314,7 @@ fun FirstInstallOnboardingShowcaseCard(
                 howToId = "Cara Pakai: Di Tab Portofolio buka 'Jurnal' untuk mencatat transaksi (ketuk tombol biru untuk ringkasan) atau 'Psikologi' untuk Prediksi Live.",
                 howToEn = "How to Use: In Portfolio open 'Journal' to log trades (tap the blue button for insights) or 'Mindset' for Live Predictions.",
                 icon = Icons.Rounded.Psychology,
-                accentColor = Color(0xFF4BFF94),
+                accentColor = Color(0xFF059669),
                 imageResId = R.drawable.img_ob_mind_brain_1796386544738
             )
         )
@@ -346,7 +346,7 @@ fun FirstInstallOnboardingShowcaseCard(
                 detailBodyId = "Pusat kendali seluruh aset Anda. Memiliki 6 sub-tab: (1) Kurva Pertumbuhan & Daftar Aset, (2) Pantauan & Heatmap, (3) Kuantitatif VaR & Rebalance, (4) Jurnal Trading, (5) Psikologi & Prediksi Live, serta (6) Pelacak Emas Digital & Fisik Lintas Aplikasi.",
                 detailBodyEn = "Command center for all your holdings with 6 sub-tabs: (1) Growth Curve & Holdings, (2) Watchlist & Heatmap, (3) Quant VaR & Rebalance, (4) Trading Journal, (5) Mindset & Live Prediction, and (6) Multi-Platform Digital & Physical Gold Tracker.",
                 icon = Icons.Rounded.AccountBalanceWallet,
-                accentColor = Color(0xFF007AFF)
+                accentColor = Color(0xFF0284C7)
             ),
             InteractiveNavigationHotspot(
                 id = "trading_plan_hotspot",
@@ -444,37 +444,62 @@ fun FirstInstallOnboardingShowcaseCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text(
-                        text = if (isId) {
-                            "Selamat Datang di TradePulse"
-                        } else {
-                            "Welcome to TradePulse"
-                        },
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = tpColors.textPrimary,
-                            letterSpacing = (-0.3).sp
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (isId) {
-                            "Panduan Fitur • Langkah ${pagerState.currentPage + 1} dari ${carouselSlides.size}"
-                        } else {
-                            "Feature Tour • Step ${pagerState.currentPage + 1} of ${carouselSlides.size}"
-                        },
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            color = tpColors.textSecondary
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(activeAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.12f))
+                            .border(
+                                width = 0.75.dp,
+                                color = activeAccent.copy(alpha = 0.30f),
+                                shape = RoundedCornerShape(12.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = activeAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = if (isId) {
+                                "Selamat Datang di TradePulse"
+                            } else {
+                                "Welcome to TradePulse"
+                            },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.textPrimary,
+                                letterSpacing = (-0.3).sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isId) {
+                                "Panduan Fitur • Langkah ${pagerState.currentPage + 1} dari ${carouselSlides.size}"
+                            } else {
+                                "Feature Tour • Step ${pagerState.currentPage + 1} of ${carouselSlides.size}"
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Medium,
+                                color = tpColors.textSecondary
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 // Sleek iOS Translucent Capsule Skip Pill (matches "× Tutup" style in screenshot)
@@ -624,20 +649,31 @@ fun FirstInstallOnboardingShowcaseCard(
                                 }
                                 Surface(
                                     shape = CircleShape,
-                                    color = slide.accentColor.copy(alpha = 0.94f),
+                                    color = slide.accentColor.copy(alpha = 0.92f),
                                     modifier = Modifier
                                         .align(Alignment.BottomEnd)
                                         .padding(10.dp)
                                 ) {
-                                    Text(
-                                        text = "${pageIndex + 1} / ${carouselSlides.size}",
-                                        style = TabularMonoTextStyle.copy(
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Color.White
-                                        ),
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = slide.icon,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = "${pageIndex + 1} / ${carouselSlides.size}",
+                                            style = TabularMonoTextStyle.copy(
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = Color.White
+                                            )
+                                        )
+                                    }
                                 }
                             }
 
@@ -678,9 +714,18 @@ fun FirstInstallOnboardingShowcaseCard(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 11.dp, vertical = 9.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.Top,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.TouchApp,
+                                            contentDescription = null,
+                                            tint = slide.accentColor,
+                                            modifier = Modifier
+                                                .padding(top = 1.dp)
+                                                .size(15.dp)
+                                        )
                                         Text(
                                             text = if (isId) slide.howToId else slide.howToEn,
                                             style = MaterialTheme.typography.labelSmall.copy(
@@ -711,17 +756,30 @@ fun FirstInstallOnboardingShowcaseCard(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
-                        Text(
-                            text = if (isId) {
-                                "Peta Hotspot Navigasi (Ketuk Menu untuk Lihat Fungsi)"
-                            } else {
-                                "Interactive Navigation Hotspots (Tap Any Menu)"
-                            },
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                color = tpColors.textPrimary
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Radar,
+                                contentDescription = null,
+                                tint = activeAccent,
+                                modifier = Modifier
+                                    .size(17.dp)
+                                    .scale(pulseScale)
                             )
-                        )
+                            Text(
+                                text = if (isId) {
+                                    "Peta Hotspot Navigasi (Ketuk Menu untuk Lihat Fungsi)"
+                                } else {
+                                    "Interactive Navigation Hotspots (Tap Any Menu)"
+                                },
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = tpColors.textPrimary
+                                )
+                            )
+                        }
 
                         Row(
                             modifier = Modifier
@@ -748,9 +806,9 @@ fun FirstInstallOnboardingShowcaseCard(
                                         .testTag("onboarding_hotspot_$idx")
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
@@ -758,6 +816,12 @@ fun FirstInstallOnboardingShowcaseCard(
                                                 .scale(if (isSelected) pulseScale else 1f)
                                                 .clip(CircleShape)
                                                 .background(if (isSelected) Color.White else hotspot.accentColor)
+                                        )
+                                        Icon(
+                                            imageVector = hotspot.icon,
+                                            contentDescription = null,
+                                            tint = if (isSelected) Color.White else hotspot.accentColor,
+                                            modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = if (isId) hotspot.labelId else hotspot.labelEn,
@@ -906,7 +970,7 @@ fun FirstInstallOnboardingShowcaseCard(
                         onClick = onDismissOk,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = tpColors.greenText,
+                            containerColor = Color(0xFF059669),
                             contentColor = Color.White
                         ),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
@@ -1132,14 +1196,14 @@ fun FirstTimeStockChartTutorialCard(
     val isLastTab = pagerState.currentPage == tabPages.lastIndex
 
     val cardBrush = if (tpColors.isDark) {
-        Brush.verticalGradient(listOf(Color(0xFF152942), Color(0xFF0F1F33)))
+        Brush.verticalGradient(listOf(Color(0xFF171D28), Color(0xFF10141D)))
     } else {
-        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEAF7FF)))
+        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF6F8FC)))
     }
-    val iOSBorder = if (tpColors.isDark) Color(0xFF29A3FF).copy(alpha = 0.28f) else Color(0xFFBDD9FF)
-    val iOSCapBg = if (tpColors.isDark) Color(0xFF0A84FF).copy(alpha = 0.18f) else Color(0xFFE8F2FF)
-    val iOSCapBorder = if (tpColors.isDark) Color(0xFF29A3FF).copy(alpha = 0.30f) else Color(0xFFB5D4FF)
-    val iOSSegTrackBg = if (tpColors.isDark) Color(0xFF0C1A2D) else Color(0xFFE8F2FF)
+    val iOSBorder = if (tpColors.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFDCE4F0)
+    val iOSCapBg = if (tpColors.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFEEF2F8)
+    val iOSCapBorder = if (tpColors.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFD5DFEE)
+    val iOSSegTrackBg = if (tpColors.isDark) Color(0xFF0B0F17) else Color(0xFFEAEEF6)
 
     Surface(
         modifier = modifier
@@ -1158,16 +1222,40 @@ fun FirstTimeStockChartTutorialCard(
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 1. Clean iOS Header without stock-card icon + Capsule "× Tutup" Pill
+            // 1. Sleek iOS Header matching screenshot (Squircle Icon + Title + Capsule "× Tutup" Pill)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(activeAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.12f))
+                            .border(
+                                width = 0.75.dp,
+                                color = activeAccent.copy(alpha = 0.30f),
+                                shape = RoundedCornerShape(12.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = activePage.icon,
+                            contentDescription = null,
+                            tint = activeAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
                             text = if (isId) {
                                 "Panduan Saham $assetSymbol"
@@ -1195,6 +1283,7 @@ fun FirstTimeStockChartTutorialCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
                 }
 
                 // Sleek iOS Capsule "× Tutup" button matching screenshot

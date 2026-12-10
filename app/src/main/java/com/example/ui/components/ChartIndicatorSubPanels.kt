@@ -187,14 +187,13 @@ fun CandlestickRsiSubPanel(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
-    val purpleAccent = if (tpColors.isDark) com.example.ui.theme.ProChartRsiLine else Color(0xFF9333EA)
-    val bullGreen = if (tpColors.isDark) com.example.ui.theme.ProChartBullish else Color(0xFF00D460)
+    val purpleAccent = if (tpColors.isDark) ApplePurpleDark else ApplePurple
     val activeIdx = inspectedGlobalIndex?.takeIf { it in rsiSeries.values.indices }
         ?: visibleRange.last.takeIf { it in rsiSeries.values.indices }
     val latestRsi = activeIdx?.let { rsiSeries.values[it] }?.takeIf { it.isFinite() } ?: 50.0
     val rsiTint = when {
         latestRsi >= 70.0 -> tpColors.redAccent
-        latestRsi <= 30.0 -> bullGreen
+        latestRsi <= 30.0 -> tpColors.greenAccent
         else -> purpleAccent
     }
 
@@ -202,12 +201,8 @@ fun CandlestickRsiSubPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color(0xFFF3F8FF))
-            .border(
-                1.dp,
-                if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFBAD8FF),
-                RoundedCornerShape(12.dp)
-            )
+            .background(tpColors.surfaceWell.copy(alpha = 0.65f))
+            .border(0.75.dp, tpColors.hairline.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
             .padding(top = 6.dp, bottom = 4.dp)
             .testTag("chart_rsi_subpanel")
     ) {
@@ -324,7 +319,7 @@ fun CandlestickRsiSubPanel(
                     drawPath(
                         path = path,
                         color = purpleAccent,
-                        style = Stroke(width = 2.0.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                        style = Stroke(width = 1.65.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
                 }
             }
@@ -337,9 +332,9 @@ fun CandlestickRsiSubPanel(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End
             ) {
-                Text("70", style = TabularMonoTextStyle.copy(fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = tpColors.redAccent))
+                Text("70", style = TabularMonoTextStyle.copy(fontSize = 8.5.sp, color = AppleRed.copy(alpha = 0.85f)))
                 Text("50", style = TabularMonoTextStyle.copy(fontSize = 8.5.sp, color = tpColors.textMuted))
-                Text("30", style = TabularMonoTextStyle.copy(fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = tpColors.greenText))
+                Text("30", style = TabularMonoTextStyle.copy(fontSize = 8.5.sp, color = AppleGreen.copy(alpha = 0.85f)))
             }
         }
     }
@@ -369,12 +364,8 @@ fun CandlestickMacdSubPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color(0xFFF3F8FF))
-            .border(
-                1.dp,
-                if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFBAD8FF),
-                RoundedCornerShape(12.dp)
-            )
+            .background(tpColors.surfaceWell.copy(alpha = 0.65f))
+            .border(0.75.dp, tpColors.hairline.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
             .padding(top = 6.dp, bottom = 4.dp)
             .testTag("chart_macd_subpanel")
     ) {
@@ -465,10 +456,10 @@ fun CandlestickMacdSubPanel(
                 val barTop = if (h >= 0.0) hy else zeroY
                 val barHeight = abs(hy - zeroY).coerceAtLeast(1.dp.toPx())
                 drawRoundRect(
-                    color = (if (h >= 0.0) com.example.ui.theme.ProChartBullish else AppleRed).copy(alpha = 0.72f),
+                    color = (if (h >= 0.0) AppleGreen else AppleRed).copy(alpha = 0.45f),
                     topLeft = Offset(cx - barW / 2f, barTop),
                     size = Size(barW, barHeight),
-                    cornerRadius = CornerRadius(1.2.dp.toPx(), 1.2.dp.toPx())
+                    cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx())
                 )
 
                 val my = yForVal(macdSeries.macdLine[globalIdx])
@@ -486,13 +477,13 @@ fun CandlestickMacdSubPanel(
             if (started) {
                 drawPath(
                     path = macdPath,
-                    color = Color(0xFF2DA1FF),
-                    style = Stroke(width = 1.75.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    color = AppleSystemBlue,
+                    style = Stroke(width = 1.45.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
                 drawPath(
                     path = sigPath,
-                    color = Color(0xFFFFB800),
-                    style = Stroke(width = 1.55.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    color = AppleAmber,
+                    style = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
             }
         }

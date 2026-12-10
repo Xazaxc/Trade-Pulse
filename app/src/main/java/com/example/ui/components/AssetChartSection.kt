@@ -388,9 +388,7 @@ private fun TradingViewDirectEmbedWebView(
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
-                        settings.allowFileAccess = false
-                        settings.allowContentAccess = false
-                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                         // Match exact composable container CSS width (avoids 980px desktop zoom/clipping)
                         settings.loadWithOverviewMode = false
                         settings.useWideViewPort = false
@@ -401,14 +399,6 @@ private fun TradingViewDirectEmbedWebView(
 
                         webChromeClient = WebChromeClient()
                         webViewClient = object : WebViewClient() {
-                            override fun shouldOverrideUrlLoading(
-                                view: WebView?,
-                                request: WebResourceRequest?
-                            ): Boolean {
-                                val scheme = request?.url?.scheme?.lowercase()
-                                return scheme != "https"
-                            }
-
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 isLoading = false
                                 view?.evaluateJavascript(

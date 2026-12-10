@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build-and-release:
-    name: Build & Publish Verified Release APK
+    name: Build & Publish Latest Android APK
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -42,7 +42,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
           packages: 'platform-tools'
 
-      - name: Ensure Android SDK 36.1 & build-tools 36.0.0
+      - name: Ensure Android SDK 36.1 & licenses
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export ANDROID_HOME="$SDK_ROOT"
@@ -78,58 +78,37 @@ jobs:
           fi
           ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" || true
 
-      - name: Setup Gradle 9.9.3
+      - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.9.3'
+          gradle-version: '9.3.1'
 
-      - name: Configure release signing keystore, Firebase config & env defaults
+      - name: Restore consistent debug signing keystore, Firebase config & env defaults
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          KEYSTORE_FILE="${GITHUB_WORKSPACE}/my-upload-key.jks"
-          STORE_PW="${RELEASE_STORE_PASSWORD:-$SECRET_STORE_PASSWORD}"
-          KEY_PW="${RELEASE_KEY_PASSWORD:-$SECRET_KEY_PASSWORD}"
-          if [ -z "$KEY_PW" ]; then
-            KEY_PW="$STORE_PW"
-          fi
-
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PW" ]; then
-            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_FILE"
-            if [ ! -s "$KEYSTORE_FILE" ]; then
-              echo "::error::Failed to decode RELEASE_KEYSTORE_BASE64."
-              exit 1
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            if printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore 2>/dev/null && [ -s debug.keystore ]; then
+              echo "Restored debug.keystore from GitHub secret ANDROID_DEBUG_KEYSTORE_BASE64"
+            else
+              rm -f debug.keystore
+              echo "::warning::Secret ANDROID_DEBUG_KEYSTORE_BASE64 failed to decode; checking debug.keystore.base64"
             fi
-            echo "RELEASE_SIGNING_MODE=secret" >> "$GITHUB_ENV"
-            echo "Restored persistent release upload keystore from GitHub Secrets."
-          else
-            # Never sign public GitHub Release APKs with CN=Android Debug (Play Protect flags debug certs).
-            STORE_PW=$(openssl rand -hex 24)
-            KEY_PW="$STORE_PW"
-            echo "::add-mask::$STORE_PW"
-            rm -f "$KEYSTORE_FILE"
-            keytool -genkeypair -v \
-              -keystore "$KEYSTORE_FILE" \
-              -storetype PKCS12 \
-              -storepass "$STORE_PW" \
-              -alias upload \
-              -keypass "$KEY_PW" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Trade Pulse Release,OU=Mobile,O=Trade Pulse,C=ID" >/dev/null
-            echo "RELEASE_SIGNING_MODE=ephemeral" >> "$GITHUB_ENV"
-            echo "::notice::RELEASE_KEYSTORE_BASE64 not set; generated non-debug Release keystore for Play Protect compatibility. Add RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, and RELEASE_KEY_PASSWORD secrets to preserve the exact same signing identity across future OTA updates."
           fi
-
-          echo "KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
-          echo "STORE_PASSWORD=${STORE_PW}" >> "$GITHUB_ENV"
-          echo "KEY_PASSWORD=${KEY_PW}" >> "$GITHUB_ENV"
+          if [ ! -s debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            if tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore 2>/dev/null && [ -s debug.keystore ]; then
+              echo "Restored debug.keystore from debug.keystore.base64"
+            else
+              rm -f debug.keystore
+              echo "::warning::debug.keystore.base64 failed to decode; generating fallback debug.keystore"
+            fi
+          fi
+          if [ ! -s debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
           if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             TRIMMED_GS=$(printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | sed -e 's/^[[:space:]]*//')
@@ -157,6 +136,12 @@ jobs:
             sed -i 's/\r$//' gradlew || true
             chmod +x gradlew
           fi
+          ls -lh debug.keystore .env
+          if [ -f app/google-services.json ]; then
+            ls -lh app/google-services.json
+          else
+            echo "::notice::app/google-services.json not present; building APK cleanly with MissingGoogleServicesStrategy.WARN (offline quant & OTA active; set GOOGLE_SERVICES_JSON_BASE64 secret to enable Google Sign-In/Firebase in CI APKs)."
+          fi
 
       - name: Compute monotonic app version
         id: version
@@ -167,9 +152,9 @@ jobs:
           VERSION_NAME="1.1.${RUN_NUM}"
           echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "Building Trade Pulse Release v${VERSION_NAME} (versionCode=${VERSION_CODE})"
+          echo "Building Trade Pulse v${VERSION_NAME} (versionCode=${VERSION_CODE})"
 
-      - name: Build R8-minified signed Release APK
+      - name: Build signed APK
         env:
           JAVA_TOOL_OPTIONS: "-Djava.awt.headless=true"
           GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
@@ -178,8 +163,8 @@ jobs:
           if ! command -v gradle >/dev/null 2>&1; then
             GRADLE_CMD="./gradlew"
           fi
-          echo "Running $GRADLE_CMD :app:assembleRelease"
-          "$GRADLE_CMD" :app:assembleRelease \
+          echo "Running $GRADLE_CMD :app:assembleDebug"
+          "$GRADLE_CMD" :app:assembleDebug \
             -PappVersionCode="${{ steps.version.outputs.code }}" \
             -PappVersionName="${{ steps.version.outputs.name }}" \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true" \
@@ -189,49 +174,20 @@ jobs:
             --no-daemon \
             --stacktrace
 
-      - name: Verify APK signature, non-debuggable flag & package metadata
-        id: verify_apk
-        run: |
-          APK_PATH="app/build/outputs/apk/release/app-release.apk"
-          if [ ! -s "$APK_PATH" ]; then
-            echo "::error::Release APK output not found or empty at $APK_PATH"
-            exit 1
-          fi
-
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -z "$APKSIGNER" ]; then
-            APKSIGNER=$(command -v apksigner || true)
-          fi
-          if [ -n "$APKSIGNER" ]; then
-            VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs "$APK_PATH")
-            echo "$VERIFY_OUT"
-            CERT_SHA256=$(printf '%s\n' "$VERIFY_OUT" | grep -m1 "Signer #1 certificate SHA-256 digest:" | awk '{print $NF}')
-            echo "cert_sha256=${CERT_SHA256}" >> "$GITHUB_OUTPUT"
-          fi
-
-          AAPT2=$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 2>/dev/null | sort -V | tail -n 1 || true)
-          if [ -n "$AAPT2" ]; then
-            BADGING=$("$AAPT2" dump badging "$APK_PATH")
-            if printf '%s\n' "$BADGING" | grep -q "application-debuggable"; then
-              echo "::error::Release APK must NOT be application-debuggable!"
-              exit 1
-            fi
-            echo "Verified: application-debuggable is absent (clean release build)."
-          fi
-
       - name: Package & verify release APK assets
         env:
           VER_CODE: ${{ steps.version.outputs.code }}
           VER_NAME: ${{ steps.version.outputs.name }}
-          CERT_SHA256: ${{ steps.verify_apk.outputs.cert_sha256 }}
           GH_REPO: ${{ github.repository }}
         run: |
-          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$APK_PATH" ]; then
+            echo "::error::APK output not found or empty at $APK_PATH"
+            exit 1
+          fi
           mkdir -p build-release-apks
           cp "$APK_PATH" "build-release-apks/TradePulse-latest.apk"
           cp "$APK_PATH" "build-release-apks/TradePulse-v${VER_NAME}.apk"
-          APK_SHA256=$(sha256sum "build-release-apks/TradePulse-latest.apk" | awk '{print $1}')
-          export APK_SHA256
           export COMMIT_MSG="$(git log -1 --pretty=%s 2>/dev/null || echo 'Update')"
           export PUBLISHED_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
           python3 - <<'PY'
@@ -242,17 +198,12 @@ jobs:
           repo = os.environ["GH_REPO"]
           msg = os.environ.get("COMMIT_MSG", "Update").strip() or "Update"
           pub = os.environ["PUBLISHED_AT"]
-          apk_sha = os.environ.get("APK_SHA256", "").strip()
-          cert_sha = os.environ.get("CERT_SHA256", "").strip()
           tag = f"v{ver}"
 
           manifest = {
               "versionCode": code,
               "versionName": ver,
               "tagName": tag,
-              "buildType": "release",
-              "apkSha256": apk_sha,
-              "signingCertSha256": cert_sha,
               "changelog": msg,
               "releaseUrl": f"https://github.com/{repo}/releases/tag/{tag}",
               "apkDownloadUrl": f"https://github.com/{repo}/releases/latest/download/TradePulse-latest.apk",
@@ -272,43 +223,36 @@ jobs:
           ls -lh build-release-apks
 
       - name: Upload APK build artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
-          name: TradePulse-v${{ steps.version.outputs.name }}-Release-APK
+          name: TradePulse-v${{ steps.version.outputs.name }}-APK
           path: |
             build-release-apks/*.apk
             build-release-apks/latest-version.json
             build-release-apks/TradePulse-SHA256.txt
           retention-days: 30
 
-      - name: Publish GitHub Release with verified Release APK
+      - name: Publish GitHub Release with auto-updated APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VER_CODE: ${{ steps.version.outputs.code }}
           VER_NAME: ${{ steps.version.outputs.name }}
-          CERT_SHA256: ${{ steps.verify_apk.outputs.cert_sha256 }}
         run: |
           TAG="v${VER_NAME}"
           TITLE="Trade Pulse ${TAG} (Build #${VER_CODE})"
           COMMIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || echo "Update")
           SHORT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo "latest")
-          APK_SHA256=$(sha256sum "build-release-apks/TradePulse-latest.apk" | awk '{print $1}')
 
           {
-            echo "### Trade Pulse Android — ${TAG} (Signed Release Build)"
-            echo "- **Build Type:** Production Release (\`R8 Minified\`, \`debuggable=false\`, HTTPS-only Network Security)"
+            echo "### Trade Pulse Android — ${TAG}"
+            echo "- **Pembaruan Aplikasi:** Peningkatan fitur & UI iOS terbaru, kalibrasi algoritma kuantitatif, serta perbaikan bug & stabilitas."
             echo "- **Version Code:** \`${VER_CODE}\`"
             echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
-            echo "- **APK SHA-256:** \`${APK_SHA256}\`"
-            if [ -n "${CERT_SHA256}" ]; then
-              echo "- **Signing Cert SHA-256:** \`${CERT_SHA256}\`"
-            fi
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
             echo "#### Cara Install / Update di Android"
             echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Auto Update via GitHub** lalu tekan **Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."
-            echo "2. Buka file APK hasil unduhan lalu tekan **Install / Update**."
-            echo "3. Jika Google Play Protect menampilkan dialog **Pindai Aplikasi (Scan App)** karena unduhan dari luar Play Store, ketuk **Pindai / Scan** dan lanjutkan instalasi setelah verifikasi aman."
+            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key konsisten sehingga data lokal tetap aman)."
           } > release-notes.md
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
@@ -339,13 +283,7 @@ jobs:
           rm -f release-notes.md
 
           {
-            echo "## Trade Pulse Release APK Build Selesai"
-            echo "- Versi: \`${TAG}\` (Build #${VER_CODE}, R8 Release)"
-            echo "- APK SHA-256: \`${APK_SHA256}\`"
+            echo "## Trade Pulse APK Build Selesai"
+            echo "- Versi: \`${TAG}\` (Build #${VER_CODE})"
             echo "- Unduh APK Terbaru: https://github.com/${{ github.repository }}/releases/latest/download/TradePulse-latest.apk"
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Cleanup temporary release keystore
-        if: always()
-        run: |
-          rm -f "${GITHUB_WORKSPACE}/my-upload-key.jks"

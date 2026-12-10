@@ -195,16 +195,6 @@ class TradingFeaturesRepository(
     private val localPsychAnswersFlow = MutableStateFlow<Map<String, String>>(emptyMap())
     private val localPredictionsFlow = MutableStateFlow<List<PricePredictionRecord>>(emptyList())
 
-    private val prefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        when (key) {
-            KEY_PSYCH_ANSWERS_JSON -> localPsychAnswersFlow.value = loadLocalPsychAnswers()
-            KEY_PSYCH_PREDICTIONS_JSON -> localPredictionsFlow.value = loadLocalPredictions()
-            KEY_ALERTS_JSON -> localAlertsFlow.value = loadLocalAlerts()
-            KEY_DRAWINGS_JSON -> localDrawingsFlow.value = loadLocalDrawings()
-            KEY_JOURNAL_JSON -> localJournalFlow.value = loadLocalJournal()
-        }
-    }
-
     init {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO).launch {
             localAlertsFlow.value = loadLocalAlerts()
@@ -212,18 +202,16 @@ class TradingFeaturesRepository(
             localJournalFlow.value = loadLocalJournal()
             localPsychAnswersFlow.value = loadLocalPsychAnswers()
             localPredictionsFlow.value = loadLocalPredictions()
-            prefs.registerOnSharedPreferenceChangeListener(prefChangeListener)
         }
     }
 
     companion object {
-        const val PREFS_NAME = "tradepulse_advanced_features_store"
+        private const val PREFS_NAME = "tradepulse_advanced_features_store"
         private const val KEY_ALERTS_JSON = "price_alerts_json_v1"
         private const val KEY_DRAWINGS_JSON = "chart_drawings_json_v1"
         private const val KEY_JOURNAL_JSON = "journal_entries_json_v1"
-        const val KEY_PSYCH_ANSWERS_JSON = "psychology_answers_json_v1"
-        const val KEY_PSYCH_PREDICTIONS_JSON = "psychology_predictions_json_v1"
-        const val DEFAULT_PSYCH_PROFILE_DOC_ID = "default"
+        private const val KEY_PSYCH_ANSWERS_JSON = "psychology_answers_json_v1"
+        private const val KEY_PSYCH_PREDICTIONS_JSON = "psychology_predictions_json_v1"
 
         private val VALID_SIGNALS = setOf("STRONG_BUY", "WAIT_AND_SEE", "AVOID", "UNKNOWN")
         private val VALID_DIRECTIONS = setOf("LONG", "SHORT")
@@ -334,154 +322,6 @@ class TradingFeaturesRepository(
                 put("followedAppSignal", TradingJournalAnalyticsEngine.checkSignalAlignment(dir, sig))
                 put("status", status)
                 put("createdAt", FieldValue.serverTimestamp())
-                put("updatedAt", FieldValue.serverTimestamp())
-            }
-        }
-
-        fun serializePsychAnswersJson(answers: Map<String, String>): String {
-            val obj = JSONObject()
-            answers.entries
-                .sortedBy { it.key }
-                .forEach { (k, v) ->
-                    if (k.isNotBlank() && v.isNotBlank() && obj.toString().length < 7900) {
-                        obj.put(k.trim().take(64), v.trim().take(64))
-                    }
-                }
-            return obj.toString().take(8192).ifBlank { "{}" }
-        }
-
-        fun parsePsychAnswersJson(raw: String?): Map<String, String> {
-            if (raw.isNullOrBlank()) return emptyMap()
-            return runCatching {
-                val obj = JSONObject(raw)
-                buildMap {
-                    val keys = obj.keys()
-                    while (keys.hasNext()) {
-                        val key = keys.next()
-                        val value = obj.optString(key)
-                        if (key.isNotBlank() && value.isNotBlank()) put(key, value)
-                    }
-                }
-            }.getOrDefault(emptyMap())
-        }
-
-        fun serializePredictionsJson(items: List<PricePredictionRecord>): String {
-            val arr = JSONArray()
-            items.take(60).forEach { p ->
-                arr.put(
-                    JSONObject().apply {
-                        put("id", p.id)
-                        put("symbol", p.symbol)
-                        put("tvSymbol", p.tvSymbol)
-                        put("startPrice", p.startPrice)
-                        put("predictedDirection", p.predictedDirection.name)
-                        put("confidencePct", p.confidencePct)
-                        put("rationale", p.rationale)
-                        put("appSignalAtPrediction", p.appSignalAtPrediction)
-                        put("createdAtMillis", p.createdAtMillis)
-                        if (p.evaluatedPrice != null) put("evaluatedPrice", p.evaluatedPrice)
-                        if (p.actualMovePct != null) put("actualMovePct", p.actualMovePct)
-                        if (p.wasAccurate != null) put("wasAccurate", p.wasAccurate)
-                    }
-                )
-            }
-            return arr.toString()
-        }
-
-        fun parsePredictionsJson(raw: String?): List<PricePredictionRecord> {
-            if (raw.isNullOrBlank()) return emptyList()
-            return runCatching {
-                val arr = JSONArray(raw)
-                buildList {
-                    for (i in 0 until arr.length()) {
-                        val o = arr.optJSONObject(i) ?: continue
-                        val sp = o.optDouble("startPrice", 0.0)
-                        if (!sp.isFinite() || sp <= 0.0) continue
-                        val evalPrice = if (o.has("evaluatedPrice")) o.optDouble("evaluatedPrice").takeIf { it.isFinite() && it > 0.0 } else null
-                        val movePct = if (o.has("actualMovePct")) o.optDouble("actualMovePct").takeIf { it.isFinite() } else null
-                        val accurate = if (o.has("wasAccurate")) o.optBoolean("wasAccurate") else null
-                        add(
-                            PricePredictionRecord(
-                                id = o.optString("id"),
-                                symbol = o.optString("symbol"),
-                                tvSymbol = o.optString("tvSymbol"),
-                                startPrice = sp,
-                                predictedDirection = PredictionDirection.fromRaw(o.optString("predictedDirection")),
-                                confidencePct = o.optInt("confidencePct", 65).coerceIn(50, 95),
-                                rationale = o.optString("rationale"),
-                                appSignalAtPrediction = normalizeSignal(o.optString("appSignalAtPrediction")),
-                                createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis()),
-                                evaluatedPrice = evalPrice,
-                                actualMovePct = movePct,
-                                wasAccurate = accurate
-                            )
-                        )
-                    }
-                }
-            }.getOrDefault(emptyList())
-        }
-
-        fun buildCreatePsychologyProfilePayload(
-            uid: String,
-            answers: Map<String, String>
-        ): Map<String, Any> {
-            val json = serializePsychAnswersJson(answers)
-            return mapOf(
-                "userId" to uid,
-                "answersJson" to json,
-                "answeredCount" to answers.size.coerceIn(0, 100),
-                "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        }
-
-        fun buildUpdatePsychologyProfilePayload(
-            answers: Map<String, String>
-        ): Map<String, Any> {
-            val json = serializePsychAnswersJson(answers)
-            return mapOf(
-                "answersJson" to json,
-                "answeredCount" to answers.size.coerceIn(0, 100),
-                "updatedAt" to FieldValue.serverTimestamp()
-            )
-        }
-
-        fun buildCreatePredictionPayload(
-            uid: String,
-            record: PricePredictionRecord
-        ): Map<String, Any> {
-            val safeStart = record.startPrice.takeIf { it.isFinite() && it > 0.0 && it <= 100_000_000_000.0 } ?: 1.0
-            val safeConf = record.confidencePct.coerceIn(50, 95)
-            val safeSignal = normalizeSignal(record.appSignalAtPrediction)
-            val safeEval = record.evaluatedPrice?.takeIf { it.isFinite() && it > 0.0 && it <= 100_000_000_000.0 }
-            val safeMove = record.actualMovePct?.takeIf { it.isFinite() && it >= -100_000.0 && it <= 100_000.0 }
-            return buildMap {
-                put("userId", uid)
-                put("symbol", record.symbol.trim().take(20).ifBlank { "ASSET" })
-                put("tvSymbol", record.tvSymbol.trim().take(40).ifBlank { record.symbol.take(40).ifBlank { "ASSET" } })
-                put("startPrice", safeStart)
-                put("predictedDirection", record.predictedDirection.name)
-                put("confidencePct", safeConf)
-                put("rationale", record.rationale.trim().take(200))
-                put("appSignalAtPrediction", safeSignal)
-                put("createdAtMillis", record.createdAtMillis.coerceAtLeast(0L))
-                if (safeEval != null) put("evaluatedPrice", safeEval)
-                if (safeMove != null) put("actualMovePct", safeMove)
-                if (record.wasAccurate != null) put("wasAccurate", record.wasAccurate)
-                put("createdAt", FieldValue.serverTimestamp())
-                put("updatedAt", FieldValue.serverTimestamp())
-            }
-        }
-
-        fun buildEvaluatePredictionPayload(
-            record: PricePredictionRecord
-        ): Map<String, Any> {
-            val safeEval = record.evaluatedPrice?.takeIf { it.isFinite() && it > 0.0 && it <= 100_000_000_000.0 }
-            val safeMove = record.actualMovePct?.takeIf { it.isFinite() && it >= -100_000.0 && it <= 100_000.0 }
-            return buildMap {
-                if (safeEval != null) put("evaluatedPrice", safeEval)
-                if (safeMove != null) put("actualMovePct", safeMove)
-                if (record.wasAccurate != null) put("wasAccurate", record.wasAccurate)
                 put("updatedAt", FieldValue.serverTimestamp())
             }
         }
@@ -1284,122 +1124,19 @@ class TradingFeaturesRepository(
 
     // ==================== 4. COGNITIVE PSYCHOLOGY & PREDICTION LAB ====================
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun observePsychologyAnswers(): Flow<Map<String, String>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) return localPsychAnswersFlow
-        return observeAuthUid().flatMapLatest { uid ->
-            if (uid.isNullOrBlank()) {
-                localPsychAnswersFlow
-            } else {
-                observeCloudPsychologyAnswers(db, uid)
-            }
-        }
-    }
+    fun observePsychologyAnswers(): Flow<Map<String, String>> = localPsychAnswersFlow
 
-    private fun observeCloudPsychologyAnswers(
-        db: FirebaseFirestore,
-        uid: String
-    ): Flow<Map<String, String>> = callbackFlow {
-        val path = "users/$uid/psychologyProfiles/$DEFAULT_PSYCH_PROFILE_DOC_ID"
-        val reg = db.collection("users").document(uid)
-            .collection("psychologyProfiles").document(DEFAULT_PSYCH_PROFILE_DOC_ID)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
-                if (err != null) {
-                    handleFirestoreError(err, OperationType.GET, path)
-                    trySend(localPsychAnswersFlow.value)
-                    return@addSnapshotListener
-                }
-                if (snap != null && snap.exists()) {
-                    val parsed = parsePsychAnswersJson(snap.getString("answersJson"))
-                    if (!snap.metadata.isFromCache || parsed.isNotEmpty()) {
-                        saveLocalPsychAnswers(parsed)
-                    }
-                    trySend(parsed)
-                } else {
-                    trySend(localPsychAnswersFlow.value)
-                }
-            }
-        awaitClose { reg.remove() }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun observePricePredictions(): Flow<List<PricePredictionRecord>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) return localPredictionsFlow
-        return observeAuthUid().flatMapLatest { uid ->
-            if (uid.isNullOrBlank()) {
-                localPredictionsFlow
-            } else {
-                observeCloudPricePredictions(db, uid)
-            }
-        }
-    }
-
-    private fun observeCloudPricePredictions(
-        db: FirebaseFirestore,
-        uid: String
-    ): Flow<List<PricePredictionRecord>> = callbackFlow {
-        val path = "users/$uid/pricePredictions"
-        val reg = db.collection("users").document(uid).collection("pricePredictions")
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
-                if (err != null) {
-                    handleFirestoreError(err, OperationType.LIST, path)
-                    trySend(localPredictionsFlow.value)
-                    return@addSnapshotListener
-                }
-                val parsed = snap?.documents?.mapNotNull { doc -> docToPrediction(doc) }
-                    ?.sortedByDescending { it.createdAtMillis }
-                    .orEmpty()
-                if (snap != null && !(snap.metadata.isFromCache && parsed.isEmpty())) {
-                    saveLocalPredictions(parsed)
-                }
-                trySend(parsed)
-            }
-        awaitClose { reg.remove() }
-    }
+    fun observePricePredictions(): Flow<List<PricePredictionRecord>> = localPredictionsFlow
 
     suspend fun savePsychologyAnswer(questionId: String, optionId: String): Map<String, String> = withContext(Dispatchers.IO) {
         val current = loadLocalPsychAnswers().toMutableMap()
         current[questionId] = optionId
         saveLocalPsychAnswers(current)
-        val uid = firebaseAuth?.currentUser?.uid
-        val db = firestore
-        if (!uid.isNullOrBlank() && db != null) {
-            upsertCloudPsychologyProfile(db, uid, current)
-        }
         current
     }
 
     suspend fun resetPsychologyAnswers() = withContext(Dispatchers.IO) {
         saveLocalPsychAnswers(emptyMap())
-        val uid = firebaseAuth?.currentUser?.uid
-        val db = firestore
-        if (!uid.isNullOrBlank() && db != null) {
-            upsertCloudPsychologyProfile(db, uid, emptyMap())
-        }
-    }
-
-    private suspend fun upsertCloudPsychologyProfile(
-        db: FirebaseFirestore,
-        uid: String,
-        answers: Map<String, String>
-    ) {
-        val path = "users/$uid/psychologyProfiles/$DEFAULT_PSYCH_PROFILE_DOC_ID"
-        val docRef = db.collection("users").document(uid)
-            .collection("psychologyProfiles").document(DEFAULT_PSYCH_PROFILE_DOC_ID)
-        try {
-            val snap = docRef.get().await()
-            if (snap.exists()) {
-                docRef.update(buildUpdatePsychologyProfilePayload(answers)).await()
-            } else {
-                docRef.set(buildCreatePsychologyProfilePayload(uid, answers)).await()
-            }
-        } catch (e: Exception) {
-            val fsEx = unwrapFirestore(e)
-            if (e is CancellationException && fsEx == null) throw e
-            if (fsEx != null) handleFirestoreError(fsEx, OperationType.UPDATE, path)
-        }
     }
 
     suspend fun addPricePrediction(
@@ -1410,11 +1147,10 @@ class TradingFeaturesRepository(
         rationale: String,
         appSignalAtPrediction: String
     ): PricePredictionRecord = withContext(Dispatchers.IO) {
-        val docId = PortfolioRepository.sanitizeDocId("pred_${UUID.randomUUID()}")
         val record = PricePredictionRecord(
-            id = docId,
-            symbol = asset.symbol.trim().take(20).ifBlank { "ASSET" },
-            tvSymbol = asset.tvSymbol.trim().take(40).ifBlank { asset.symbol.take(40).ifBlank { "ASSET" } },
+            id = "pred_${UUID.randomUUID()}",
+            symbol = asset.symbol.trim().take(20),
+            tvSymbol = asset.tvSymbol.trim().take(40),
             startPrice = startPrice,
             predictedDirection = direction,
             confidencePct = confidencePct.coerceIn(50, 95),
@@ -1424,122 +1160,106 @@ class TradingFeaturesRepository(
         )
         val updated = (listOf(record) + loadLocalPredictions()).take(60)
         saveLocalPredictions(updated)
-        val uid = firebaseAuth?.currentUser?.uid
-        val db = firestore
-        if (!uid.isNullOrBlank() && db != null) {
-            val path = "users/$uid/pricePredictions/$docId"
-            try {
-                db.collection("users").document(uid)
-                    .collection("pricePredictions").document(docId)
-                    .set(buildCreatePredictionPayload(uid, record))
-                    .await()
-            } catch (e: Exception) {
-                val fsEx = unwrapFirestore(e)
-                if (e is CancellationException && fsEx == null) throw e
-                if (fsEx != null) handleFirestoreError(fsEx, OperationType.CREATE, path)
-            }
-        }
         record
     }
 
     suspend fun evaluatePredictionsWithSnapshots(snapshots: Map<String, MarketAssetSnapshot>) = withContext(Dispatchers.IO) {
         val current = loadLocalPredictions()
         if (current.isEmpty() || snapshots.isEmpty()) return@withContext
-        val newlyEvaluated = mutableListOf<PricePredictionRecord>()
+        var changed = false
         val updated = current.map { pred ->
             if (pred.wasAccurate != null) return@map pred
             val live = snapshots[pred.tvSymbol]?.lastPrice ?: return@map pred
             val eval = CognitivePsychologyEngine.evaluatePredictionAgainstPrice(pred, live)
-            if (eval != pred && eval.wasAccurate != null) {
-                newlyEvaluated.add(eval)
-            }
+            if (eval != pred) changed = true
             eval
         }
-        if (newlyEvaluated.isNotEmpty()) {
+        if (changed) {
             saveLocalPredictions(updated)
-            val uid = firebaseAuth?.currentUser?.uid
-            val db = firestore
-            if (!uid.isNullOrBlank() && db != null) {
-                for (evaluated in newlyEvaluated) {
-                    val docId = PortfolioRepository.sanitizeDocId(evaluated.id)
-                    if (docId.isBlank()) continue
-                    val path = "users/$uid/pricePredictions/$docId"
-                    try {
-                        db.collection("users").document(uid)
-                            .collection("pricePredictions").document(docId)
-                            .update(buildEvaluatePredictionPayload(evaluated))
-                            .await()
-                    } catch (e: Exception) {
-                        val fsEx = unwrapFirestore(e)
-                        if (e is CancellationException && fsEx == null) throw e
-                        if (fsEx != null) handleFirestoreError(fsEx, OperationType.UPDATE, path)
-                    }
-                }
-            }
         }
     }
 
     suspend fun deletePrediction(predictionId: String) = withContext(Dispatchers.IO) {
-        val docId = PortfolioRepository.sanitizeDocId(predictionId)
-        saveLocalPredictions(loadLocalPredictions().filterNot { it.id == predictionId || it.id == docId })
-        val uid = firebaseAuth?.currentUser?.uid
-        val db = firestore
-        if (!uid.isNullOrBlank() && db != null && docId.isNotBlank()) {
-            val path = "users/$uid/pricePredictions/$docId"
-            try {
-                db.collection("users").document(uid)
-                    .collection("pricePredictions").document(docId)
-                    .delete()
-                    .await()
-            } catch (e: Exception) {
-                val fsEx = unwrapFirestore(e)
-                if (e is CancellationException && fsEx == null) throw e
-                if (fsEx != null) handleFirestoreError(fsEx, OperationType.DELETE, path)
-            }
-        }
-    }
-
-    private fun docToPrediction(doc: DocumentSnapshot): PricePredictionRecord? {
-        if (!doc.exists()) return null
-        val startPrice = (doc.get("startPrice") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 }
-            ?: return null
-        val symbol = doc.getString("symbol")?.takeIf { it.isNotBlank() } ?: return null
-        val tvSymbol = doc.getString("tvSymbol")?.takeIf { it.isNotBlank() } ?: symbol
-        val evalPrice = (doc.get("evaluatedPrice") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 }
-        val movePct = (doc.get("actualMovePct") as? Number)?.toDouble()?.takeIf { it.isFinite() }
-        val wasAccurate = doc.getBoolean("wasAccurate")
-        return PricePredictionRecord(
-            id = doc.id,
-            symbol = symbol,
-            tvSymbol = tvSymbol,
-            startPrice = startPrice,
-            predictedDirection = PredictionDirection.fromRaw(doc.getString("predictedDirection")),
-            confidencePct = ((doc.get("confidencePct") as? Number)?.toInt() ?: 65).coerceIn(50, 95),
-            rationale = doc.getString("rationale").orEmpty(),
-            appSignalAtPrediction = normalizeSignal(doc.getString("appSignalAtPrediction")),
-            createdAtMillis = (doc.get("createdAtMillis") as? Number)?.toLong() ?: System.currentTimeMillis(),
-            evaluatedPrice = evalPrice,
-            actualMovePct = movePct,
-            wasAccurate = wasAccurate
-        )
+        saveLocalPredictions(loadLocalPredictions().filterNot { it.id == predictionId })
     }
 
     private fun saveLocalPsychAnswers(answers: Map<String, String>) {
-        prefs.edit().putString(KEY_PSYCH_ANSWERS_JSON, serializePsychAnswersJson(answers)).apply()
+        val obj = JSONObject()
+        answers.forEach { (k, v) -> obj.put(k, v) }
+        prefs.edit().putString(KEY_PSYCH_ANSWERS_JSON, obj.toString()).apply()
         localPsychAnswersFlow.value = answers
     }
 
     private fun loadLocalPsychAnswers(): Map<String, String> {
-        return parsePsychAnswersJson(prefs.getString(KEY_PSYCH_ANSWERS_JSON, null))
+        val raw = prefs.getString(KEY_PSYCH_ANSWERS_JSON, null) ?: return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            buildMap {
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val value = obj.optString(key)
+                    if (key.isNotBlank() && value.isNotBlank()) put(key, value)
+                }
+            }
+        }.getOrDefault(emptyMap())
     }
 
     private fun saveLocalPredictions(items: List<PricePredictionRecord>) {
-        prefs.edit().putString(KEY_PSYCH_PREDICTIONS_JSON, serializePredictionsJson(items)).apply()
+        val arr = JSONArray()
+        items.take(60).forEach { p ->
+            arr.put(
+                JSONObject().apply {
+                    put("id", p.id)
+                    put("symbol", p.symbol)
+                    put("tvSymbol", p.tvSymbol)
+                    put("startPrice", p.startPrice)
+                    put("predictedDirection", p.predictedDirection.name)
+                    put("confidencePct", p.confidencePct)
+                    put("rationale", p.rationale)
+                    put("appSignalAtPrediction", p.appSignalAtPrediction)
+                    put("createdAtMillis", p.createdAtMillis)
+                    if (p.evaluatedPrice != null) put("evaluatedPrice", p.evaluatedPrice)
+                    if (p.actualMovePct != null) put("actualMovePct", p.actualMovePct)
+                    if (p.wasAccurate != null) put("wasAccurate", p.wasAccurate)
+                }
+            )
+        }
+        prefs.edit().putString(KEY_PSYCH_PREDICTIONS_JSON, arr.toString()).apply()
         localPredictionsFlow.value = items
     }
 
     private fun loadLocalPredictions(): List<PricePredictionRecord> {
-        return parsePredictionsJson(prefs.getString(KEY_PSYCH_PREDICTIONS_JSON, null))
+        val raw = prefs.getString(KEY_PSYCH_PREDICTIONS_JSON, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val sp = o.optDouble("startPrice", 0.0)
+                    if (!sp.isFinite() || sp <= 0.0) continue
+                    val evalPrice = if (o.has("evaluatedPrice")) o.optDouble("evaluatedPrice").takeIf { it.isFinite() && it > 0.0 } else null
+                    val movePct = if (o.has("actualMovePct")) o.optDouble("actualMovePct").takeIf { it.isFinite() } else null
+                    val accurate = if (o.has("wasAccurate")) o.optBoolean("wasAccurate") else null
+                    add(
+                        PricePredictionRecord(
+                            id = o.optString("id"),
+                            symbol = o.optString("symbol"),
+                            tvSymbol = o.optString("tvSymbol"),
+                            startPrice = sp,
+                            predictedDirection = PredictionDirection.fromRaw(o.optString("predictedDirection")),
+                            confidencePct = o.optInt("confidencePct", 65).coerceIn(50, 95),
+                            rationale = o.optString("rationale"),
+                            appSignalAtPrediction = normalizeSignal(o.optString("appSignalAtPrediction")),
+                            createdAtMillis = o.optLong("createdAtMillis", System.currentTimeMillis()),
+                            evaluatedPrice = evalPrice,
+                            actualMovePct = movePct,
+                            wasAccurate = accurate
+                        )
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
     }
 
     private fun unwrapFirestore(t: Throwable): FirebaseFirestoreException? {

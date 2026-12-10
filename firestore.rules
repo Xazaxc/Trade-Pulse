@@ -381,5 +381,93 @@ service cloud.firestore {
 
       allow delete: if isOwner(userId) && isValidId(entryId);
     }
+
+    function isValidPsychologyProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.answersJson is string && data.answersJson.size() >= 2 && data.answersJson.size() <= 8192 &&
+             data.answeredCount is int && data.answeredCount >= 0 && data.answeredCount <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/psychologyProfiles/{profileId} {
+      allow get: if isOwner(userId) && isValidId(profileId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'answersJson', 'answeredCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'answersJson', 'answeredCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPsychologyProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       isValidPsychologyProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'answersJson', 'answeredCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+
+    function isValidPricePrediction(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 20 &&
+             data.tvSymbol is string && data.tvSymbol.size() >= 1 && data.tvSymbol.size() <= 40 &&
+             data.startPrice is number && data.startPrice > 0 && data.startPrice <= 100000000000 &&
+             data.predictedDirection in ['BULLISH', 'BEARISH', 'SIDEWAYS'] &&
+             data.confidencePct is int && data.confidencePct >= 50 && data.confidencePct <= 95 &&
+             data.rationale is string && data.rationale.size() <= 200 &&
+             data.appSignalAtPrediction in ['STRONG_BUY', 'WAIT_AND_SEE', 'AVOID', 'UNKNOWN'] &&
+             data.createdAtMillis is int && data.createdAtMillis >= 0 &&
+             (!('evaluatedPrice' in data) || (data.evaluatedPrice is number && data.evaluatedPrice > 0 && data.evaluatedPrice <= 100000000000)) &&
+             (!('actualMovePct' in data) || (data.actualMovePct is number && data.actualMovePct >= -100000 && data.actualMovePct <= 100000)) &&
+             (!('wasAccurate' in data) || data.wasAccurate is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/pricePredictions/{predictionId} {
+      allow get: if isOwner(userId) && isValidId(predictionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(predictionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'symbol', 'tvSymbol', 'startPrice',
+                         'predictedDirection', 'confidencePct', 'rationale',
+                         'appSignalAtPrediction', 'createdAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'symbol', 'tvSymbol', 'startPrice',
+                         'predictedDirection', 'confidencePct', 'rationale',
+                         'appSignalAtPrediction', 'createdAtMillis',
+                         'evaluatedPrice', 'actualMovePct', 'wasAccurate',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPricePrediction(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(predictionId) &&
+                       isValidPricePrediction(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().symbol == existing().symbol &&
+                       incoming().tvSymbol == existing().tvSymbol &&
+                       incoming().startPrice == existing().startPrice &&
+                       incoming().predictedDirection == existing().predictedDirection &&
+                       incoming().createdAtMillis == existing().createdAtMillis &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'evaluatedPrice', 'actualMovePct', 'wasAccurate', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(predictionId);
+    }
   }
 }

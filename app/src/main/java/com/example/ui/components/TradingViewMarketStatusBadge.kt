@@ -898,27 +898,27 @@ fun TradingViewSessionLogo(
             }
 
             MarketSessionPhase.OPEN -> {
-                val bgRgb = if (isDark) Color(red = 16, green = 54, blue = 42) else Color(red = 216, green = 247, blue = 235)
-                val coreRgb = Color(red = 8, green = 153, blue = 129)
-                val haloRgb = Color(red = 34, green = 197, blue = 148)
+                val bgRgb = if (isDark) Color(red = 14, green = 84, blue = 50) else Color(red = 204, green = 255, blue = 225)
+                val coreRgb = Color(red = 30, green = 235, blue = 128)
+                val haloRgb = Color(red = 75, green = 255, blue = 148)
 
                 drawCircle(color = bgRgb, radius = radius, center = center)
                 drawCircle(
-                    color = haloRgb.copy(alpha = 0.34f),
-                    radius = radius * 0.50f,
+                    color = haloRgb.copy(alpha = 0.42f),
+                    radius = radius * 0.52f,
                     center = center,
-                    style = Stroke(width = (w * 0.085f).coerceAtLeast(1.3f))
+                    style = Stroke(width = (w * 0.09f).coerceAtLeast(1.4f))
                 )
                 drawCircle(
                     color = coreRgb,
-                    radius = radius * 0.27f,
+                    radius = radius * 0.28f,
                     center = center
                 )
             }
 
             MarketSessionPhase.POST_MARKET -> {
-                val bgRgb = if (isDark) Color(red = 24, green = 38, blue = 74) else Color(red = 226, green = 236, blue = 255)
-                val blueMoonRgb = if (isDark) Color(red = 96, green = 165, blue = 250) else Color(red = 41, green = 98, blue = 255)
+                val bgRgb = if (isDark) Color(red = 18, green = 52, blue = 104) else Color(red = 222, green = 239, blue = 255)
+                val blueMoonRgb = if (isDark) Color(red = 72, green = 178, blue = 255) else Color(red = 10, green = 132, blue = 255)
 
                 drawCircle(color = bgRgb, radius = radius, center = center)
 
@@ -1138,12 +1138,12 @@ fun TradingViewMarketStatusSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val phaseTitleColor = when (status.phase) {
-        MarketSessionPhase.PRE_MARKET -> Color(red = 232, green = 146, blue = 17)
-        MarketSessionPhase.OPEN -> Color(red = 16, green = 185, blue = 129)
-        MarketSessionPhase.POST_MARKET -> Color(red = 41, green = 98, blue = 255)
-        MarketSessionPhase.OVERNIGHT -> Color(red = 139, green = 92, blue = 246)
-        MarketSessionPhase.CLOSED -> if (isDark) Color(red = 156, green = 163, blue = 175) else Color(red = 100, green = 116, blue = 139)
-        MarketSessionPhase.HOLIDAY -> Color(red = 239, green = 68, blue = 68)
+        MarketSessionPhase.PRE_MARKET -> Color(red = 245, green = 158, blue = 11)
+        MarketSessionPhase.OPEN -> if (isDark) Color(red = 94, green = 255, blue = 162) else Color(red = 0, green = 166, blue = 82)
+        MarketSessionPhase.POST_MARKET -> if (isDark) Color(red = 92, green = 215, blue = 255) else Color(red = 0, green = 125, blue = 224)
+        MarketSessionPhase.OVERNIGHT -> Color(red = 159, green = 103, blue = 255)
+        MarketSessionPhase.CLOSED -> if (isDark) Color(red = 180, green = 186, blue = 198) else Color(red = 71, green = 85, blue = 105)
+        MarketSessionPhase.HOLIDAY -> Color(red = 255, green = 69, blue = 58)
     }
 
     val rawMessage = if (isId) status.messageId else status.messageEn
@@ -1260,8 +1260,8 @@ fun TradingViewMarketStatusSheet(
                             val gap = 2.5.dp.toPx()
                             val grayColor = if (isDark) Color(red = 55, green = 62, blue = 78) else Color(red = 224, green = 228, blue = 235)
                             val amberColor = Color(red = 245, green = 158, blue = 11)
-                            val openTealColor = Color(red = 16, green = 185, blue = 129)
-                            val postBlueColor = Color(red = 41, green = 98, blue = 255)
+                            val openTealColor = Color(red = 75, green = 255, blue = 148)
+                            val postBlueColor = Color(red = 60, green = 194, blue = 255)
 
                             val segments = listOf(
                                 Triple(0f, xFor(status.preStartMinute) - gap, grayColor),
@@ -1980,15 +1980,15 @@ fun LiquidGlassTimeframeBar(
     val containerBg = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(red = 26, green = 30, blue = 42, alpha = 242),
-                Color(red = 15, green = 18, blue = 26, alpha = 238)
+                Color(0xFF132D4B),
+                Color(0xFF0C2138)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color(red = 246, green = 249, blue = 254, alpha = 248),
-                Color(red = 236, green = 242, blue = 251, alpha = 240)
+                Color(0xFFEAF7FF),
+                Color(0xFFD6EEFF)
             )
         )
     }
@@ -2000,7 +2000,7 @@ fun LiquidGlassTimeframeBar(
             .background(containerBg)
             .border(
                 width = 0.85.dp,
-                color = if (isDark) Color(red = 255, green = 255, blue = 255, alpha = 36) else Color(red = 208, green = 220, blue = 238),
+                color = if (isDark) Color(0xFF29A3FF).copy(alpha = 0.42f) else Color(0xFFBDD9FF),
                 shape = outerShape
             )
             .padding(horizontal = 3.dp, vertical = 3.dp)
@@ -2139,35 +2139,14 @@ fun LiquidGlassTimeframeBar(
                 )
                 .clip(lensShape)
                 .background(
-                    Brush.verticalGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                Color(red = 38, green = 52, blue = 78, alpha = 248),
-                                Color(red = 24, green = 34, blue = 52, alpha = 242)
-                            )
-                        } else {
-                            listOf(
-                                Color(red = 255, green = 255, blue = 255),
-                                Color(red = 235, green = 244, blue = 255)
-                            )
-                        }
+                    Brush.horizontalGradient(
+                        colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
+                        else listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
                     )
                 )
                 .border(
                     width = 1.dp,
-                    brush = Brush.verticalGradient(
-                        colors = if (isDark) {
-                            listOf(
-                                Color(red = 96, green = 165, blue = 250, alpha = 140),
-                                Color(red = 59, green = 130, blue = 246, alpha = 55)
-                            )
-                        } else {
-                            listOf(
-                                Color(red = 255, green = 255, blue = 255),
-                                Color(red = 147, green = 197, blue = 253, alpha = 155)
-                            )
-                        }
-                    ),
+                    color = Color.White.copy(alpha = 0.48f),
                     shape = lensShape
                 )
         )
@@ -2189,12 +2168,8 @@ fun LiquidGlassTimeframeBar(
                         text = tf.label,
                         style = TabularMonoTextStyle.copy(
                             fontSize = 11.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (isSelected) {
-                                if (isDark) Color(red = 96, green = 165, blue = 250) else tpColors.blueAccent
-                            } else {
-                                tpColors.textMuted
-                            }
+                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                            color = if (isSelected) Color.White else tpColors.textPrimary
                         ),
                         maxLines = 1
                     )

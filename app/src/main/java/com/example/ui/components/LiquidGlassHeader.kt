@@ -96,25 +96,24 @@ fun TradePulseSquircleLogo(
         val h = this.size.height
         val r = w * 0.28f
 
-        // 1. Squircle Base (Classic Light Blue vs Matte Obsidian Dark matching launcher icons 1:1)
+        // 1. Squircle Base (Luminous Light Sky-Blue vs Elevated Cerulean Slate)
         if (useDarkIcon) {
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF24262C),
-                        Color(0xFF1B1C21),
-                        Color(0xFF131418)
+                        Color(0xFF1C3859),
+                        Color(0xFF152942),
+                        Color(0xFF0E1D30)
                     ),
                     start = Offset(0f, 0f),
                     end = Offset(w, h)
                 ),
                 cornerRadius = CornerRadius(r, r)
             )
-            // Subtle top-right electric blue ambient glow
             drawRoundRect(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF0A84FF).copy(alpha = 0.22f),
+                        Color(0xFF0A84FF).copy(alpha = 0.28f),
                         Color.Transparent
                     ),
                     center = Offset(w * 0.72f, h * 0.28f),
@@ -126,9 +125,9 @@ fun TradePulseSquircleLogo(
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
+                        Color(0xFF38ACFF),
                         Color(0xFF0A84FF),
-                        Color(0xFF007AFF),
-                        Color(0xFF0040DD)
+                        Color(0xFF007AFF)
                     ),
                     start = Offset(0f, 0f),
                     end = Offset(w, h)
@@ -162,9 +161,9 @@ fun TradePulseSquircleLogo(
         val bar2Top = h * 0.403f
         val bar3Top = h * 0.278f
 
-        val pillar1Color = if (useDarkIcon) Color(0xFF0A84FF).copy(alpha = 0.30f) else Color(0xFFBAE6FD).copy(alpha = 0.28f)
-        val pillar2Color = if (useDarkIcon) Color(0xFF0A84FF).copy(alpha = 0.48f) else Color(0xFFBAE6FD).copy(alpha = 0.40f)
-        val pillar3Color = if (useDarkIcon) Color(0xFF38BDF8).copy(alpha = 0.64f) else Color(0xFFE0F2FE).copy(alpha = 0.54f)
+        val pillar1Color = if (useDarkIcon) Color(0xFF0A84FF).copy(alpha = 0.34f) else Color(0xFFBAE6FD).copy(alpha = 0.30f)
+        val pillar2Color = if (useDarkIcon) Color(0xFF29A3FF).copy(alpha = 0.50f) else Color(0xFFBAE6FD).copy(alpha = 0.42f)
+        val pillar3Color = if (useDarkIcon) Color(0xFF6BB5FF).copy(alpha = 0.68f) else Color(0xFFE0F2FE).copy(alpha = 0.56f)
 
         drawRoundRect(
             color = pillar1Color,
@@ -201,7 +200,7 @@ fun TradePulseSquircleLogo(
         // Soft outer halo along the pulse wave
         drawPath(
             path = pulsePath,
-            color = if (useDarkIcon) Color(0xFF0A84FF).copy(alpha = 0.36f) else Color(0xFF7DD3FC).copy(alpha = 0.36f),
+            color = if (useDarkIcon) Color(0xFF29A3FF).copy(alpha = 0.38f) else Color(0xFF7DD3FC).copy(alpha = 0.38f),
             style = Stroke(
                 width = w * if (useDarkIcon) 0.112f else 0.098f,
                 cap = StrokeCap.Round,
@@ -209,15 +208,15 @@ fun TradePulseSquircleLogo(
             )
         )
 
-        // Core pulse trend wave (Luminous electric blue-to-cyan on Dark, crisp white on Light)
+        // Core pulse trend wave (Classic Apple System Blue on Dark, crisp white on Light)
         if (useDarkIcon) {
             drawPath(
                 path = pulsePath,
                 brush = Brush.linearGradient(
                     colors = listOf(
                         Color(0xFF0A84FF),
-                        Color(0xFF38BDF8),
-                        Color(0xFF7DD3FC)
+                        Color(0xFF29A3FF),
+                        Color(0xFF7BC2FF)
                     ),
                     start = p1,
                     end = p4

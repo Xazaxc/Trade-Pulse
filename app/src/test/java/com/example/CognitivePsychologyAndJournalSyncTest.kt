@@ -27,6 +27,7 @@ import com.example.domain.TradePsychologyTag
 import com.example.domain.TradingJournalAnalyticsEngine
 import com.example.domain.UserPsychologyProfile
 import com.example.ui.components.AddJournalEntryDialog
+import com.example.ui.screens.AssetDetailScreen
 import com.example.ui.screens.CalculatorScreen
 import com.example.ui.screens.PortfolioScreen
 import com.example.ui.theme.TradePulseTheme
@@ -357,4 +358,114 @@ class CognitivePsychologyAndJournalSyncTest {
         composeRule.waitForIdle()
         assertEquals(0, composeRule.onAllNodesWithTag("calculator_apply_ideal_risk_btn").fetchSemanticsNodes().size)
     }
+
+    @Test
+    fun repository_buildsRulesCompliantFirestorePayloadsForPsychologyAndPredictions() {
+        val answers = mapOf(
+            "q1_live_pred_momentum" to "q1_wait_pullback",
+            "q2_fomo_spike" to "q2_let_it_go"
+        )
+        val createPsych = TradingFeaturesRepository.buildCreatePsychologyProfilePayload("uid_123", answers)
+        assertEquals("uid_123", createPsych["userId"])
+        assertEquals(2, createPsych["answeredCount"])
+        assertTrue(createPsych.containsKey("createdAt"))
+        assertTrue(createPsych.containsKey("updatedAt"))
+        val roundTrip = TradingFeaturesRepository.parsePsychAnswersJson(createPsych["answersJson"] as? String)
+        assertEquals(answers, roundTrip)
+
+        val updatePsych = TradingFeaturesRepository.buildUpdatePsychologyProfilePayload(emptyMap())
+        assertEquals(0, updatePsych["answeredCount"])
+        assertEquals("{}", updatePsych["answersJson"])
+        assertFalse(updatePsych.containsKey("createdAt"))
+
+        val record = PricePredictionRecord(
+            id = "pred_1",
+            symbol = "NVDA",
+            tvSymbol = "NASDAQ:NVDA",
+            startPrice = 132.5,
+            predictedDirection = PredictionDirection.BULLISH,
+            confidencePct = 78,
+            rationale = "Breakout momentum",
+            appSignalAtPrediction = "STRONG_BUY",
+            createdAtMillis = 1_760_000_000_000L
+        )
+        val createPred = TradingFeaturesRepository.buildCreatePredictionPayload("uid_123", record)
+        assertEquals("uid_123", createPred["userId"])
+        assertEquals("NVDA", createPred["symbol"])
+        assertEquals("BULLISH", createPred["predictedDirection"])
+        assertEquals(78, createPred["confidencePct"])
+        assertFalse(createPred.containsKey("evaluatedPrice"))
+        assertFalse(createPred.containsKey("wasAccurate"))
+
+        val evaluated = record.copy(evaluatedPrice = 139.0, actualMovePct = 4.91, wasAccurate = true)
+        val evalPayload = TradingFeaturesRepository.buildEvaluatePredictionPayload(evaluated)
+        assertEquals(139.0, evalPayload["evaluatedPrice"])
+        assertEquals(true, evalPayload["wasAccurate"])
+        assertFalse(evalPayload.containsKey("createdAt"))
+    }
+
+    @Test
+    fun assetDetailScreen_neverDisplaysPerStockTutorialPopup() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        com.example.ui.components.OnboardingPreferencesStore.setFirstStockChartTutorialSeen(ctx, false)
+
+        val asset = sampleAsset("BBCA")
+        val candles = buildSampleCandles(count = 40, basePrice = 9_200.0)
+        val analysis = com.example.domain.TechnicalEngine.analyzeTechnicals(
+            symbol = asset.symbol,
+            candles = candles,
+            mode = com.example.domain.StrategyMode.TRADING,
+            category = asset.category,
+            language = AppLanguage.ID
+        )
+        val snap = MarketAssetSnapshot(
+            asset = asset,
+            lastPrice = candles.last().close,
+            previousClose = candles.first().close,
+            changePercent = 2.1,
+            sparklineCloses = candles.map { it.close },
+            dailyCandles = candles
+        )
+        val detail = com.example.viewmodel.AssetDetailState(
+            asset = asset,
+            selectedTimeframe = com.example.data.ChartTimeframe.M6,
+            chartCandles = candles,
+            dailyCandles = candles,
+            analysis = analysis,
+            aiSynthesis = com.example.viewmodel.AiSynthesisUiState.Idle,
+            assetNews = emptyList(),
+            isLoadingChart = false,
+            isCalculating = false,
+            isRefreshingDetail = false,
+            isLoadingNews = false
+        )
+
+        composeRule.setContent {
+            TradePulseTheme(darkTheme = false) {
+                AssetDetailScreen(
+                    detail = detail,
+                    snapshot = snap,
+                    currency = DisplayCurrency.IDR,
+                    usdToIdrRate = 16_200.0,
+                    language = AppLanguage.ID,
+                    strategyMode = com.example.domain.StrategyMode.TRADING,
+                    isWatchlisted = false,
+                    onBack = {},
+                    onRefreshDetail = {},
+                    onRefreshNews = {},
+                    onFetchHeadlineExcerpt = { "" },
+                    onSelectTimeframe = {},
+                    onSetTradingViewExpanded = {},
+                    onRefreshAi = {},
+                    onToggleWatchlist = {},
+                    onAddToPortfolio = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        assertEquals(0, composeRule.onAllNodesWithTag("first_stock_chart_popup_overlay").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithTag("first_stock_chart_tutorial_card").fetchSemanticsNodes().size)
+    }
 }
+

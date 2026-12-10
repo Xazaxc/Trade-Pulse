@@ -163,6 +163,13 @@ object SelfHealDiagnosisAndCircuitBreakerAlgorithms {
         CrashFaultDomain.UI_LAYOUT to mapOf(
             "compose" to 2.8,
             "layout" to 2.7,
+            "layoutnode" to 3.4,
+            "subcomposelayout" to 3.9,
+            "intrinsic" to 3.8,
+            "boxwithconstraints" to 3.6,
+            "androidcomposeview" to 3.1,
+            "measureandlayout" to 3.2,
+            "illegalstateexception" to 1.8,
             "measure" to 2.6,
             "constraints" to 2.7,
             "recompos" to 2.6,
@@ -365,6 +372,11 @@ object SelfHealDiagnosisAndCircuitBreakerAlgorithms {
                 RemediationPlaybook.VIEWPORT_RESET_AND_RECOMPUTE,
                 RemediationPlaybook.SURGICAL_CACHE_SANITIZE,
                 RemediationPlaybook.SAFE_LINE_DEGRADE_AND_EQUILIBRIUM
+            )
+            domain == CrashFaultDomain.UI_LAYOUT -> listOf(
+                RemediationPlaybook.FULL_QUARANTINE_DEEP_REBUILD,
+                RemediationPlaybook.SURGICAL_CACHE_SANITIZE,
+                RemediationPlaybook.VIEWPORT_RESET_AND_RECOMPUTE
             )
             isBurstFault -> listOf(
                 RemediationPlaybook.FULL_QUARANTINE_DEEP_REBUILD,

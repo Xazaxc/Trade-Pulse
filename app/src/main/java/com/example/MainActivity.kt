@@ -334,12 +334,6 @@ fun TradePulseApp(
         var requestedPortfolioTab by remember { mutableStateOf<Int?>(null) }
         var quickAddTarget by remember { mutableStateOf<Pair<ResolvedAsset, Double>?>(null) }
         var showMainAddHoldingDialog by remember { mutableStateOf(false) }
-        var showFirstLaunchPopup by remember {
-            mutableStateOf(
-                !com.example.ui.components.OnboardingPreferencesStore
-                    .hasCompletedFirstInstallOnboarding(context)
-            )
-        }
 
         val marketAssets = remember(uiState.selectedFilter) {
             tradePulseVm.getFilteredMarketAssets()
@@ -620,12 +614,7 @@ fun TradePulseApp(
                                             requestedPortfolioTab = 4
                                             handleSelectTab(MainTab.PORTFOLIO)
                                         },
-                                        onReopenFirstLaunchPopup = {
-                                            com.example.ui.components.OnboardingPreferencesStore
-                                                .setFirstInstallOnboardingCompleted(context, false)
-                                            showFirstLaunchPopup = true
-                                        },
-                                        hasCompletedFirstLaunchOnboarding = !showFirstLaunchPopup,
+                                        hasCompletedFirstLaunchOnboarding = true,
                                         gemmaBackgroundStateFlow = tradePulseVm.gemmaBackgroundStateFlow,
                                         onToggleGemmaBackgroundEnabled = { tradePulseVm.toggleGemmaBackgroundEnabled(it) },
                                         onToggleGemmaBackgroundRole = { role, enabled ->
@@ -866,21 +855,6 @@ fun TradePulseApp(
                                     showMainAddHoldingDialog = false
                                 }
                             }
-                        )
-                    }
-
-                    // Mandatory front-of-screen First-Launch Pop-Up Overlay (blocks app entry until completed or skipped)
-                    if (showFirstLaunchPopup) {
-                        com.example.ui.components.FirstLaunchMandatoryPopupOverlay(
-                            language = uiState.language,
-                            onCompleteOrSkip = {
-                                com.example.ui.components.OnboardingPreferencesStore
-                                    .setFirstInstallOnboardingCompleted(context, true)
-                                com.example.ui.components.OnboardingPreferencesStore
-                                    .setTabTutorialDismissed(context, "MARKETS", true)
-                                showFirstLaunchPopup = false
-                            },
-                            modifier = Modifier.fillMaxSize()
                         )
                     }
                 }

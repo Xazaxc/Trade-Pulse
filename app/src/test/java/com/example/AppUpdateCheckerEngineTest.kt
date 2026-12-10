@@ -44,6 +44,8 @@ class AppUpdateCheckerEngineTest {
               "versionCode": 42,
               "versionName": "1.2.15",
               "tagName": "v1.2.15",
+              "buildType": "release",
+              "apkSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
               "changelog": "Perbaikan UI iOS Portofolio & OTA Update",
               "apkDownloadUrl": "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.2.15/TradePulse-latest.apk",
               "releaseUrl": "https://github.com/Xazaxc/Trade-Pulse/releases/tag/v1.2.15",
@@ -56,6 +58,11 @@ class AppUpdateCheckerEngineTest {
         assertEquals(42, parsed?.versionCode)
         assertEquals("1.2.15", parsed?.versionName)
         assertEquals("v1.2.15", parsed?.tagName)
+        assertEquals("release", parsed?.buildType)
+        assertEquals(
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            parsed?.apkSha256
+        )
         assertEquals("Perbaikan UI iOS Portofolio & OTA Update", parsed?.changelog)
         assertEquals(
             "https://github.com/Xazaxc/Trade-Pulse/releases/download/v1.2.15/TradePulse-latest.apk",

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -142,21 +143,22 @@ fun GlobalMarketsDashboardCard(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val isWideLandscape = maxWidth >= 600.dp
+        val fullWidth = maxWidth
+        val isWideLandscape = fullWidth >= 600.dp
+        val halfCardWidth = (fullWidth - 10.dp) / 2f
 
         if (isWideLandscape) {
             if (holdingsSummaryWidget != null) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Top Bento Row: Holding Summary (left box) + Major Market Indices (right box)
-                    Row(
+                    // Top Bento Row: Crash-proof equal-height pair (zero IntrinsicSize.Min / zero vertical dead space)
+                    EqualHeightBentoRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
+                        horizontalSpacing = 10.dp
                     ) {
-                        holdingsSummaryWidget(Modifier.weight(1f))
+                        holdingsSummaryWidget(Modifier.fillMaxSize())
                         MajorIndicesSummaryCard(
                             majorIndices = majorIndices,
                             mergedSnapshots = mergedSnapshots,
@@ -165,21 +167,21 @@ fun GlobalMarketsDashboardCard(
                             usdToIdrRate = usdToIdrRate,
                             isId = isId,
                             onSelectAsset = onSelectAsset,
-                            modifier = Modifier.weight(1f)
+                            allowThreeColumns = halfCardWidth >= 500.dp,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
-                    // Bottom Bento Row: Fear & Greed Index (left box) + Global Gold & Commodities (right box)
-                    Row(
+                    // Bottom Bento Row: Equal-height Fear & Greed + Global Gold & Commodities pair
+                    EqualHeightBentoRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
+                        horizontalSpacing = 10.dp
                     ) {
                         FearAndGreedDashboardCard(
                             fearAndGreed = fearAndGreed,
                             sentimentState = sentimentState,
                             language = language,
                             onRefresh = onRefreshSentiment,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxSize()
                         )
                         GlobalGoldAndCommoditiesCard(
                             goldAsset = goldAsset,
@@ -189,27 +191,27 @@ fun GlobalMarketsDashboardCard(
                             usdToIdrRate = usdToIdrRate,
                             isId = isId,
                             onSelectAsset = onSelectAsset,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
                 }
             } else {
-                Row(
+                EqualHeightBentoRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.Top
+                    horizontalSpacing = 10.dp,
+                    weights = listOf(0.95f, 1.12f)
                 ) {
                     FearAndGreedDashboardCard(
                         fearAndGreed = fearAndGreed,
                         sentimentState = sentimentState,
                         language = language,
                         onRefresh = onRefreshSentiment,
-                        modifier = Modifier.weight(0.95f)
+                        modifier = Modifier.fillMaxSize()
                     )
 
                     Column(
-                        modifier = Modifier.weight(1.12f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         MajorIndicesSummaryCard(
                             majorIndices = majorIndices,
@@ -218,7 +220,8 @@ fun GlobalMarketsDashboardCard(
                             currency = currency,
                             usdToIdrRate = usdToIdrRate,
                             isId = isId,
-                            onSelectAsset = onSelectAsset
+                            onSelectAsset = onSelectAsset,
+                            allowThreeColumns = halfCardWidth >= 500.dp
                         )
 
                         GlobalGoldAndCommoditiesCard(
@@ -228,7 +231,8 @@ fun GlobalMarketsDashboardCard(
                             currency = currency,
                             usdToIdrRate = usdToIdrRate,
                             isId = isId,
-                            onSelectAsset = onSelectAsset
+                            onSelectAsset = onSelectAsset,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -236,7 +240,7 @@ fun GlobalMarketsDashboardCard(
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (holdingsSummaryWidget != null) {
                     holdingsSummaryWidget(Modifier.fillMaxWidth())
@@ -249,7 +253,8 @@ fun GlobalMarketsDashboardCard(
                     currency = currency,
                     usdToIdrRate = usdToIdrRate,
                     isId = isId,
-                    onSelectAsset = onSelectAsset
+                    onSelectAsset = onSelectAsset,
+                    allowThreeColumns = fullWidth >= 500.dp
                 )
 
                 FearAndGreedDashboardCard(
@@ -287,6 +292,7 @@ private fun MajorIndicesSummaryCard(
     usdToIdrRate: Double,
     isId: Boolean,
     onSelectAsset: (ResolvedAsset) -> Unit,
+    allowThreeColumns: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val haptics = rememberTactileHaptics()
@@ -311,7 +317,12 @@ private fun MajorIndicesSummaryCard(
         elevation = 8.dp,
         ambientTint = tpColors.blueAccent
     ) {
-        Column(modifier = Modifier.padding(adaptive.cardPaddingDp.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 13.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
             // Card Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -323,7 +334,7 @@ private fun MajorIndicesSummaryCard(
                         text = if (isId) "Indeks Utama Global" else "Major Market Indices",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
+                            fontSize = 15.5.sp,
                             letterSpacing = (-0.25).sp,
                             color = tpColors.textPrimary
                         ),
@@ -331,9 +342,9 @@ private fun MajorIndicesSummaryCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = if (isId) "Acuan pasar AS (23/5 Jam) & Bursa Indonesia" else "US (23/5 Hours) & Indonesia benchmark pulse",
+                        text = if (isId) "Acuan AS 23/5 & Bursa Indonesia" else "US 23/5 & Indonesia pulse",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             color = tpColors.textMuted
                         ),
                         maxLines = 1,
@@ -345,26 +356,43 @@ private fun MajorIndicesSummaryCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
+                    val usPillBg = if (tpColors.isDark) Color(0xFF133B6B) else Color(0xFF007AFF)
+                    val usPillInk = if (tpColors.isDark) Color(0xFF6BB5FF) else Color.White
+                    val livePillBg = if (isUsingOfflineCacheOnly) {
+                        tpColors.amberSoft
+                    } else if (tpColors.isDark) {
+                        Color(0xFF114D31)
+                    } else {
+                        Color(0xFF4BFF94)
+                    }
+                    val livePillInk = if (isUsingOfflineCacheOnly) {
+                        tpColors.amberText
+                    } else if (tpColors.isDark) {
+                        Color(0xFF8CFFBE)
+                    } else {
+                        Color(0xFF032B17)
+                    }
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(tpColors.blueSoft)
+                            .background(usPillBg)
+                            .border(0.8.dp, tpColors.blueAccent.copy(alpha = 0.65f), CircleShape)
                             .clickable(enabled = spxAsset != null && usSessionStatus != null) {
                                 if (spxAsset != null && usSessionStatus != null) {
                                     haptics.tap()
                                     selectedStatusAsset = spxAsset to usSessionStatus
                                 }
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(horizontal = 8.dp, vertical = 3.5.dp)
                     ) {
                         Text(
                             text = "AS 23/5",
                             style = TabularMonoTextStyle.copy(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = tpColors.blueOnSoft
+                                color = usPillInk
                             )
                         )
                     }
@@ -373,16 +401,21 @@ private fun MajorIndicesSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .background(livePillBg)
+                            .border(
+                                0.8.dp,
+                                (if (isUsingOfflineCacheOnly) tpColors.amberText else Color(0xFF4BFF94)).copy(alpha = 0.65f),
+                                CircleShape
+                            )
+                            .padding(horizontal = 8.dp, vertical = 3.5.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(if (isUsingOfflineCacheOnly) AppleAmber else AppleGreen)
+                                .background(if (isUsingOfflineCacheOnly) AppleAmber else livePillInk)
                         )
-                        Spacer(Modifier.width(5.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             text = if (isUsingOfflineCacheOnly) {
                                 if (isId) "Offline" else "Cached"
@@ -390,9 +423,9 @@ private fun MajorIndicesSummaryCard(
                                 "Live"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = adaptive.constrainedBadgeSp(10.5f).sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = tpColors.textSecondary
+                                fontSize = adaptive.constrainedBadgeSp(10f).sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = livePillInk
                             )
                         )
                     }
@@ -465,14 +498,13 @@ private fun MajorIndicesSummaryCard(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
 
-            // Bento Box Index Tiles: 2 side-by-side US 23/5 boxes (S&P 500 + Nasdaq 100) + compact IHSG benchmark box
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val useThreeColumns = maxWidth >= 520.dp && !adaptive.useTwoColBenchmarkGrid
+            // Compact Info-Dense Bento Index Tiles with high/low day range & live session badge
+            val useThreeColumns = allowThreeColumns && !adaptive.useTwoColBenchmarkGrid
 
-                @Composable
-                fun renderIndexBentoTile(idxAsset: ResolvedAsset, tileModifier: Modifier, isFullRowTile: Boolean = false) {
+            @Composable
+            fun renderIndexBentoTile(idxAsset: ResolvedAsset, tileModifier: Modifier, isFullRowTile: Boolean = false) {
                     val snap = mergedSnapshots[idxAsset.tvSymbol]
                     val idxSession = remember(idxAsset.tvSymbol, liveClockMillis, scheduleSnapshot) {
                         MarketSessionHelper.getSessionStatus(idxAsset, liveClockMillis, scheduleSnapshot)
@@ -483,6 +515,7 @@ private fun MajorIndicesSummaryCard(
                     )
                     val pct = snap?.changePercent ?: 0.0
                     val isUp = pct >= 0.0
+                    val sparkColor = if (isUp) tpColors.greenAccent else tpColors.redAccent
                     val title = when (idxAsset.symbol) {
                         "SPX" -> "S&P 500"
                         "NDX" -> "Nasdaq 100"
@@ -491,7 +524,7 @@ private fun MajorIndicesSummaryCard(
                     val subTag = when (idxAsset.symbol) {
                         "SPX" -> "SPX • US 23/5"
                         "NDX" -> "NDX • US 23/5"
-                        else -> "COMPOSITE • IDX"
+                        else -> "ID KOMPOS • IDX"
                     }
                     val priceStr = snap?.let {
                         PriceFormatter.formatPriceDisplay(
@@ -505,6 +538,18 @@ private fun MajorIndicesSummaryCard(
                             priceScale = it.priceScale
                         )
                     }
+                    val prevStr = snap?.previousClose?.takeIf { it > 0.0 }?.let { prev ->
+                        PriceFormatter.formatPriceDisplay(
+                            price = prev,
+                            isIdxStock = false,
+                            isIndex = true,
+                            isUsdIdr = false,
+                            currency = currency,
+                            usdToIdrRate = usdToIdrRate,
+                            compact = true,
+                            priceScale = snap.priceScale
+                        )
+                    }
 
                     Ios3DSubTile(
                         modifier = tileModifier.testTag("dashboard_index_${idxAsset.symbol}"),
@@ -514,14 +559,13 @@ private fun MajorIndicesSummaryCard(
                             onSelectAsset(idxAsset)
                         }
                     ) {
-                        // Subtle top-right silhouette wash per benchmark tile
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
                                 .background(
                                     Brush.radialGradient(
                                         colorStops = arrayOf(
-                                            0.0f to (if (isUp) AppleGreen else AppleRed).copy(alpha = if (tpColors.isDark) 0.14f else 0.09f),
+                                            0.0f to (if (isUp) tpColors.greenAccent else AppleRed).copy(alpha = if (tpColors.isDark) 0.16f else 0.10f),
                                             0.70f to Color.Transparent,
                                             1.0f to Color.Transparent
                                         )
@@ -533,15 +577,15 @@ private fun MajorIndicesSummaryCard(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 11.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
                             ) {
-                                AssetLogoAvatar(asset = idxAsset, size = 34.dp)
+                                AssetLogoAvatar(asset = idxAsset, size = 32.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         Text(
                                             text = title,
@@ -554,119 +598,53 @@ private fun MajorIndicesSummaryCard(
                                         )
                                         TradingViewSessionLogo(
                                             phase = idxSession.phase,
-                                            size = 20.dp,
+                                            size = 18.dp,
                                             modifier = Modifier.clickable {
                                                 haptics.tap()
                                                 selectedStatusAsset = idxAsset to idxSession
                                             }
                                         )
                                     }
-                                    Text(
-                                        text = subTag,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.5.sp,
-                                            color = tpColors.textMuted
-                                        ),
-                                        maxLines = 1
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = subTag,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = tpColors.greenText
+                                            ),
+                                            maxLines = 1
+                                        )
+                                        if (prevStr != null) {
+                                            Text(
+                                                text = "• Prev $prevStr",
+                                                style = TabularMonoTextStyle.copy(
+                                                    fontSize = 9.5.sp,
+                                                    color = tpColors.textMuted
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
 
                                 IntradaySparkline(
                                     prices = snap?.effectiveSparklinePrices().orEmpty(),
                                     previousClose = snap?.previousClose,
-                                    lineColor = if (isUp) AppleGreen else AppleRed,
+                                    lineColor = sparkColor,
                                     tickFlash = tickFlash,
                                     modifier = Modifier
-                                        .width(64.dp)
-                                        .height(24.dp)
+                                        .width(56.dp)
+                                        .height(22.dp)
                                 )
 
                                 Column(
                                     horizontalAlignment = Alignment.End,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = priceStr ?: "—",
-                                        style = TabularMonoTextStyle.copy(
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = tpColors.textPrimary
-                                        ),
-                                        maxLines = 1
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(if (isUp) tpColors.greenSoft else tpColors.redSoft)
-                                            .padding(horizontal = 8.dp, vertical = 2.5.dp)
-                                    ) {
-                                        Text(
-                                            text = if (snap != null) PriceFormatter.formatPercent(pct) else "•••",
-                                            style = TabularMonoTextStyle.copy(
-                                                fontSize = 10.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isUp) tpColors.greenText else tpColors.redText
-                                            ),
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            Column(
-                                modifier = Modifier.padding(11.dp),
-                                verticalArrangement = Arrangement.spacedBy(7.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
-                                ) {
-                                    AssetLogoAvatar(asset = idxAsset, size = 28.dp)
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = title,
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp,
-                                                color = tpColors.textPrimary
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = subTag,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 9.5.sp,
-                                                color = tpColors.textSubtle
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    TradingViewSessionLogo(
-                                        phase = idxSession.phase,
-                                        size = 20.dp,
-                                        modifier = Modifier.clickable {
-                                            haptics.tap()
-                                            selectedStatusAsset = idxAsset to idxSession
-                                        }
-                                    )
-                                }
-
-                                IntradaySparkline(
-                                    prices = snap?.effectiveSparklinePrices().orEmpty(),
-                                    previousClose = snap?.previousClose,
-                                    lineColor = if (isUp) AppleGreen else AppleRed,
-                                    tickFlash = tickFlash,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(22.dp)
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     Text(
                                         text = priceStr ?: "—",
@@ -681,12 +659,114 @@ private fun MajorIndicesSummaryCard(
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(if (isUp) tpColors.greenSoft else tpColors.redSoft)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (snap != null) PriceFormatter.formatPercent(pct) else "•••",
+                                            style = TabularMonoTextStyle.copy(
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isUp) tpColors.greenText else tpColors.redText
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    AssetLogoAvatar(asset = idxAsset, size = 26.dp)
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = title,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 12.5.sp,
+                                                color = tpColors.textPrimary
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = subTag,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (idxAsset.symbol == "IHSG") tpColors.greenText else tpColors.blueAccent
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    TradingViewSessionLogo(
+                                        phase = idxSession.phase,
+                                        size = 18.dp,
+                                        modifier = Modifier.clickable {
+                                            haptics.tap()
+                                            selectedStatusAsset = idxAsset to idxSession
+                                        }
+                                    )
+                                }
+
+                                Spacer(Modifier.height(5.dp))
+
+                                IntradaySparkline(
+                                    prices = snap?.effectiveSparklinePrices().orEmpty(),
+                                    previousClose = snap?.previousClose,
+                                    lineColor = sparkColor,
+                                    tickFlash = tickFlash,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(20.dp)
+                                )
+
+                                Spacer(Modifier.height(5.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = priceStr ?: "—",
+                                            style = TabularMonoTextStyle.copy(
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = tpColors.textPrimary
+                                            ),
+                                            maxLines = 1
+                                        )
+                                        if (prevStr != null) {
+                                            Text(
+                                                text = "Prev $prevStr",
+                                                style = TabularMonoTextStyle.copy(
+                                                    fontSize = 8.5.sp,
+                                                    color = tpColors.textMuted
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(if (isUp) tpColors.greenSoft else tpColors.redSoft)
                                             .padding(horizontal = 7.dp, vertical = 2.5.dp)
                                     ) {
                                         Text(
                                             text = if (snap != null) PriceFormatter.formatPercent(pct) else "•••",
                                             style = TabularMonoTextStyle.copy(
-                                                fontSize = 10.5.sp,
+                                                fontSize = 10.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (isUp) tpColors.greenText else tpColors.redText
                                             ),
@@ -700,27 +780,34 @@ private fun MajorIndicesSummaryCard(
                 }
 
                 if (useThreeColumns) {
-                    Row(
+                    EqualHeightBentoRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalSpacing = 8.dp
                     ) {
                         majorIndices.forEach { idxAsset ->
-                            renderIndexBentoTile(idxAsset, Modifier.weight(1f), isFullRowTile = false)
+                            renderIndexBentoTile(
+                                idxAsset,
+                                Modifier.fillMaxSize(),
+                                isFullRowTile = false
+                            )
                         }
                     }
                 } else {
-                    // Compact Bento Grid on Phone Portrait: 2 US indices side-by-side on top + IHSG compact Bento box below
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         val topPair = majorIndices.take(2)
                         if (topPair.isNotEmpty()) {
-                            Row(
+                            EqualHeightBentoRow(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalSpacing = 7.dp
                             ) {
                                 topPair.forEach { idxAsset ->
-                                    renderIndexBentoTile(idxAsset, Modifier.weight(1f), isFullRowTile = false)
+                                    renderIndexBentoTile(
+                                        idxAsset,
+                                        Modifier.fillMaxSize(),
+                                        isFullRowTile = false
+                                    )
                                 }
-                                if (topPair.size == 1) Spacer(Modifier.weight(1f))
+                                if (topPair.size == 1) Spacer(Modifier.fillMaxWidth())
                             }
                         }
                         majorIndices.drop(2).forEach { idxAsset ->
@@ -728,7 +815,6 @@ private fun MajorIndicesSummaryCard(
                         }
                     }
                 }
-            }
         }
     }
 
@@ -771,16 +857,21 @@ private fun GlobalGoldAndCommoditiesCard(
         elevation = 8.dp,
         ambientTint = AppleAmber
     ) {
-        Column(modifier = Modifier.padding(adaptive.cardPaddingDp.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 13.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
             // Section Title Row with SF-style Commodity Bars Icon
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(tpColors.amberSoft),
                     contentAlignment = Alignment.Center
@@ -788,7 +879,7 @@ private fun GlobalGoldAndCommoditiesCard(
                     AppleCommodityBarsIcon(
                         primaryColor = Color(0xFFF59E0B),
                         secondaryColor = Color(0xFFD97706),
-                        size = 19.dp
+                        size = 18.dp
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -796,7 +887,7 @@ private fun GlobalGoldAndCommoditiesCard(
                         text = if (isId) "Emas & Komoditas Global" else "Global Gold & Commodities",
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
+                            fontSize = 15.5.sp,
                             letterSpacing = (-0.25).sp,
                             color = tpColors.textPrimary
                         ),
@@ -806,7 +897,7 @@ private fun GlobalGoldAndCommoditiesCard(
                     Text(
                         text = if (isId) "Logam mulia, tembaga, dan energi dunia" else "Precious metals, copper & global energy",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             color = tpColors.textMuted
                         ),
                         maxLines = 1,
@@ -815,11 +906,14 @@ private fun GlobalGoldAndCommoditiesCard(
                 }
             }
 
-            // Hero Spotlight: Emas Dunia (XAU/USD + IDR/gram + Blurred Atmospheric Warm Gold Backdrop)
+            // Hero Spotlight: Emas Dunia (XAU/USD + IDR/gram + USD/gram)
             if (goldAsset != null) {
                 val goldSnap = mergedSnapshots[goldAsset.tvSymbol]
                 val goldUsdPerOz = goldSnap?.lastPrice
                 val goldIdrPerGramStr = goldUsdPerOz?.let { PriceFormatter.formatGoldIdrPerGram(it, usdToIdrRate) }
+                val goldUsdPerGramStr = goldUsdPerOz?.takeIf { it > 0.0 }?.let {
+                    String.format(java.util.Locale.US, "$%.2f/gr", it / 31.1034768)
+                }
                 val goldPct = goldSnap?.changePercent ?: 0.0
                 val goldUp = goldPct >= 0.0
                 val goldTickFlash = rememberLivePriceTickFlash(
@@ -830,7 +924,7 @@ private fun GlobalGoldAndCommoditiesCard(
                     PriceFormatter.formatGoldSpotUsd(it, priceScale = goldSnap?.priceScale ?: 100)
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(9.dp))
 
                 val goldShape = RoundedCornerShape(goldRadius)
                 Box(
@@ -855,9 +949,9 @@ private fun GlobalGoldAndCommoditiesCard(
                             drawRoundRect(
                                 brush = Brush.verticalGradient(
                                     colors = if (tpColors.isDark) {
-                                        listOf(Color(0xFFFBBF24).copy(alpha = 0.48f), Color(0xFFD97706).copy(alpha = 0.16f))
+                                        listOf(Color(0xFFFBBF24).copy(alpha = 0.52f), Color(0xFFD97706).copy(alpha = 0.18f))
                                     } else {
-                                        listOf(Color(0xFFF59E0B).copy(alpha = 0.55f), Color(0xFFD97706).copy(alpha = 0.25f))
+                                        listOf(Color(0xFFF59E0B).copy(alpha = 0.58f), Color(0xFFD97706).copy(alpha = 0.25f))
                                     }
                                 ),
                                 topLeft = Offset(inset, inset),
@@ -871,7 +965,6 @@ private fun GlobalGoldAndCommoditiesCard(
                             onSelectAsset(goldAsset)
                         }
                 ) {
-                    // Prominent warm gold radial silhouette halo behind spotlight text/chart
                     Box(
                         modifier = Modifier
                             .matchParentSize()
@@ -889,10 +982,9 @@ private fun GlobalGoldAndCommoditiesCard(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Top Row: Avatar + Title + Uniform Apple Delta Pill
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -902,23 +994,23 @@ private fun GlobalGoldAndCommoditiesCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                AssetLogoAvatar(asset = goldAsset, size = 38.dp)
-                                Spacer(Modifier.width(10.dp))
+                                AssetLogoAvatar(asset = goldAsset, size = 34.dp)
+                                Spacer(Modifier.width(9.dp))
                                 Column {
                                     Text(
                                         text = if (isId) "Emas Dunia" else "Global Gold",
                                         style = MaterialTheme.typography.titleSmall.copy(
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
+                                            fontSize = 14.5.sp,
                                             color = tpColors.textPrimary
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "XAU/USD • Spot Global (USD/oz)",
+                                        text = if (goldUsdPerGramStr != null) "XAU/USD • $goldUsdPerGramStr" else "XAU/USD • Spot Global",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.5.sp,
+                                            fontSize = 10.sp,
                                             color = tpColors.textSecondary
                                         ),
                                         maxLines = 1,
@@ -931,16 +1023,16 @@ private fun GlobalGoldAndCommoditiesCard(
 
                             Box(
                                 modifier = Modifier
-                                    .widthIn(min = 66.dp)
+                                    .widthIn(min = 62.dp)
                                     .clip(CircleShape)
                                     .background(if (goldUp) tpColors.greenSoft else tpColors.redSoft)
-                                    .padding(horizontal = 10.dp, vertical = 4.5.dp),
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = if (goldSnap != null) PriceFormatter.formatPercent(goldPct) else "Live",
                                     style = TabularMonoTextStyle.copy(
-                                        fontSize = adaptive.constrainedBadgeSp(11f).sp,
+                                        fontSize = adaptive.constrainedBadgeSp(10.5f).sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (goldUp) tpColors.greenText else tpColors.redText
                                     ),
@@ -949,7 +1041,6 @@ private fun GlobalGoldAndCommoditiesCard(
                             }
                         }
 
-                        // Bottom Split: USD Price + High-Contrast IDR/gr Pill on Left, Concentric Chart Well on Right
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -957,13 +1048,13 @@ private fun GlobalGoldAndCommoditiesCard(
                         ) {
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 if (goldPriceDisplay != null) {
                                     Text(
                                         text = goldPriceDisplay,
                                         style = TabularMonoTextStyle.copy(
-                                            fontSize = 22.sp,
+                                            fontSize = 20.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             letterSpacing = (-0.5).sp,
                                             color = tpColors.textPrimary
@@ -974,7 +1065,7 @@ private fun GlobalGoldAndCommoditiesCard(
                                     AppleSkeletonBlock(
                                         modifier = Modifier
                                             .width(120.dp)
-                                            .height(22.dp),
+                                            .height(20.dp),
                                         cornerRadius = 8.dp
                                     )
                                 }
@@ -993,12 +1084,12 @@ private fun GlobalGoldAndCommoditiesCard(
                                             .clip(CircleShape)
                                             .background(goldPillBg)
                                             .border(BorderStroke(1.dp, goldPillBorder), CircleShape)
-                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                            .padding(horizontal = 9.dp, vertical = 3.5.dp)
                                     ) {
                                         Text(
                                             text = "≈ $goldIdrPerGramStr",
                                             style = TabularMonoTextStyle.copy(
-                                                fontSize = 11.5.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = goldPillInk
                                             ),
@@ -1013,24 +1104,24 @@ private fun GlobalGoldAndCommoditiesCard(
 
                             Box(
                                 modifier = Modifier
-                                    .width(96.dp)
-                                    .height(42.dp)
+                                    .width(88.dp)
+                                    .height(38.dp)
                                     .clip(RoundedCornerShape(ConcentricTokens.innerCorner(goldRadius, 8.dp)))
                                     .background(
                                         if (tpColors.isDark) Color.Black.copy(alpha = 0.32f)
                                         else Color.White.copy(alpha = 0.78f)
                                     )
-                                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                                    .padding(horizontal = 6.dp, vertical = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 IntradaySparkline(
                                     prices = goldSnap?.effectiveSparklinePrices().orEmpty(),
                                     previousClose = goldSnap?.previousClose,
-                                    lineColor = if (goldUp) AppleGreen else AppleRed,
+                                    lineColor = if (goldUp) tpColors.greenAccent else tpColors.redAccent,
                                     tickFlash = goldTickFlash,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(30.dp)
+                                        .height(28.dp)
                                 )
                             }
                         }
@@ -1038,14 +1129,14 @@ private fun GlobalGoldAndCommoditiesCard(
                 }
             }
 
-            // Commodities Bento Grid: 2x2 Rounded Bento Boxes on ALL screen widths (compact, scannable, eye-friendly)
+            // Commodities Bento Grid: Tight 2x2 Crash-Proof EqualHeightBentoRow Rows
             if (commodities.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     commodities.chunked(2).forEach { rowItems ->
-                        Row(
+                        EqualHeightBentoRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalSpacing = 7.dp
                         ) {
                             rowItems.forEach { comAsset ->
                                 CommodityGridSubTile(
@@ -1058,10 +1149,10 @@ private fun GlobalGoldAndCommoditiesCard(
                                         haptics.tap()
                                         onSelectAsset(comAsset)
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                            if (rowItems.size == 1) Spacer(Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -1382,14 +1473,14 @@ private fun FearAndGreedDashboardCard(
             Color(0xFFFBBF24)
         )
         FearAndGreedZone.GREED -> Triple(
-            if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981),
+            tpColors.greenText,
             tpColors.greenSoft,
-            Color(0xFF10B981)
+            tpColors.greenAccent
         )
         FearAndGreedZone.EXTREME_GREED -> Triple(
-            if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981),
+            tpColors.greenText,
             tpColors.greenSoft,
-            Color(0xFF10B981)
+            tpColors.greenAccent
         )
     }
 
@@ -1406,13 +1497,18 @@ private fun FearAndGreedDashboardCard(
     Box(modifier = modifier.fillMaxWidth()) {
         AppleInsetGroupedCard(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .testTag("dashboard_sentiment_card"),
             cornerRadius = outerRadius,
             elevation = 8.dp,
             ambientTint = silhouetteTint
         ) {
-            Column(modifier = Modifier.padding(adaptive.cardPaddingDp.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 13.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
                 // Header Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1425,23 +1521,23 @@ private fun FearAndGreedDashboardCard(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
                                 .background(zoneBg),
                             contentAlignment = Alignment.Center
                         ) {
                             AppleGaugeIcon(
                                 tint = zoneInk,
-                                size = 21.dp
+                                size = 18.dp
                             )
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(9.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Fear & Greed Index",
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp,
+                                    fontSize = 15.5.sp,
                                     letterSpacing = (-0.25).sp,
                                     color = tpColors.textPrimary
                                 ),
@@ -1452,7 +1548,7 @@ private fun FearAndGreedDashboardCard(
                                 text = sourceSubtitle,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = tpColors.textMuted,
-                                    fontSize = 11.5.sp
+                                    fontSize = 11.sp
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -1471,28 +1567,28 @@ private fun FearAndGreedDashboardCard(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(tpColors.subtleSurface)
+                            .background(tpColors.blueSoft)
                             .testTag("refresh_sentiment_button")
                     ) {
                         if (isSentimentLoading) {
                             AppleSkeletonBlock(
-                                modifier = Modifier.size(22.dp),
-                                cornerRadius = 11.dp
+                                modifier = Modifier.size(20.dp),
+                                cornerRadius = 10.dp
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = if (isId) "Perbarui sentimen" else "Refresh sentiment",
                                 tint = tpColors.blueAccent,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(9.dp))
 
-                // Redesigned Apple Health / Weather AQI Hero Gauge
+                // Compact Info-Dense Apple Health / Weather AQI Hero Gauge
                 AppleFearAndGreedHeroMeter(
                     result = fearAndGreed,
                     zoneInk = zoneInk,
@@ -1501,106 +1597,112 @@ private fun FearAndGreedDashboardCard(
                     isId = isId
                 )
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(9.dp))
 
-                // Inset Grouped Drivers with Smooth Progress Bars (zero cramped pill text)
+                // Compact 2x2 Bento Grid for 4 Drivers (Momentum, Luas Pasar, Selera Risiko, Berita) — zero dead height!
                 val driverItems = listOf(
                     Triple(
-                        if (isId) "Momentum Harga" else "Price Momentum",
+                        if (isId) "Momentum" else "Momentum",
                         "${fearAndGreed.momentumScore}",
                         fearAndGreed.momentumScore
                     ),
                     Triple(
-                        if (isId) "Luas Pasar" else "Market Breadth",
+                        if (isId) "Luas Pasar" else "Breadth",
                         if (fearAndGreed.advancingCount + fearAndGreed.decliningCount > 0) {
-                            "${fearAndGreed.advancingCount}↑ ${fearAndGreed.decliningCount}↓ • ${fearAndGreed.breadthScore}"
+                            "${fearAndGreed.advancingCount}↑ ${fearAndGreed.decliningCount}↓"
                         } else {
                             "${fearAndGreed.breadthScore}"
                         },
                         fearAndGreed.breadthScore
                     ),
                     Triple(
-                        if (isId) "Selera Risiko Pasar" else "Market Risk Appetite",
+                        if (isId) "Selera Risiko" else "Risk Appetite",
                         "${fearAndGreed.riskAppetiteScore}",
                         fearAndGreed.riskAppetiteScore
                     ),
                     Triple(
-                        if (isId) "Sentimen Berita" else "News Pulse",
+                        if (isId) "Berita" else "News Pulse",
                         "${fearAndGreed.newsSentimentScore}",
                         fearAndGreed.newsSentimentScore
                     )
                 )
 
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(groupRadius))
-                        .background(tpColors.subtleSurface)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    driverItems.forEachIndexed { idx, (label, valText, score) ->
-                        val accent = scoreToneColor(score)
-                        val scoreTextInk = scoreTextToneColor(score, tpColors)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    driverItems.chunked(2).forEach { pair ->
+                        EqualHeightBentoRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalSpacing = 7.dp
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
+                            pair.forEach { (label, valText, score) ->
+                                val accent = scoreToneColor(score)
+                                val scoreTextInk = scoreTextToneColor(score, tpColors)
+                                Column(
                                     modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(accent)
-                                )
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                        color = tpColors.textPrimary
-                                    ),
-                                    maxLines = 2
-                                )
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(groupRadius))
+                                        .background(tpColors.subtleSurface)
+                                        .border(0.75.dp, tpColors.cardBorder, RoundedCornerShape(groupRadius))
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(6.5.dp)
+                                                    .clip(CircleShape)
+                                                    .background(accent)
+                                            )
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontSize = 11.sp,
+                                                    color = tpColors.textPrimary
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Text(
+                                            text = valText,
+                                            style = TabularMonoTextStyle.copy(
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = scoreTextInk
+                                            ),
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(CircleShape)
+                                            .background(if (tpColors.isDark) Color(0xFF1F2A3A) else Color(0xFFE5EAF3))
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth((score / 100f).coerceIn(0.08f, 1f))
+                                                .fillMaxHeight()
+                                                .clip(CircleShape)
+                                                .background(accent)
+                                        )
+                                    }
+                                }
                             }
-
-                            // Apple Health linear capsule progress indicator
-                            Box(
-                                modifier = Modifier
-                                    .width(44.dp)
-                                    .height(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (tpColors.isDark) Color(0xFF232734) else Color(0xFFE5E7EF))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth((score / 100f).coerceIn(0.06f, 1f))
-                                        .fillMaxHeight()
-                                        .clip(CircleShape)
-                                        .background(accent)
-                                )
-                            }
-
-                            Text(
-                                text = valText,
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = scoreTextInk
-                                ),
-                                textAlign = TextAlign.End,
-                                modifier = Modifier.widthIn(min = 32.dp),
-                                maxLines = 1
-                            )
-                        }
-                        if (idx < driverItems.lastIndex) {
-                            AppleInsetHairlineDivider(startIndent = 28.dp, endIndent = 14.dp)
+                            if (pair.size == 1) Spacer(Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -1786,8 +1888,8 @@ private fun AppleFearAndGreedHeroMeter(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 15.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Top Split: Left Score + Zone Callout | Right Precision 240° Ring Dial
             Row(
@@ -1797,7 +1899,7 @@ private fun AppleFearAndGreedHeroMeter(
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.Bottom,
@@ -1809,10 +1911,10 @@ private fun AppleFearAndGreedHeroMeter(
                         Text(
                             text = "$displayedScore",
                             style = TabularMonoTextStyle.copy(
-                                fontSize = 40.sp,
-                                lineHeight = 42.sp,
+                                fontSize = 34.sp,
+                                lineHeight = 36.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = (-1.0).sp,
+                                letterSpacing = (-0.8).sp,
                                 color = zoneInk
                             ),
                             maxLines = 1
@@ -1820,11 +1922,11 @@ private fun AppleFearAndGreedHeroMeter(
                         Text(
                             text = "/100",
                             style = TabularMonoTextStyle.copy(
-                                fontSize = 13.5.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = tpColors.textMuted
                             ),
-                            modifier = Modifier.padding(bottom = 5.dp, start = 3.dp),
+                            modifier = Modifier.padding(bottom = 4.dp, start = 2.dp),
                             maxLines = 1
                         )
                     }
@@ -1833,12 +1935,12 @@ private fun AppleFearAndGreedHeroMeter(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(zoneBg)
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                            .padding(horizontal = 10.dp, vertical = 3.5.dp)
                     ) {
                         Text(
                             text = if (isId) result.zone.labelId else result.zone.labelEn,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = adaptive.constrainedBadgeSp(12f).sp,
+                                fontSize = adaptive.constrainedBadgeSp(11f).sp,
                                 fontWeight = FontWeight.Bold,
                                 color = zoneInk
                             ),
@@ -1847,26 +1949,26 @@ private fun AppleFearAndGreedHeroMeter(
                     }
                 }
 
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
 
-                // Precision 240° Apple Ring Dial (Zero overlapping labels inside!)
+                // Precision 240° Apple Ring Dial
                 val trackColor = if (tpColors.isDark) Color(0xFF202533) else Color(0xFFE3E6F0)
                 val spectrumColors = listOf(
                     AppleRed,
                     Color(0xFFFF9500),
                     Color(0xFFFFCC00),
-                    Color(0xFF52D87C),
-                    AppleGreen
+                    Color(0xFF3BF08A),
+                    tpColors.greenAccent
                 )
                 androidx.compose.foundation.Canvas(
                     modifier = Modifier
-                        .size(92.dp)
+                        .size(76.dp)
                         .graphicsLayer {
                             scaleX = pulseScale.value
                             scaleY = pulseScale.value
                         }
                 ) {
-                    val strokeW = 10.dp.toPx()
+                    val strokeW = 8.5.dp.toPx()
                     val pad = strokeW / 2f + 3.dp.toPx()
                     val arcDim = (size.minDimension - pad * 2f).coerceAtLeast(24f)
                     val topLeft = Offset((size.width - arcDim) / 2f, (size.height - arcDim) / 2f)
@@ -1954,59 +2056,45 @@ private fun AppleFearAndGreedHeroMeter(
                 )
             }
 
-            // Full-Width Apple Weather AQI–style Spectrum Linear Track
+            // Full-Width Apple Weather AQI–style Spectrum Linear Track (Canvas — zero SubcomposeLayout)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BoxWithConstraints(
+                androidx.compose.foundation.Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(18.dp),
-                    contentAlignment = Alignment.CenterStart
+                        .height(18.dp)
                 ) {
-                    val trackWidthPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-                        maxWidth.toPx()
-                    }
-                    val thumbSizePx = with(androidx.compose.ui.platform.LocalDensity.current) {
-                        16.dp.toPx()
-                    }
-                    val thumbX = ((trackWidthPx - thumbSizePx) * animFraction)
-                        .roundToInt()
-                        .coerceAtLeast(0)
-
-                    // Gradient Spectrum Pill
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        AppleRed,
-                                        Color(0xFFFF9500),
-                                        Color(0xFFFFCC00),
-                                        Color(0xFF69D887),
-                                        AppleGreen
-                                    )
-                                )
+                    val trackH = 8.dp.toPx()
+                    val trackY = (size.height - trackH) / 2f
+                    val trackRadius = trackH / 2f
+                    drawRoundRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                AppleRed,
+                                Color(0xFFFF9500),
+                                Color(0xFFFFCC00),
+                                Color(0xFF69D887),
+                                AppleGreen
                             )
+                        ),
+                        topLeft = Offset(0f, trackY),
+                        size = Size(size.width, trackH),
+                        cornerRadius = CornerRadius(trackRadius, trackRadius)
                     )
-
-                    // Crisp Elevated Bead Indicator
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(thumbX, 0) }
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(Color.White),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(zoneInk)
-                        )
-                    }
+                    val outerR = 8.dp.toPx()
+                    val innerR = 4.5.dp.toPx()
+                    val cx = (outerR + (size.width - outerR * 2f).coerceAtLeast(0f) * animFraction)
+                        .coerceIn(outerR, (size.width - outerR).coerceAtLeast(outerR))
+                    val cy = size.height / 2f
+                    drawCircle(
+                        color = Color.White,
+                        radius = outerR,
+                        center = Offset(cx, cy)
+                    )
+                    drawCircle(
+                        color = zoneInk,
+                        radius = innerR,
+                        center = Offset(cx, cy)
+                    )
                 }
 
                 Row(

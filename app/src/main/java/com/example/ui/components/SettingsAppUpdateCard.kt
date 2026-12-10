@@ -119,9 +119,9 @@ private fun SettingsAppUpdateCard(
     val isDark = tpColors.isDark
     val cardWash = Brush.linearGradient(
         colors = if (isDark) {
-            listOf(Color(0xFF132238), Color(0xFF101622))
+            listOf(Color(0xFF152C47), Color(0xFF112136))
         } else {
-            listOf(Color(0xFFD9E9FF), Color(0xFFF2F7FF), Color(0xFFFFFFFF))
+            listOf(Color(0xFFCDEEFF), Color(0xFFEAF7FF), Color(0xFFFFFFFF))
         }
     )
 
@@ -151,7 +151,7 @@ private fun SettingsAppUpdateCard(
                         .background(
                             brush = Brush.linearGradient(
                                 colors = if (hasUpdate) {
-                                    listOf(Color(0xFF0A84FF), Color(0xFF0051B3))
+                                    listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
                                 } else {
                                     listOf(tpColors.blueSoft, tpColors.subtleSurface)
                                 }
@@ -277,9 +277,9 @@ private fun SettingsAppUpdateCard(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF1A355C), Color(0xFF13243E))
+                                        listOf(Color(0xFF1B3B63), Color(0xFF142A47))
                                     } else {
-                                        listOf(Color(0xFFC0DCFF), Color(0xFFE7F2FF))
+                                        listOf(Color(0xFFC2ECFF), Color(0xFFE5F6FF))
                                     }
                                 )
                             )
@@ -353,9 +353,9 @@ private fun SettingsAppUpdateCard(
                         .background(
                             Brush.linearGradient(
                                 colors = if (isDark) {
-                                    listOf(Color(0xFF172235), Color(0xFF121823))
+                                    listOf(Color(0xFF172D47), Color(0xFF112034))
                                 } else {
-                                    listOf(Color(0xFFD7E8FF), Color(0xFFEFF6FF), Color(0xFFE7F6EE))
+                                    listOf(Color(0xFFD6EFFF), Color(0xFFECF8FF), Color(0xFFD8FFE9))
                                 }
                             )
                         )
@@ -398,11 +398,11 @@ private fun SettingsAppUpdateCard(
                         icon = Icons.Rounded.Speed,
                         iconTint = tpColors.amberText,
                         iconBg = tpColors.amberSoft,
-                        title = if (isId) "Performa, Keamanan & Perbaikan Bug" else "Performance, Security & Bug Fixes",
+                        title = if (isId) "Release Terverifikasi & Keamanan" else "Verified Release & Security",
                         detail = if (isId) {
-                            "Optimasi kecepatan aplikasi; portofolio & pengaturan lokal tetap aman."
+                            "APK Release resmi non-debug dengan enkripsi HTTPS, R8, dan data lokal tetap aman."
                         } else {
-                            "Smoother rendering speed; local holdings and preferences stay intact."
+                            "Official non-debug Release APK with HTTPS-only transport, R8, and preserved local data."
                         }
                     )
                 }
@@ -449,10 +449,11 @@ private fun SettingsAppUpdateCard(
                 }
             }
 
+            val shaNote = state.latestRelease?.apkSha256?.let { " (SHA-256: ${it.take(12)}…)" }.orEmpty()
             val helperCopy = if (isId) {
-                "Ketuk Update Sekarang untuk mengunduh APK bertanda tangan resmi langsung lewat browser HP Anda."
+                "Ketuk Update Sekarang untuk mengunduh APK Release resmi$shaNote langsung lewat browser HP Anda."
             } else {
-                "Tap Update Now to download the official signed APK directly in your phone's browser."
+                "Tap Update Now to download the official Release APK$shaNote directly in your phone's browser."
             }
             Text(
                 text = helperCopy,
@@ -477,7 +478,7 @@ private fun SettingsAppUpdateCard(
                     },
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (hasUpdate) AppleSystemBlue else tpColors.blueSoft,
+                        containerColor = if (hasUpdate) tpColors.blueAccent else tpColors.blueSoft,
                         contentColor = if (hasUpdate) Color.White else tpColors.blueOnSoft
                     ),
                     modifier = Modifier
@@ -753,7 +754,7 @@ fun OtaUpdateFloatingBanner(
                     modifier = Modifier
                         .heightIn(min = 38.dp)
                         .clip(CircleShape)
-                        .background(AppleSystemBlue)
+                        .background(tpColors.blueAccent)
                         .clickable {
                             haptics.confirm()
                             AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)

@@ -6,7 +6,6 @@ import android.util.Log
 import com.example.BuildConfig
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 
 private const val APP_CHECK_TAG = "AppCheckInit"
@@ -88,10 +87,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 Log.i(APP_CHECK_TAG, "[ConnectionState] Installing DebugAppCheckProviderFactory without Intent override (project=$projectId).")
             }
 
-            FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
-                DebugAppCheckProviderFactory.getInstance()
-            )
-            providerName = "DebugAppCheckProvider"
+            providerName = AppCheckDebugProviderBridge.installIfDebug()
             FirebaseAiDiagnostics.record(
                 projectId = projectId,
                 providerName = providerName,
@@ -164,6 +160,6 @@ private fun installRecaptchaProviderIfAvailable(context: Context): Boolean {
             return true
         }
     }
-    Log.e(APP_CHECK_TAG, "[ConnectionState] recaptcha_site_key resource missing or blank.")
+    Log.w(APP_CHECK_TAG, "[ConnectionState] recaptcha_site_key resource not configured for release build.")
     return false
 }

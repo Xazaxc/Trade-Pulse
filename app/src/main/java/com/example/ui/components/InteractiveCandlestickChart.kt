@@ -786,10 +786,13 @@ fun InteractiveCandlestickChart(
                 .height(chartHeight)
         })
             .clip(RoundedCornerShape(ConcentricTokens.TileRadius))
-            .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color(0xFFF6F7FB))
+            .background(
+                if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg
+                else Color(0xFFEAF7FF)
+            )
             .border(
-                width = 0.85.dp,
-                color = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else tpColors.hairline.copy(alpha = 0.9f),
+                width = 1.dp,
+                color = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFF8CD9FF),
                 shape = RoundedCornerShape(ConcentricTokens.TileRadius)
             )
 
@@ -850,12 +853,12 @@ fun InteractiveCandlestickChart(
                 val topPadPx = with(density) { 10.dp.toPx() }
                 val bottomPadPx = with(density) { 8.dp.toPx() }
 
-                val gridColor = tpColors.chartGrid
-                val hairlineColor = tpColors.hairline
-                val labelColor = tpColors.textSubtle
+                val gridColor = if (tpColors.isDark) com.example.ui.theme.ProChartGrid else Color(0xFFC4E7FF)
+                val hairlineColor = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFF8CD9FF)
+                val labelColor = if (tpColors.isDark) com.example.ui.theme.ProChartAxisText else tpColors.textSecondary
                 val axisLabelStyle: TextStyle = TabularMonoTextStyle.copy(
                     fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     color = labelColor
                 )
                 val pillLabelStyle: TextStyle = TabularMonoTextStyle.copy(
@@ -863,9 +866,9 @@ fun InteractiveCandlestickChart(
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
-                val ema9Color = tpColors.blueAccent
-                val ema20Color = tpColors.amberAccent
-                val crosshairColor = tpColors.blueAccent.copy(alpha = 0.78f)
+                val ema9Color = Color(0xFF0A84FF)
+                val ema20Color = Color(0xFFFFB800)
+                val crosshairColor = com.example.ui.theme.ProChartCrosshair
                 val canvasWidthPx = with(density) { maxWidth.toPx() }
                 val plotWidthEstimatePx = (canvasWidthPx - leftPadPx - yAxisGutterPx).coerceAtLeast(1f)
 
@@ -1301,18 +1304,18 @@ fun InteractiveCandlestickChart(
                             }
                             drawPath(
                                 path = ema20Path,
-                                color = ema20Color.copy(alpha = 0.88f),
+                                color = ema20Color,
                                 style = Stroke(
-                                    width = 1.4.dp.toPx(),
+                                    width = 1.7.dp.toPx(),
                                     cap = StrokeCap.Round,
                                     join = StrokeJoin.Round
                                 )
                             )
                             drawPath(
                                 path = ema9Path,
-                                color = ema9Color.copy(alpha = 0.92f),
+                                color = ema9Color,
                                 style = Stroke(
-                                    width = 1.5.dp.toPx(),
+                                    width = 1.9.dp.toPx(),
                                     cap = StrokeCap.Round,
                                     join = StrokeJoin.Round
                                 )
@@ -1922,16 +1925,30 @@ private fun ChartToolPillButton(
     onClick: () -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
-    val bg = if (isSelected) tpColors.blueSoft else tpColors.subtleSurface
-    val border = if (isSelected) tpColors.blueAccent.copy(alpha = 0.45f) else tpColors.hairline
-    val fg = if (isSelected) tpColors.blueOnSoft else tpColors.textSecondary
+    val bgModifier = if (isSelected) {
+        Modifier.background(
+            Brush.verticalGradient(
+                listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+            )
+        )
+    } else {
+        Modifier.background(
+            if (tpColors.isDark) Color(0xFF132D4B) else Color.White
+        )
+    }
+    val border = if (isSelected) {
+        Color(0xFF7BC2FF)
+    } else {
+        tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.42f else 0.30f)
+    }
+    val fg = if (isSelected) Color.White else tpColors.textPrimary
 
     Row(
         modifier = modifier
-            .height(32.dp)
+            .height(33.dp)
             .clip(CircleShape)
-            .background(bg)
-            .border(0.8.dp, border, CircleShape)
+            .then(bgModifier)
+            .border(if (isSelected) 1.dp else 0.85.dp, border, CircleShape)
             .semantics { contentDescription = contentDesc }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 9.dp),
@@ -1941,14 +1958,14 @@ private fun ChartToolPillButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = fg,
+            tint = if (isSelected) Color.White else tpColors.blueAccent,
             modifier = Modifier.size(13.5.dp)
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 color = fg
             ),
             maxLines = 1,
@@ -1975,14 +1992,18 @@ private fun ChartIconPillButton(
     onClick: () -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
-    val fg = if (enabled) tpColors.textPrimary else tpColors.textSubtle.copy(alpha = 0.45f)
+    val fg = if (enabled) tpColors.blueAccent else tpColors.textSubtle.copy(alpha = 0.45f)
 
     Box(
         modifier = modifier
-            .size(32.dp)
+            .size(33.dp)
             .clip(CircleShape)
-            .background(tpColors.subtleSurface)
-            .border(0.8.dp, tpColors.hairline, CircleShape)
+            .background(if (tpColors.isDark) Color(0xFF132D4B) else Color.White)
+            .border(
+                0.85.dp,
+                tpColors.blueAccent.copy(alpha = if (enabled) 0.36f else 0.14f),
+                CircleShape
+            )
             .semantics { contentDescription = contentDesc }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center

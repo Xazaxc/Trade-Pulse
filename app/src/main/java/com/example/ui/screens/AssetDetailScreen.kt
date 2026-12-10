@@ -219,12 +219,6 @@ fun AssetDetailScreen(
     var showTopBarMarketStatusSheet by remember { mutableStateOf(false) }
     var showPriceAlertSheet by remember { mutableStateOf(false) }
     var showQuickJournalDialog by remember { mutableStateOf(false) }
-    var hasSeenFirstStockTutorial by remember {
-        mutableStateOf(
-            com.example.ui.components.OnboardingPreferencesStore
-                .hasSeenFirstStockChartTutorial(context)
-        )
-    }
     val activeEnabledAlertCount = remember(priceAlertsForAsset) { priceAlertsForAsset.count { it.enabled } }
 
     val backtestCandles = detail.dailyCandles.takeIf { it.size >= 40 } ?: detail.chartCandles
@@ -923,20 +917,6 @@ fun AssetDetailScreen(
                 )
             }
         }
-        }
-
-        if (!hasSeenFirstStockTutorial) {
-            com.example.ui.components.FirstTimeStockChartPopupOverlay(
-                assetSymbol = asset.symbol,
-                language = language,
-                onDismissOnceAndForAll = {
-                    haptics.tap()
-                    com.example.ui.components.OnboardingPreferencesStore
-                        .setFirstStockChartTutorialSeen(context, true)
-                    hasSeenFirstStockTutorial = true
-                },
-                modifier = Modifier.fillMaxSize()
-            )
         }
     }
 

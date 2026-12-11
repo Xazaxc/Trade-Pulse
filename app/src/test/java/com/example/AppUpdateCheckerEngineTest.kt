@@ -89,6 +89,40 @@ class AppUpdateCheckerEngineTest {
         assertEquals(AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL, parsed?.releasePageUrl)
         assertNull(AppUpdateCheckerEngine.parseManifestJson("not-json"))
         assertNull(AppUpdateCheckerEngine.parseManifestJson("""{"versionCode": 10}"""))
+
+        // Reject untrusted HTTPS domains and embedded credentials for APK downloads
+        assertFalse(AppUpdateCheckerEngine.isTrustedGitHubReleaseUrl("https://evil.example.com/TradePulse-latest.apk"))
+        assertFalse(AppUpdateCheckerEngine.isTrustedGitHubReleaseUrl("https://github.com/other/repo/releases/latest/download/app.apk"))
+        assertFalse(AppUpdateCheckerEngine.isTrustedGitHubReleaseUrl("https://user:pass@github.com/Xazaxc/Trade-Pulse/releases/latest"))
+        assertTrue(AppUpdateCheckerEngine.isTrustedGitHubReleaseUrl("https://github.com/Xazaxc/Trade-Pulse/releases/download/v2.0.1/TradePulse-latest.apk"))
+        assertTrue(AppUpdateCheckerEngine.isTrustedGitHubReleaseUrl("https://objects.githubusercontent.com/github-production-release-asset/app.apk"))
+
+        // Safe external HTTPS URL checks block non-HTTPS, credentials, and private/loopback hosts
+        assertTrue(AppUpdateCheckerEngine.isSafeExternalHttpsUrl("https://www.reuters.com/markets/stocks"))
+        assertFalse(AppUpdateCheckerEngine.isSafeExternalHttpsUrl("http://www.reuters.com/markets"))
+        assertFalse(AppUpdateCheckerEngine.isSafeExternalHttpsUrl("javascript:alert(1)"))
+        assertFalse(AppUpdateCheckerEngine.isSafeExternalHttpsUrl("file:///etc/passwd"))
+        assertFalse(AppUpdateCheckerEngine.isSafeExternalHttpsUrl("https://127.0.0.1/admin"))
+        assertFalse(AppUpdateCheckerEngine.isSafeExternalHttpsUrl("https://192.168.1.1/router"))
+
+        // Reconciling stale manifest vs newer GitHub API picks the newer build
+        val staleManifest = AppUpdateReleaseInfo(
+            versionCode = 120,
+            versionName = "1.1.40",
+            tagName = "v1.1.40",
+            changelog = "Old",
+            apkDownloadUrl = AppUpdateCheckerEngine.DEFAULT_APK_DOWNLOAD_URL,
+            releasePageUrl = AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL
+        )
+        val newerApi = AppUpdateReleaseInfo(
+            versionCode = 205,
+            versionName = "2.0.5",
+            tagName = "v2.0.5",
+            changelog = "New Release",
+            apkDownloadUrl = "https://github.com/Xazaxc/Trade-Pulse/releases/download/v2.0.5/TradePulse-latest.apk",
+            releasePageUrl = "https://github.com/Xazaxc/Trade-Pulse/releases/tag/v2.0.5"
+        )
+        assertEquals(205, AppUpdateCheckerEngine.pickNewestRelease(staleManifest, newerApi)?.versionCode)
     }
 
     @Test

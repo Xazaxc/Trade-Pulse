@@ -108,7 +108,7 @@ fun MarketAssetRowContent(
     }
 
     val rowHighlight = if (isSelected) {
-        if (tpColors.isDark) Color(0xFF133256) else Color(0xFFDDF3FF)
+        if (tpColors.isDark) Color(0xFF242426) else tpColors.blueSoft
     } else {
         Color.Transparent
     }
@@ -300,7 +300,7 @@ fun MarketListCard(
 ) {
     val tpColors = TradePulseTheme.colors
     val cardBg = if (isSelected) {
-        if (tpColors.isDark) Color(0xFF0A182D) else Color(0xFFE7F2FF)
+        if (tpColors.isDark) Color(0xFF242426) else tpColors.blueSoft
     } else {
         tpColors.cardBg
     }

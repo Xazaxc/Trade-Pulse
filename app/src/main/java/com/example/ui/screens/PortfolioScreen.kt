@@ -713,9 +713,9 @@ fun PortfolioScreen(
                         .background(
                             Brush.linearGradient(
                                 colors = if (tpColors.isDark) {
-                                    listOf(Color(0xFF29A3FF), Color(0xFF0A84FF), Color(0xFF006AE6))
+                                    listOf(Color(0xFF0A58CA), Color(0xFF0047B3), Color(0xFF00358C))
                                 } else {
-                                    listOf(Color(0xFF38ACFF), Color(0xFF0A84FF), Color(0xFF0072F5))
+                                    listOf(Color(0xFF007AFF), Color(0xFF0058D6), Color(0xFF0040A8))
                                 }
                             )
                         )
@@ -1143,12 +1143,15 @@ fun PortfolioScreen(
                                         .clip(CircleShape)
                                         .background(
                                             if (isSelected) {
-                                                Brush.horizontalGradient(listOf(Color(0xFF29A3FF), Color(0xFF007AFF)))
+                                                Brush.horizontalGradient(
+                                                    if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                                    else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                                )
                                             } else {
                                                 Brush.horizontalGradient(
                                                     listOf(
-                                                        if (tpColors.isDark) Color(0xFF182C4A) else Color(0xFFE6F1FF),
-                                                        if (tpColors.isDark) Color(0xFF13223A) else Color(0xFFF2F7FF)
+                                                        if (tpColors.isDark) Color(0xFF2C2C2E) else Color(0xFFEFEFF4),
+                                                        if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF7F7FA)
                                                     )
                                                 )
                                             }
@@ -1217,12 +1220,15 @@ fun PortfolioScreen(
                                                 .clip(CircleShape)
                                                 .background(
                                                     if (isSelected) {
-                                                        Brush.horizontalGradient(listOf(Color(0xFF29A3FF), Color(0xFF007AFF)))
+                                                        Brush.horizontalGradient(
+                                                            if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                                        )
                                                     } else {
                                                         Brush.horizontalGradient(
                                                             listOf(
-                                                                if (tpColors.isDark) Color(0xFF182C4A) else Color(0xFFE6F1FF),
-                                                                if (tpColors.isDark) Color(0xFF13223A) else Color(0xFFF2F7FF)
+                                                                if (tpColors.isDark) Color(0xFF2C2C2E) else Color(0xFFEFEFF4),
+                                                                if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF7F7FA)
                                                             )
                                                         )
                                                     }

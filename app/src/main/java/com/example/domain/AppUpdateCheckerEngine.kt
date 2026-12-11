@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -119,9 +121,10 @@ object AppUpdateCheckerEngine {
         return try {
             var lastHttpCode = 0
             val releaseInfo = withContext(Dispatchers.IO) {
-                fetchFromManifestJson()
-                    ?: fetchFromGitHubReleasesApi { code -> lastHttpCode = code }
+                val manifestRelease = fetchFromManifestJson()
+                val apiRelease = fetchFromGitHubReleasesApi { code -> lastHttpCode = code }
                     ?: fetchFromGitHubReleasesListApi { code -> lastHttpCode = code }
+                pickNewestRelease(manifestRelease, apiRelease)
             }
 
             if (releaseInfo == null) {
@@ -177,15 +180,52 @@ object AppUpdateCheckerEngine {
         _stateFlow.update { it.copy(isBannerDismissed = true) }
     }
 
+    private val TRUSTED_RELEASE_DOWNLOAD_HOSTS = setOf(
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+        "github-releases.githubusercontent.com"
+    )
+
+    internal fun isTrustedGitHubReleaseUrl(rawUrl: String): Boolean {
+        val parsed = rawUrl.trim().toHttpUrlOrNull() ?: return false
+        if (!parsed.isHttps) return false
+        if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return false
+        val host = parsed.host.lowercase()
+        if (host !in TRUSTED_RELEASE_DOWNLOAD_HOSTS) return false
+        if (host == "github.com") {
+            val expectedPrefix = "/$DEFAULT_REPO_SLUG/releases/".lowercase()
+            if (!parsed.encodedPath.lowercase().startsWith(expectedPrefix)) return false
+        }
+        return true
+    }
+
+    internal fun isSafeExternalHttpsUrl(rawUrl: String): Boolean {
+        val parsed = rawUrl.trim().toHttpUrlOrNull() ?: return false
+        if (!parsed.isHttps) return false
+        if (parsed.username.isNotEmpty() || parsed.password.isNotEmpty()) return false
+        val host = parsed.host.lowercase()
+        if (host.isBlank() || host == "localhost" || host.endsWith(".local")) return false
+        if (host == "127.0.0.1" || host == "::1" || host == "0.0.0.0") return false
+        if (host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.")) return false
+        if (host.startsWith("172.")) {
+            val secondOctet = host.removePrefix("172.").substringBefore('.').toIntOrNull()
+            if (secondOctet != null && secondOctet in 16..31) return false
+        }
+        return true
+    }
+
     /**
-     * Opens the official signed APK download URL or GitHub Release page in the system browser
-     * using standard Intent.ACTION_VIEW (fully Google Play policy compliant — zero
-     * REQUEST_INSTALL_PACKAGES permission and zero in-app DCL).
+     * Opens an untrusted external article/reference URL safely in the system browser,
+     * strictly allowing HTTPS URLs on public hosts and blocking javascript:, file:,
+     * intent:, http:, and private/loopback network addresses.
      */
-    fun openUpdateUrlInBrowser(context: Context, url: String): Boolean {
-        val safeUrl = url.trim().takeIf { it.startsWith("https://") } ?: DEFAULT_RELEASE_PAGE_URL
+    fun openSafeExternalHttpsUrl(context: Context, rawUrl: String): Boolean {
+        val trimmed = rawUrl.trim()
+        if (!isSafeExternalHttpsUrl(trimmed)) return false
         return try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)).apply {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
@@ -195,10 +235,48 @@ object AppUpdateCheckerEngine {
         }
     }
 
+    /**
+     * Opens the official signed APK download URL or GitHub Release page in the system browser
+     * using standard Intent.ACTION_VIEW (fully Google Play policy compliant — zero
+     * REQUEST_INSTALL_PACKAGES permission and zero in-app DCL).
+     */
+    fun openUpdateUrlInBrowser(context: Context, url: String): Boolean {
+        val trimmed = url.trim()
+        val safeUrl = if (isTrustedGitHubReleaseUrl(trimmed)) trimmed else DEFAULT_RELEASE_PAGE_URL
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    internal fun pickNewestRelease(
+        manifest: AppUpdateReleaseInfo?,
+        api: AppUpdateReleaseInfo?
+    ): AppUpdateReleaseInfo? {
+        if (manifest == null) return api
+        if (api == null) return manifest
+        val apiNewer = isRemoteNewer(
+            currentVersionCode = manifest.versionCode ?: 0,
+            currentVersionName = manifest.versionName,
+            remoteVersionCode = api.versionCode,
+            remoteVersionName = api.versionName
+        )
+        return if (apiNewer) api else manifest
+    }
+
     private fun fetchFromManifestJson(): AppUpdateReleaseInfo? {
         return try {
+            val cacheBustedUrl = "$DEFAULT_MANIFEST_URL?t=${System.currentTimeMillis() / 1000L}"
             val req = Request.Builder()
-                .url(DEFAULT_MANIFEST_URL)
+                .url(cacheBustedUrl)
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .header("Cache-Control", "no-cache, no-store")
                 .header("Accept", "application/json")
                 .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
                 .build()
@@ -217,6 +295,8 @@ object AppUpdateCheckerEngine {
         return try {
             val req = Request.Builder()
                 .url(DEFAULT_GITHUB_API_URL)
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .header("Cache-Control", "no-cache")
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
                 .build()
@@ -236,6 +316,8 @@ object AppUpdateCheckerEngine {
         return try {
             val req = Request.Builder()
                 .url(DEFAULT_GITHUB_RELEASES_LIST_URL)
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .header("Cache-Control", "no-cache")
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
                 .build()
@@ -264,9 +346,9 @@ object AppUpdateCheckerEngine {
             val tagName = obj.optString("tagName").trim().ifBlank { "v$versionName" }
             val changelog = obj.optString("changelog").trim()
             val apkUrl = obj.optString("apkDownloadUrl").trim()
-                .takeIf { it.startsWith("https://") } ?: DEFAULT_APK_DOWNLOAD_URL
+                .takeIf { isTrustedGitHubReleaseUrl(it) } ?: DEFAULT_APK_DOWNLOAD_URL
             val releaseUrl = obj.optString("releaseUrl").trim()
-                .takeIf { it.startsWith("https://") } ?: DEFAULT_RELEASE_PAGE_URL
+                .takeIf { isTrustedGitHubReleaseUrl(it) } ?: DEFAULT_RELEASE_PAGE_URL
             val publishedAt = obj.optString("publishedAt").trim().takeIf { it.isNotBlank() }
             val apkSha256 = obj.optString("apkSha256").trim()
                 .takeIf { it.matches(Regex("^[a-fA-F0-9]{64}$")) }
@@ -295,7 +377,7 @@ object AppUpdateCheckerEngine {
             val name = obj.optString("name").trim()
             val body = obj.optString("body").trim()
             val htmlUrl = obj.optString("html_url").trim()
-                .takeIf { it.startsWith("https://") } ?: DEFAULT_RELEASE_PAGE_URL
+                .takeIf { isTrustedGitHubReleaseUrl(it) } ?: DEFAULT_RELEASE_PAGE_URL
             val publishedAt = obj.optString("published_at").trim().takeIf { it.isNotBlank() }
 
             val versionName = tagName.removePrefix("v").removePrefix("V").ifBlank {
@@ -312,11 +394,11 @@ object AppUpdateCheckerEngine {
                     val asset = assets.optJSONObject(i) ?: continue
                     val assetName = asset.optString("name")
                     val dlUrl = asset.optString("browser_download_url")
-                    if (assetName.equals(DEFAULT_APK_ASSET_NAME, ignoreCase = true) && dlUrl.startsWith("https://")) {
+                    if (assetName.equals(DEFAULT_APK_ASSET_NAME, ignoreCase = true) && isTrustedGitHubReleaseUrl(dlUrl)) {
                         apkUrl = dlUrl
                         break
                     }
-                    if (assetName.endsWith(".apk", ignoreCase = true) && dlUrl.startsWith("https://")) {
+                    if (assetName.endsWith(".apk", ignoreCase = true) && isTrustedGitHubReleaseUrl(dlUrl)) {
                         apkUrl = dlUrl
                     }
                 }

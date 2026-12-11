@@ -1980,15 +1980,15 @@ fun LiquidGlassTimeframeBar(
     val containerBg = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF132D4B),
-                Color(0xFF0C2138)
+                Color(0xFF1C1C1E),
+                Color(0xFF141416)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xFFEAF7FF),
-                Color(0xFFD6EEFF)
+                Color(0xFFE5E5EA),
+                Color(0xFFEEEEF2)
             )
         )
     }
@@ -2000,7 +2000,7 @@ fun LiquidGlassTimeframeBar(
             .background(containerBg)
             .border(
                 width = 0.85.dp,
-                color = if (isDark) Color(0xFF29A3FF).copy(alpha = 0.42f) else Color(0xFFBDD9FF),
+                color = if (isDark) Color(0xFF2C2C2E) else Color(0xFFD1D1D6),
                 shape = outerShape
             )
             .padding(horizontal = 3.dp, vertical = 3.dp)
@@ -2140,8 +2140,8 @@ fun LiquidGlassTimeframeBar(
                 .clip(lensShape)
                 .background(
                     Brush.horizontalGradient(
-                        colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
-                        else listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                        colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                        else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                     )
                 )
                 .border(

@@ -202,10 +202,10 @@ fun CandlestickRsiSubPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color(0xFFF3F8FF))
+            .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color.White)
             .border(
                 1.dp,
-                if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFBAD8FF),
+                if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFE5E5EA),
                 RoundedCornerShape(12.dp)
             )
             .padding(top = 6.dp, bottom = 4.dp)
@@ -369,10 +369,10 @@ fun CandlestickMacdSubPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color(0xFFF3F8FF))
+            .background(if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else Color.White)
             .border(
                 1.dp,
-                if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFBAD8FF),
+                if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFE5E5EA),
                 RoundedCornerShape(12.dp)
             )
             .padding(top = 6.dp, bottom = 4.dp)

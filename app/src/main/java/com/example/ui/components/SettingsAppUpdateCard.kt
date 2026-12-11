@@ -119,9 +119,9 @@ private fun SettingsAppUpdateCard(
     val isDark = tpColors.isDark
     val cardWash = Brush.linearGradient(
         colors = if (isDark) {
-            listOf(Color(0xFF152C47), Color(0xFF112136))
+            listOf(Color(0xFF1C1C1E), Color(0xFF141416))
         } else {
-            listOf(Color(0xFFCDEEFF), Color(0xFFEAF7FF), Color(0xFFFFFFFF))
+            listOf(Color(0xFFFFFFFF), Color(0xFFF7F7FA))
         }
     )
 
@@ -151,7 +151,8 @@ private fun SettingsAppUpdateCard(
                         .background(
                             brush = Brush.linearGradient(
                                 colors = if (hasUpdate) {
-                                    listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                    if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                    else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                                 } else {
                                     listOf(tpColors.blueSoft, tpColors.subtleSurface)
                                 }
@@ -277,9 +278,9 @@ private fun SettingsAppUpdateCard(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF1B3B63), Color(0xFF142A47))
+                                        listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                                     } else {
-                                        listOf(Color(0xFFC2ECFF), Color(0xFFE5F6FF))
+                                        listOf(Color(0xFFF2F2F7), Color(0xFFFFFFFF))
                                     }
                                 )
                             )
@@ -353,9 +354,9 @@ private fun SettingsAppUpdateCard(
                         .background(
                             Brush.linearGradient(
                                 colors = if (isDark) {
-                                    listOf(Color(0xFF172D47), Color(0xFF112034))
+                                    listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                                 } else {
-                                    listOf(Color(0xFFD6EFFF), Color(0xFFECF8FF), Color(0xFFD8FFE9))
+                                    listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                                 }
                             )
                         )

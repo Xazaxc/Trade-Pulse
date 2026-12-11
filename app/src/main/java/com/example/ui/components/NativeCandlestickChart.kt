@@ -813,11 +813,11 @@ fun NativeCandlestickChart(
                         .clip(RoundedCornerShape(ConcentricTokens.TileRadius))
                         .background(
                             if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg
-                            else Color(0xFFEAF7FF)
+                            else Color.White
                         )
                         .border(
                             width = 1.dp,
-                            color = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFF8CD9FF),
+                            color = if (tpColors.isDark) com.example.ui.theme.ProChartBorder else Color(0xFFE5E5EA),
                             shape = RoundedCornerShape(ConcentricTokens.TileRadius)
                         )
                 ) {
@@ -834,7 +834,7 @@ fun NativeCandlestickChart(
                             )
                         }
                     } else {
-                        val gridColor = if (tpColors.isDark) com.example.ui.theme.ProChartGrid else Color(0xFFC4E7FF)
+                        val gridColor = if (tpColors.isDark) com.example.ui.theme.ProChartGrid else Color(0xFFECECF0)
                         val crosshairColor = tpColors.blueAccent.copy(alpha = 0.85f)
                         Canvas(
                             modifier = Modifier
@@ -1145,12 +1145,12 @@ fun NativeCandlestickChart(
                         .height(40.dp)
                         .clip(CircleShape)
                         .background(
-                            if (tpColors.isDark) Color(0xFF102A46)
-                            else Color(0xFFE2F5FF)
+                            if (tpColors.isDark) Color(0xFF1C1C1E)
+                            else Color(0xFFE5E5EA)
                         )
                         .border(
-                            width = 0.9.dp,
-                            color = tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.45f else 0.35f),
+                            width = 0.85.dp,
+                            color = if (tpColors.isDark) Color(0xFF2C2C2E) else Color(0xFFD1D1D6),
                             shape = CircleShape
                         )
                         .padding(3.dp),
@@ -1160,15 +1160,15 @@ fun NativeCandlestickChart(
                     val activePillBrush = if (tpColors.isDark) {
                         Brush.verticalGradient(
                             listOf(
-                                Color(0xFF29A3FF),
-                                Color(0xFF0A84FF)
+                                Color(0xFF0A84FF),
+                                Color(0xFF0058CC)
                             )
                         )
                     } else {
                         Brush.verticalGradient(
                             listOf(
-                                Color(0xFF29A3FF),
-                                Color(0xFF007AFF)
+                                Color(0xFF007AFF),
+                                Color(0xFF0055D4)
                             )
                         )
                     }

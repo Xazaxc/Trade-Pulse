@@ -523,7 +523,7 @@ fun WatchlistHeatmapCard(
                     .background(
                         Brush.verticalGradient(
                             colors = if (tpColors.isDark) {
-                                listOf(Color(0xFF0A0D14), Color(0xFF05070B))
+                                listOf(Color(0xFF0A0A0C), Color(0xFF000000))
                             } else {
                                 listOf(Color(0xFFEFEFF4), Color(0xFFE5E5EA))
                             }
@@ -1053,7 +1053,7 @@ private fun HeatmapTreemapTile(
     val isNeutral = !tile.hasLivePrice || abs(activeDelta) <= 0.05
 
     val targetBaseColor = when {
-        isNeutral -> if (isDark) Color(0xFF2B3548) else Color(0xFFCBD5E1)
+        isNeutral -> if (isDark) Color(0xFF2C2C2E) else Color(0xFFD1D1D6)
         activeDelta > 0.0 -> {
             // Bright luminous mint-green spectrum matching LiveTickerTape
             val softGreen = if (isDark) Color(0xFF2EE884) else Color(0xFFB8FFD6)

@@ -81,7 +81,7 @@ import kotlin.math.sin
 private val SoftAzureBlueLight = Color(0xFF007AFF)
 private val SoftAzureBlueDark = Color(0xFF0A84FF)
 private val ThinkingCyanLight = Color(0xFF06B6D4)
-private val ThinkingCyanDark = Color(0xFF38ACFF)
+private val ThinkingCyanDark = Color(0xFF0A84FF)
 private val ThinkingIndigoLight = Color(0xFF5856D6)
 private val ThinkingIndigoDark = Color(0xFF818CF8)
 
@@ -100,8 +100,8 @@ fun AiDottedBlueRefreshButton(
     val haptics = rememberTactileHaptics()
     val tpColors = TradePulseTheme.colors
     val spokeBlue = if (tpColors.isDark) SoftAzureBlueDark else SoftAzureBlueLight
-    val ringBorderColor = if (tpColors.isDark) Color(0xFF283040) else Color(0xFFDCE7F9)
-    val buttonSurface = if (tpColors.isDark) Color(0xFF141822) else Color.White
+    val ringBorderColor = if (tpColors.isDark) Color(0xFF2C2C2E) else Color(0xFFD1D1D6)
+    val buttonSurface = if (tpColors.isDark) Color(0xFF1C1C1E) else Color.White
 
     Box(
         modifier = modifier
@@ -173,7 +173,7 @@ fun AiThinkingPulseOrb(
 ) {
     val tpColors = TradePulseTheme.colors
     val primaryBlue = tpColors.blueAccent
-    val glassBg = if (tpColors.isDark) Color(0xFF141E30) else Color(0xFFEDF4FF)
+    val glassBg = if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
 
     val transition = rememberInfiniteTransition(label = "ai_processing_orb")
     val glideAngle by transition.animateFloat(

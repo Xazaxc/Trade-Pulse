@@ -124,25 +124,17 @@ private fun SettingsGemmaBackgroundCard(
     val cardSurfaceBrush = if (state.enabled) {
         Brush.linearGradient(
             colors = if (isDark) {
-                listOf(
-                    Color(0xFF14243D),
-                    Color(0xFF101929),
-                    Color(0xFF0E1D1B)
-                )
+                listOf(Color(0xFF1C1C1E), Color(0xFF141416))
             } else {
-                listOf(
-                    Color(0xFFD6E7FF),
-                    Color(0xFFEEF5FF),
-                    Color(0xFFE3F7EC)
-                )
+                listOf(Color(0xFFFFFFFF), Color(0xFFF7F7FA))
             }
         )
     } else {
         Brush.linearGradient(
             colors = if (isDark) {
-                listOf(Color(0xFF181C24), Color(0xFF12151C))
+                listOf(Color(0xFF1C1C1E), Color(0xFF141416))
             } else {
-                listOf(Color(0xFFEDF2FA), Color(0xFFF9FBFF))
+                listOf(Color(0xFFF7F7FA), Color(0xFFFFFFFF))
             }
         )
     }
@@ -260,15 +252,15 @@ private fun SettingsGemmaBackgroundCard(
                     .background(
                         Brush.horizontalGradient(
                             colors = if (isDark) {
-                                listOf(Color(0xFF133052), Color(0xFF0D233D))
+                                listOf(Color(0xFF2C2C2E), Color(0xFF1C1C1E))
                             } else {
-                                listOf(Color(0xFFCCEFFF), Color(0xFFE5F6FF))
+                                listOf(Color(0xFFE5E5EA), Color(0xFFEEEEF2))
                             }
                         )
                     )
                     .border(
                         width = 0.75.dp,
-                        color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFC2D7F5),
+                        color = if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6),
                         shape = CircleShape
                     )
                     .padding(4.dp),
@@ -305,15 +297,15 @@ private fun SettingsGemmaBackgroundCard(
                         .background(
                             Brush.linearGradient(
                                 colors = if (isDark) {
-                                    listOf(Color(0xFF19375B), Color(0xFF122742))
+                                    listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                                 } else {
-                                    listOf(Color(0xFFC2ECFF), Color(0xFFE0F4FF), Color(0xFFF3FAFF))
+                                    listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                                 }
                             )
                         )
                         .border(
                             width = 0.85.dp,
-                            color = if (isDark) tpColors.blueAccent.copy(alpha = 0.40f) else Color(0xFF8CD9FF),
+                            color = if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6),
                             shape = RoundedCornerShape(24.dp)
                         )
                         .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -407,15 +399,15 @@ private fun SettingsGemmaBackgroundCard(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF153456), Color(0xFF123C34))
+                                        listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                                     } else {
-                                        listOf(Color(0xFFCCEFFF), Color(0xFFCCFFE1))
+                                        listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                                     }
                                 )
                             )
                             .border(
                                 width = 0.75.dp,
-                                color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFBBD6F7),
+                                color = if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6),
                                 shape = RoundedCornerShape(22.dp)
                             )
                             .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -496,15 +488,15 @@ private fun SettingsGemmaBackgroundCard(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF163252), Color(0xFF11253E))
+                                        listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                                     } else {
-                                        listOf(Color(0xFFD4F2FF), Color(0xFFEFF9FF))
+                                        listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                                     }
                                 )
                             )
                             .border(
                                 width = 0.75.dp,
-                                color = if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFC2D7F5),
+                                color = if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6),
                                 shape = RoundedCornerShape(22.dp)
                             )
                             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -600,9 +592,9 @@ private fun SettingsGemmaBackgroundCard(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
+                                        listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
                                     } else {
-                                        listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                        listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                                     }
                                 )
                             )
@@ -665,9 +657,9 @@ private fun GemmaSubTabChip(
     val isDark = tpColors.isDark
     val selectedBrush = Brush.horizontalGradient(
         colors = if (isDark) {
-            listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
+            listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
         } else {
-            listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+            listOf(Color(0xFF007AFF), Color(0xFF0055D4))
         }
     )
 
@@ -720,17 +712,17 @@ private fun GemmaRoleToggleRow(
     val rowGradient = if (isChecked && masterEnabled) {
         Brush.linearGradient(
             colors = if (isDark) {
-                listOf(Color(0xFF193556), Color(0xFF132640))
+                listOf(Color(0xFF242426), Color(0xFF1C1C1E))
             } else {
-                listOf(Color(0xFFD6F2FF), Color(0xFFECF9FF), Color(0xFFD8FFE9))
+                listOf(Color(0xFFF5F5F7), Color(0xFFFFFFFF))
             }
         )
     } else {
         Brush.linearGradient(
             colors = if (isDark) {
-                listOf(tpColors.subtleSurface, Color(0xFF122033))
+                listOf(Color(0xFF1C1C1E), Color(0xFF161618))
             } else {
-                listOf(Color(0xFFE6F4FF), Color(0xFFF6FBFF))
+                listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
             }
         )
     }
@@ -743,7 +735,7 @@ private fun GemmaRoleToggleRow(
             .border(
                 width = 0.75.dp,
                 color = if (isChecked && masterEnabled) {
-                    if (isDark) tpColors.blueAccent.copy(alpha = 0.35f) else Color(0xFFBDD9FF)
+                    if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6)
                 } else {
                     tpColors.cardBorder
                 },
@@ -761,7 +753,8 @@ private fun GemmaRoleToggleRow(
                 .background(
                     brush = if (isChecked && masterEnabled) {
                         Brush.linearGradient(
-                            colors = listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                            colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                         )
                     } else {
                         Brush.linearGradient(listOf(tpColors.pillBg, tpColors.subtleSurface))

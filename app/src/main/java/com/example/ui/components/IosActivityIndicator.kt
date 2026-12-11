@@ -55,8 +55,8 @@ import kotlin.math.sin
 // Classic Apple iOS system blue palette so every spoke stands out crisply
 private val TradePulseSpokeBlueLight = Color(0xFF007AFF)
 private val TradePulseSpokeBlueDark = Color(0xFF0A84FF)
-private val TradePulseSpokeHighlightLight = Color(0xFF29A3FF)
-private val TradePulseSpokeHighlightDark = Color(0xFF6BB5FF)
+private val TradePulseSpokeHighlightLight = Color(0xFF0055D4)
+private val TradePulseSpokeHighlightDark = Color(0xFF409CFF)
 
 /**
  * Unified Apple HIG 12-Spoke Radial Line Activity Indicator used across loading,

@@ -59,3 +59,9 @@
 -keepclassmembers class * {
     @androidx.compose.runtime.Composable <methods>;
 }
+
+# Strip verbose/debug logs in production Release APKs
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Zero-login automatic background Google Drive backup via Android Auto Backup -->
+    <!-- Preserve user portfolio database & non-sensitive preferences while excluding auth/attestation tokens -->
     <include domain="database" path="trade_pulse_offline.db"/>
-    <include domain="sharedpref" path="."/>
     <include domain="file" path="datastore"/>
+    <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.xml"/>
+    <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.xml"/>
+    <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.xml"/>
+    <exclude domain="sharedpref" path="com.google.android.gms.appid.xml"/>
 </full-backup-content>

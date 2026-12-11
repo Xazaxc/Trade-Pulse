@@ -1132,14 +1132,14 @@ fun FirstTimeStockChartTutorialCard(
     val isLastTab = pagerState.currentPage == tabPages.lastIndex
 
     val cardBrush = if (tpColors.isDark) {
-        Brush.verticalGradient(listOf(Color(0xFF152942), Color(0xFF0F1F33)))
+        Brush.verticalGradient(listOf(Color(0xFF1C1C1E), Color(0xFF121214)))
     } else {
-        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFEAF7FF)))
+        Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF5F5F7)))
     }
-    val iOSBorder = if (tpColors.isDark) Color(0xFF29A3FF).copy(alpha = 0.28f) else Color(0xFFBDD9FF)
-    val iOSCapBg = if (tpColors.isDark) Color(0xFF0A84FF).copy(alpha = 0.18f) else Color(0xFFE8F2FF)
-    val iOSCapBorder = if (tpColors.isDark) Color(0xFF29A3FF).copy(alpha = 0.30f) else Color(0xFFB5D4FF)
-    val iOSSegTrackBg = if (tpColors.isDark) Color(0xFF0C1A2D) else Color(0xFFE8F2FF)
+    val iOSBorder = if (tpColors.isDark) Color(0xFF38383A) else Color(0xFFD1D1D6)
+    val iOSCapBg = if (tpColors.isDark) Color(0xFF2C2C2E) else Color(0xFFF2F2F7)
+    val iOSCapBorder = if (tpColors.isDark) Color(0xFF38383A) else Color(0xFFD1D1D6)
+    val iOSSegTrackBg = if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFE5E5EA)
 
     Surface(
         modifier = modifier

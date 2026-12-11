@@ -1045,10 +1045,10 @@ private fun SettingsCloudBackupCard(
                 .background(
                     Brush.linearGradient(
                         colors = if (isDark) {
-                            listOf(Color(0xFF131D2D), Color(0xFF10151F))
+                            listOf(Color(0xFF1C1C1E), Color(0xFF141416))
                         } else {
                             if (account != null) listOf(Color(0xFFD9F5E6), Color(0xFFF3FBF7), Color(0xFFFFFFFF))
-                            else listOf(Color(0xFFDCEBFF), Color(0xFFF3F8FF), Color(0xFFFFFFFF))
+                            else listOf(Color(0xFFFFFFFF), Color(0xFFF7F7FA))
                         }
                     )
                 )
@@ -1111,8 +1111,8 @@ private fun SettingsCloudBackupCard(
                             .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
-                                colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
-                                else listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                             )
                         )
                         .clickable(enabled = !status.isSyncing, onClick = onSignInClick)
@@ -1139,7 +1139,7 @@ private fun SettingsCloudBackupCard(
                         .clip(RoundedCornerShape(22.dp))
                         .background(
                             Brush.linearGradient(
-                                colors = if (isDark) listOf(Color(0xFF172738), Color(0xFF121A24))
+                                colors = if (isDark) listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                                 else listOf(Color(0xFFE0F4EA), Color(0xFFF3FBF7))
                             )
                         )
@@ -1185,8 +1185,8 @@ private fun SettingsCloudBackupCard(
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
-                                    else listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                    colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                    else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                                 )
                             )
                             .clickable(enabled = !status.isSyncing, onClick = onBackupClick)
@@ -1333,9 +1333,9 @@ private fun SettingsSystemTelemetryCard(
                 .background(
                     Brush.linearGradient(
                         colors = if (isDark) {
-                            listOf(Color(0xFF171326), Color(0xFF111622), Color(0xFF10131A))
+                            listOf(Color(0xFF1C1C1E), Color(0xFF141416))
                         } else {
-                            listOf(Color(0xFFE9DEFF), Color(0xFFF3F7FF), Color(0xFFFFFFFF))
+                            listOf(Color(0xFFFFFFFF), Color(0xFFF7F7FA))
                         }
                     )
                 )
@@ -1353,15 +1353,15 @@ private fun SettingsSystemTelemetryCard(
                     .background(
                         Brush.verticalGradient(
                             colors = if (isDark) {
-                                listOf(Color(0xFF182942), Color(0xFF121824))
+                                listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                             } else {
-                                listOf(Color(0xFFD5E7FF), Color(0xFFF1F7FF))
+                                listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                             }
                         )
                     )
                     .border(
                         width = 0.75.dp,
-                        color = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFBBD6F7),
+                        color = if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6),
                         shape = RoundedCornerShape(24.dp)
                     )
                     .padding(11.dp),
@@ -1814,8 +1814,8 @@ private fun SettingsSystemTelemetryCard(
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF151923))
-                                    else listOf(Color(0xFFE7EFFC), Color(0xFFF3F6FC))
+                                    colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF1C1C1E))
+                                    else listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                                 )
                             )
                             .padding(horizontal = 11.dp, vertical = 5.dp),
@@ -1863,8 +1863,8 @@ private fun SettingsSystemTelemetryCard(
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF151C24))
-                                    else listOf(Color(0xFFDDF3E8), Color(0xFFEBF4FF))
+                                    colors = if (isDark) listOf(tpColors.subtleSurface, Color(0xFF1C1C1E))
+                                    else listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                                 )
                             )
                             .padding(horizontal = 11.dp, vertical = 5.dp)
@@ -1907,15 +1907,15 @@ private fun SettingsSystemTelemetryCard(
                             .background(
                                 Brush.linearGradient(
                                     colors = if (isDark) {
-                                        listOf(Color(0xFF16253E), Color(0xFF131A26))
+                                        listOf(Color(0xFF242426), Color(0xFF1C1C1E))
                                     } else {
-                                        listOf(Color(0xFFD5E6FF), Color(0xFFEFF5FF))
+                                        listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
                                     }
                                 )
                             )
                             .border(
                                 width = 0.75.dp,
-                                color = if (isDark) tpColors.blueAccent.copy(alpha = 0.25f) else Color(0xFFB3CEF8),
+                                color = if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6),
                                 shape = RoundedCornerShape(24.dp)
                             )
                             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1981,8 +1981,8 @@ private fun SettingsSystemTelemetryCard(
                                     .clip(CircleShape)
                                     .background(
                                         Brush.horizontalGradient(
-                                            colors = if (isDark) listOf(tpColors.blueSoft, Color(0xFF1A3458))
-                                            else listOf(Color(0xFFC0DCFF), tpColors.blueSoft)
+                                            colors = if (isDark) listOf(tpColors.blueSoft, Color(0xFF2C2C2E))
+                                            else listOf(tpColors.blueSoft, Color(0xFFE5E5EA))
                                         )
                                     )
                                     .clickable {
@@ -2217,9 +2217,9 @@ private fun SettingsDiagnosticsHeaderCard(
                 .background(
                     Brush.linearGradient(
                         colors = if (isDark) {
-                            listOf(Color(0xFF132D4B), Color(0xFF0C2036))
+                            listOf(Color(0xFF1C1C1E), Color(0xFF141416))
                         } else {
-                            listOf(Color(0xFFE0F5FF), Color(0xFFF3FAFF), Color(0xFFFFFFFF))
+                            listOf(Color(0xFFFFFFFF), Color(0xFFF7F7FA))
                         }
                     )
                 )
@@ -2243,8 +2243,8 @@ private fun SettingsDiagnosticsHeaderCard(
                         .clip(RoundedCornerShape(13.dp))
                         .background(
                             Brush.linearGradient(
-                                colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
-                                else listOf(Color(0xFF38ACFF), Color(0xFF007AFF))
+                                colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                             )
                         ),
                     contentAlignment = Alignment.Center
@@ -2341,10 +2341,10 @@ private fun SettingsDiagnosticsHeaderCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
-                            .background(if (isDark) Color(0xFF163252) else Color.White)
+                            .background(if (isDark) Color(0xFF242426) else Color.White)
                             .border(
                                 width = 0.85.dp,
-                                color = if (isDark) Color(0xFF29A3FF).copy(alpha = 0.36f) else Color(0xFFBDD9FF),
+                                color = if (isDark) Color(0xFF38383A) else Color(0xFFD1D1D6),
                                 shape = RoundedCornerShape(18.dp)
                             )
                             .padding(horizontal = 13.dp, vertical = 11.dp),
@@ -2465,8 +2465,8 @@ private fun SettingsDiagnosticsHeaderCard(
                                     .clip(CircleShape)
                                     .background(
                                         Brush.horizontalGradient(
-                                            colors = if (isDark) listOf(Color(0xFF29A3FF), Color(0xFF0A84FF))
-                                            else listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                            colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                                         )
                                     )
                                     .clickable {
@@ -2878,8 +2878,8 @@ private fun SelfHealOutcomeRow(
         )
     } else {
         Brush.horizontalGradient(
-            colors = if (isDark) listOf(tpColors.blueSoft.copy(alpha = 0.72f), Color(0xFF142E4C))
-            else listOf(Color(0xFFCCEFFF), Color(0xFFEFF9FF))
+            colors = if (isDark) listOf(Color(0xFF242426), Color(0xFF1C1C1E))
+            else listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
         )
     }
     Column(

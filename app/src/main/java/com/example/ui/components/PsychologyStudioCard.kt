@@ -269,7 +269,8 @@ fun PsychologyStudioCard(
                                 .background(
                                     brush = if (selected) {
                                         androidx.compose.ui.graphics.Brush.verticalGradient(
-                                            listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                            if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                                         )
                                     } else {
                                         androidx.compose.ui.graphics.Brush.verticalGradient(

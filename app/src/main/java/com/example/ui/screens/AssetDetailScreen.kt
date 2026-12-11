@@ -606,9 +606,7 @@ fun AssetDetailScreen(
                                         onToggleStrategyMode = onToggleStrategyMode,
                                         onRefreshAi = onRefreshAi,
                                         onOpenUrl = { url ->
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                            }
+                                            com.example.domain.AppUpdateCheckerEngine.openSafeExternalHttpsUrl(context, url)
                                         },
                                         timingPlan = unifiedTimingPlan
                                     )
@@ -982,11 +980,7 @@ fun AssetDetailScreen(
             onResolveDirectUrl = onResolveDirectUrl,
             onAnalyzeInResearch = null,
             onOpenFullArticle = { url ->
-                if (url.startsWith("http")) {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }
-                }
+                com.example.domain.AppUpdateCheckerEngine.openSafeExternalHttpsUrl(context, url)
             },
             onDismiss = { previewHeadline = null }
         )
@@ -1206,13 +1200,13 @@ private fun DetailSectionTabBar(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             colors = if (isDark) {
                                 listOf(
-                                    Color(0xFF23324D).copy(alpha = 0.96f),
-                                    Color(0xFF172236).copy(alpha = 0.94f)
+                                    Color(0xFF2C2C2E),
+                                    Color(0xFF222224)
                                 )
                             } else {
                                 listOf(
-                                    Color(0xFFEAF3FF),
-                                    Color(0xFFDFEEFF)
+                                    Color.White,
+                                    Color(0xFFFAFAFC)
                                 )
                             }
                         )
@@ -1224,13 +1218,13 @@ private fun DetailSectionTabBar(
                         brush = androidx.compose.ui.graphics.Brush.verticalGradient(
                             colors = if (isDark) {
                                 listOf(
-                                    Color(0xFF60A5FA).copy(alpha = 0.52f),
-                                    tpColors.blueAccent.copy(alpha = 0.25f)
+                                    Color.White.copy(alpha = 0.22f),
+                                    Color.White.copy(alpha = 0.06f)
                                 )
                             } else {
                                 listOf(
                                     Color.White,
-                                    Color(0xFF93C5FD).copy(alpha = 0.55f)
+                                    Color(0xFFD1D1D6).copy(alpha = 0.65f)
                                 )
                             }
                         ),
@@ -2996,7 +2990,7 @@ private fun CompactKeyLevelTile(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
-    val tileSurface = if (tpColors.isDark) Color(0xFF151923) else Color(0xFFF8FAFC)
+    val tileSurface = if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF8FAFC)
     val borderColor = borderAccent.copy(alpha = if (tpColors.isDark) 0.48f else 0.34f)
     val tileShape = RoundedCornerShape(TechnicalCardLayoutTokens.BottomTileCornerRadius)
     Box(
@@ -3522,7 +3516,7 @@ private fun PlanMetricTile(
     modifier: Modifier = Modifier
 ) {
     val tpColors = TradePulseTheme.colors
-    val tileSurface = if (tpColors.isDark) Color(0xFF151923) else Color(0xFFF8FAFC)
+    val tileSurface = if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF8FAFC)
     val tileShape = RoundedCornerShape(ConcentricTokens.TileRadius)
     val borderColor = dotColor.copy(alpha = if (tpColors.isDark) 0.50f else 0.36f)
     Box(

@@ -91,33 +91,23 @@ fun AppleCanvasAtmosphere(
     val tpColors = TradePulseTheme.colors
     val topWash = accentTint ?: tpColors.atmosphereTop
     val bgBrush = remember(tpColors.canvasBg, topWash, tpColors.isDark) {
-        Brush.verticalGradient(
-            colorStops = arrayOf(
-                0.0f to topWash.copy(alpha = if (tpColors.isDark) 0.58f else 0.65f),
-                0.28f to tpColors.canvasBg,
-                1.0f to tpColors.canvasBg
+        if (tpColors.isDark && accentTint == null) {
+            Brush.verticalGradient(
+                colors = listOf(tpColors.canvasBg, tpColors.canvasBg)
             )
-        )
-    }
-    val topOrbBrush = remember(tpColors.blueAccent, tpColors.isDark) {
-        Brush.radialGradient(
-            colorStops = arrayOf(
-                0.0f to tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.14f else 0.055f),
-                0.45f to tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.05f else 0.02f),
-                1.0f to Color.Transparent
+        } else {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.0f to topWash.copy(alpha = if (tpColors.isDark) 0.45f else 0.65f),
+                    0.28f to tpColors.canvasBg,
+                    1.0f to tpColors.canvasBg
+                )
             )
-        )
+        }
     }
     Box(
         modifier = modifier.background(bgBrush)
     ) {
-        // Smooth radial ambient light wash in upper backdrop (zero Frame-1 RenderEffect stall)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(170.dp)
-                .background(topOrbBrush)
-        )
         content()
     }
 }
@@ -458,15 +448,15 @@ fun LiquidGlassChromeSurface(
         } else if (isDark) {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xD61A1F2B),
-                    Color(0xDE10131B)
+                    Color(0xE01C1C1E),
+                    Color(0xE8121214)
                 )
             )
         } else {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xE8FFFFFF),
-                    Color(0xD8F5F7FC)
+                    Color(0xF2FFFFFF),
+                    Color(0xE8F5F5F7)
                 )
             )
         }
@@ -636,8 +626,8 @@ fun Ios3DCard(
                 colors = listOf(
                     Color(
                         red = (baseColor.red + 0.022f).coerceAtMost(1f),
-                        green = (baseColor.green + 0.024f).coerceAtMost(1f),
-                        blue = (baseColor.blue + 0.032f).coerceAtMost(1f),
+                        green = (baseColor.green + 0.022f).coerceAtMost(1f),
+                        blue = (baseColor.blue + 0.022f).coerceAtMost(1f),
                         alpha = baseColor.alpha
                     ),
                     baseColor

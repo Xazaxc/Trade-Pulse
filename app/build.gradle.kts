@@ -18,8 +18,8 @@ android {
     targetSdk = 36
     val ciVersionCode = providers.gradleProperty("appVersionCode").map(String::toInt).orNull
     val ciVersionName = providers.gradleProperty("appVersionName").orNull
-    versionCode = ciVersionCode ?: 3
-    versionName = ciVersionName ?: "1.1.1"
+    versionCode = ciVersionCode ?: 200
+    versionName = ciVersionName ?: "2.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

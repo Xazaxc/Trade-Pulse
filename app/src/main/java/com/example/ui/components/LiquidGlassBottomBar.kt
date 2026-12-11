@@ -134,21 +134,21 @@ fun FloatingLiquidGlassNavBar(
     val capsuleGradient = if (isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                Color(0xE0182E49),
-                Color(0xE60F1F33)
+                Color(0xE81C1C1E),
+                Color(0xF0121214)
             )
         )
     } else {
         Brush.verticalGradient(
             colors = listOf(
                 Color(0xF5FFFFFF),
-                Color(0xEBF0F9FF)
+                Color(0xEFF2F2F7)
             )
         )
     }
 
     val activeInk = Color.White
-    val inactiveInk = if (isDark) Color(0xFFD6E9FF) else Color(0xFF1F3B5C)
+    val inactiveInk = if (isDark) Color(0xFFEBEBF5) else Color(0xFF3C3C43)
 
     Box(
         modifier = modifier
@@ -158,8 +158,8 @@ fun FloatingLiquidGlassNavBar(
             .shadow(
                 elevation = if (isDark) 20.dp else 14.dp,
                 shape = dockShape,
-                ambientColor = if (isDark) Color.Black else Color(0xFF007AFF).copy(alpha = 0.16f),
-                spotColor = if (isDark) Color.Black else Color(0xFF007AFF).copy(alpha = 0.22f)
+                ambientColor = if (isDark) Color.Black else Color.Black.copy(alpha = 0.12f),
+                spotColor = if (isDark) Color.Black else Color.Black.copy(alpha = 0.16f)
             )
             .clip(dockShape)
             .background(capsuleGradient)
@@ -356,7 +356,8 @@ fun FloatingLiquidGlassNavBar(
                     .clip(lensShape)
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                            colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                         )
                     )
             ) {
@@ -514,7 +515,7 @@ fun FloatingLiquidGlassSideRail(
     val isDark = tpColors.isDark
     val prefersReducedMotion = rememberPrefersReducedMotion()
     val activeInk = Color.White
-    val inactiveInk = if (isDark) Color(0xFFD6DEEC) else Color(0xFF334155)
+    val inactiveInk = if (isDark) Color(0xFFEBEBF5) else Color(0xFF3C3C43)
     // True semicircular capsule geometry identical to Phone FloatingLiquidGlassNavBar
     val railShape = androidx.compose.foundation.shape.CircleShape
     val lensShape = androidx.compose.foundation.shape.CircleShape
@@ -565,16 +566,16 @@ fun FloatingLiquidGlassSideRail(
                 .shadow(
                     elevation = if (isDark) 20.dp else 14.dp,
                     shape = railShape,
-                    ambientColor = if (isDark) Color.Black else Color(0xFF28B5FF).copy(alpha = 0.16f),
-                    spotColor = if (isDark) Color.Black else Color(0xFF28B5FF).copy(alpha = 0.22f)
+                    ambientColor = if (isDark) Color.Black else Color.Black.copy(alpha = 0.12f),
+                    spotColor = if (isDark) Color.Black else Color.Black.copy(alpha = 0.16f)
                 )
                 .clip(railShape)
                 .background(
                     Brush.verticalGradient(
                         colors = if (isDark) {
-                            listOf(Color(0xE0182E49), Color(0xE60F1F33))
+                            listOf(Color(0xE81C1C1E), Color(0xF0121214))
                         } else {
-                            listOf(Color(0xF5FFFFFF), Color(0xEBF0F9FF))
+                            listOf(Color(0xF5FFFFFF), Color(0xEFF2F2F7))
                         }
                     )
                 )
@@ -757,7 +758,8 @@ fun FloatingLiquidGlassSideRail(
                         .clip(lensShape)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+                                colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                             )
                         )
                 ) {

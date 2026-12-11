@@ -525,10 +525,10 @@ private fun NewsTopicFallbackTile(
 ) {
     val (colors, icon) = when (topic) {
         NewsTopic.TECH_TRENDS -> listOf(Color(0xFF6366F1), Color(0xFF4338CA)) to Icons.Rounded.Memory
-        NewsTopic.GLOBAL_ECONOMICS -> listOf(Color(0xFF29A3FF), Color(0xFF007AFF)) to Icons.Rounded.Language
+        NewsTopic.GLOBAL_ECONOMICS -> listOf(Color(0xFF007AFF), Color(0xFF0055D4)) to Icons.Rounded.Language
         NewsTopic.COMMODITIES_GOLD -> listOf(Color(0xFFFBBF24), Color(0xFFD97706)) to Icons.Rounded.Diamond
         NewsTopic.CRYPTO_DIGITAL -> listOf(Color(0xFFF59E0B), Color(0xFFB45309)) to Icons.Rounded.CurrencyBitcoin
-        NewsTopic.MARKET_ANALYSIS, NewsTopic.ALL -> listOf(Color(0xFF38ACFF), Color(0xFF007AFF)) to Icons.Rounded.AutoGraph
+        NewsTopic.MARKET_ANALYSIS, NewsTopic.ALL -> listOf(Color(0xFF0A84FF), Color(0xFF0051C3)) to Icons.Rounded.AutoGraph
     }
     Box(
         modifier = modifier.background(Brush.linearGradient(colors)),
@@ -614,7 +614,7 @@ private fun BankMandiriCircleLogo(size: Dp, modifier: Modifier = Modifier) {
             .clip(CircleShape)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF29A3FF), Color(0xFF007AFF), Color(0xFF0055C4))
+                    colors = listOf(Color(0xFF007AFF), Color(0xFF0058D6), Color(0xFF003D99))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -787,12 +787,12 @@ private fun MonogramCircleFallback(
     modifier: Modifier = Modifier
 ) {
     val gradientColors = when (asset.category) {
-        AssetCategory.US_STOCK -> listOf(Color(0xFF38ACFF), Color(0xFF007AFF))
+        AssetCategory.US_STOCK -> listOf(Color(0xFF0A84FF), Color(0xFF0055D4))
         AssetCategory.IDX_STOCK -> listOf(Color(0xFF6BFFAA), Color(0xFF28E87A))
         AssetCategory.CRYPTO -> listOf(Color(0xFFFBBF24), Color(0xFFD97706))
         AssetCategory.INDEX -> listOf(Color(0xFF818CF8), Color(0xFF5856D6))
         AssetCategory.FUTURES -> listOf(Color(0xFFFBBF24), Color(0xFFB45309))
-        AssetCategory.FOREX -> listOf(Color(0xFF29A3FF), Color(0xFF007AFF))
+        AssetCategory.FOREX -> listOf(Color(0xFF007AFF), Color(0xFF0055D4))
     }
     Box(
         modifier = modifier

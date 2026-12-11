@@ -61,18 +61,18 @@ fun configureAppCheck(context: Context, intent: Intent?) {
 
         val firebaseApp = FirebaseApp.getInstance()
         val projectId = firebaseApp.options.projectId.orEmpty()
-        val persistenceKey = firebaseApp.persistenceKey
-        val scopedPrefs = context.getSharedPreferences(
-            "$DEBUG_STORE_PREFIX$persistenceKey",
-            Context.MODE_PRIVATE
-        )
-        val defaultPrefs = context.getSharedPreferences(
-            DEFAULT_DEBUG_STORE,
-            Context.MODE_PRIVATE
-        )
 
         val providerName: String
         if (BuildConfig.DEBUG) {
+            val persistenceKey = firebaseApp.persistenceKey
+            val scopedPrefs = context.getSharedPreferences(
+                "$DEBUG_STORE_PREFIX$persistenceKey",
+                Context.MODE_PRIVATE
+            )
+            val defaultPrefs = context.getSharedPreferences(
+                DEFAULT_DEBUG_STORE,
+                Context.MODE_PRIVATE
+            )
             val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
             if (!debugToken.isNullOrEmpty()) {
                 // Synchronous commit() ensures the secret is written before provider factory reads it.
@@ -115,32 +115,42 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     status = if (valid) AppCheckConnectionStatus.TOKEN_VERIFIED else AppCheckConnectionStatus.TOKEN_FAILED,
                     message = if (valid) "App Check token verified" else "Empty App Check token returned"
                 )
-                Log.i(
-                    APP_CHECK_TAG,
-                    "[ConnectionState] AppCheck token=${if (valid) "VERIFIED" else "EMPTY"} (project=$projectId, provider=$providerName)"
-                )
+                if (BuildConfig.DEBUG) {
+                    Log.i(
+                        APP_CHECK_TAG,
+                        "[ConnectionState] AppCheck token=${if (valid) "VERIFIED" else "EMPTY"} (project=$projectId, provider=$providerName)"
+                    )
+                }
             }
             .addOnFailureListener { e ->
                 FirebaseAiDiagnostics.record(
                     projectId = projectId,
                     providerName = providerName,
                     status = AppCheckConnectionStatus.TOKEN_FAILED,
-                    message = e.message ?: "App Check token fetch failed"
+                    message = "App Check token verification failed"
                 )
-                Log.e(
-                    APP_CHECK_TAG,
-                    "[ConnectionState] AppCheck token FAILED (project=$projectId, provider=$providerName): ${e.message}",
-                    e
-                )
+                if (BuildConfig.DEBUG) {
+                    Log.e(
+                        APP_CHECK_TAG,
+                        "[ConnectionState] AppCheck token FAILED (project=$projectId, provider=$providerName): ${e.message}",
+                        e
+                    )
+                } else {
+                    Log.w(APP_CHECK_TAG, "[ConnectionState] AppCheck token verification failed.")
+                }
             }
     } catch (e: Exception) {
         FirebaseAiDiagnostics.record(
             projectId = "",
             providerName = "ERROR",
             status = AppCheckConnectionStatus.CONFIG_ERROR,
-            message = e.message ?: "Firebase App Check initialization error"
+            message = "Firebase App Check initialization error"
         )
-        Log.e(APP_CHECK_TAG, "[ConnectionState] Failed to initialize Firebase App Check", e)
+        if (BuildConfig.DEBUG) {
+            Log.e(APP_CHECK_TAG, "[ConnectionState] Failed to initialize Firebase App Check", e)
+        } else {
+            Log.w(APP_CHECK_TAG, "[ConnectionState] Firebase App Check initialization error.")
+        }
     }
 }
 

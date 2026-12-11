@@ -1048,11 +1048,7 @@ fun MarketsScreen(
             onResolveDirectUrl = onResolveDirectUrl,
             onAnalyzeInResearch = null,
             onOpenFullArticle = { url ->
-                if (url.startsWith("http")) {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    }
-                }
+                com.example.domain.AppUpdateCheckerEngine.openSafeExternalHttpsUrl(context, url)
             },
             onDismiss = { previewHeadline = null }
         )

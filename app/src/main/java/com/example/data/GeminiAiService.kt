@@ -511,33 +511,46 @@ class GeminiAiService {
 
     suspend fun distillBackgroundMacroTheme(prompt: String): String? {
         if (quotaRouter.isInProjectBillingCooldown()) return null
-        if (!quotaRouter.tryAcquireSlot(AiModelSlot.LITE, forceProbe = false)) return null
-        return try {
-            val response = withTimeout(2_600L) {
-                ultraLiteJudgeModel.generateContent(prompt)
-            }
-            val text = response.text?.trim()
-            if (!text.isNullOrBlank() && text.length >= 18) {
-                quotaRouter.markSuccess(AiModelSlot.LITE)
-                com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
-                    approxBytes = (prompt.length + text.length).toLong().coerceAtLeast(512L)
-                )
-                text
-            } else {
+        if (quotaRouter.tryAcquireSlot(AiModelSlot.LITE, forceProbe = false)) {
+            val direct = try {
+                val response = withTimeout(4_500L) {
+                    ultraLiteJudgeModel.generateContent(prompt)
+                }
+                val text = response.text?.trim()
+                if (!text.isNullOrBlank() && text.length >= 18) {
+                    quotaRouter.markSuccess(AiModelSlot.LITE)
+                    GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
+                    com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
+                        approxBytes = (prompt.length + text.length).toLong().coerceAtLeast(512L)
+                    )
+                    text
+                } else {
+                    null
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Throwable) {
+                val msg = (e.message ?: "").lowercase(Locale.US)
+                when {
+                    msg.contains("billing") || msg.contains("permission_denied") -> quotaRouter.markProjectBillingRequired()
+                    msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") -> quotaRouter.markRateLimited(AiModelSlot.LITE)
+                    msg.contains("not found") || msg.contains("unsupported") -> quotaRouter.markUnavailable(AiModelSlot.LITE)
+                    else -> quotaRouter.markTransientFailure(AiModelSlot.LITE)
+                }
                 null
             }
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (e: Throwable) {
-            val msg = (e.message ?: "").lowercase(Locale.US)
-            when {
-                msg.contains("billing") || msg.contains("permission_denied") -> quotaRouter.markProjectBillingRequired()
-                msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") -> quotaRouter.markRateLimited(AiModelSlot.LITE)
-                msg.contains("not found") || msg.contains("unsupported") -> quotaRouter.markUnavailable(AiModelSlot.LITE)
-                else -> quotaRouter.markTransientFailure(AiModelSlot.LITE)
-            }
-            null
+            if (!direct.isNullOrBlank()) return direct
         }
+        val fallback = tryRequestCloudSynthesis(
+            prompt = prompt,
+            preferLiteFirst = true,
+            timeoutMs = 4_000L,
+            maxTokens = 110
+        )?.text?.trim()?.takeIf { it.length >= 18 }
+        if (!fallback.isNullOrBlank()) {
+            GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
+        }
+        return fallback
     }
 
     private fun dedupHeadlines(headlines: List<MarketHeadline>): List<MarketHeadline> {

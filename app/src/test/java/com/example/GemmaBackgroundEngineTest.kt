@@ -278,6 +278,33 @@ class GemmaBackgroundEngineTest {
         val reloaded = store.load()
         assertFalse(reloaded.gemmaBgEnabled)
         assertEquals(customMask, reloaded.gemmaBgRolesMask)
+
+        // Verify snapshot persistence across app restarts / GitHub APK updates
+        GemmaBackgroundEngine.resetForTest()
+        GemmaBackgroundEngine.attachPersistenceHook { json -> store.saveGemmaBgSnapshotJson(json) }
+        runBlocking {
+            GemmaBackgroundEngine.runBackgroundCycle(
+                snapshots = sampleSnapshots(),
+                headlines = stressHeadlines(),
+                language = AppLanguage.ID,
+                runSource = "UpdateSyncTest",
+                forceRun = true
+            )
+        }
+        val persistedJson = store.loadGemmaBgSnapshotJson()
+        assertTrue(persistedJson.isNotBlank())
+
+        // Simulate fresh process after GitHub APK update
+        GemmaBackgroundEngine.resetForTest()
+        assertEquals(0, GemmaBackgroundEngine.stateFlow.value.cyclesCompleted)
+        GemmaBackgroundEngine.applyPersistedConfig(
+            enabled = true,
+            rolesMask = GemmaBackgroundRole.DEFAULT_ROLES_MASK,
+            snapshotJson = persistedJson
+        )
+        assertEquals(1, GemmaBackgroundEngine.stateFlow.value.cyclesCompleted)
+        assertTrue(GemmaBackgroundEngine.stateFlow.value.lastMacroDigestId.isNotBlank())
+        assertEquals("UpdateSyncTest", GemmaBackgroundEngine.stateFlow.value.lastRunSource)
     }
 
     @Test

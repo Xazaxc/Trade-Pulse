@@ -109,6 +109,7 @@ class CloudBackupRepository(
         private const val BACKUP_DOC_ID = "app_state"
         private const val MAX_SYNTH_JSON_LEN = 16_000
         private const val MAX_REBALANCE_JSON_LEN = 4_000
+        private const val KEY_EMBEDDED_GEMMA_BG = "__gemma_bg__"
 
         private val reconciledUids = ConcurrentHashMap.newKeySet<String>()
 
@@ -1262,6 +1263,24 @@ class CloudBackupRepository(
                 preferencesStore.saveRebalanceTargets(parsedTargets)
                 prefsRestored = true
             }
+            val gemmaJson = extractGemmaSnapshotFromRebalanceJson(json)
+            if (!gemmaJson.isNullOrBlank()) {
+                val restoredGemma = com.example.domain.GemmaBackgroundEngine.restorePersistedSnapshotJson(
+                    rawJson = gemmaJson,
+                    keepNewerLocal = keepHigherLocalMlAndSynth
+                )
+                if (restoredGemma) {
+                    val curGemma = com.example.domain.GemmaBackgroundEngine.stateFlow.value
+                    preferencesStore.saveGemmaBgEnabled(curGemma.enabled)
+                    preferencesStore.saveGemmaBgRolesMask(
+                        com.example.domain.GemmaBackgroundRole.encodeMask(curGemma.enabledRoles)
+                    )
+                    preferencesStore.saveGemmaBgSnapshotJson(
+                        com.example.domain.GemmaBackgroundEngine.exportPersistedSnapshotJson()
+                    )
+                    prefsRestored = true
+                }
+            }
         }
 
         AppTelemetryStore.recordRealCloudBackupSuccess(
@@ -1281,14 +1300,44 @@ class CloudBackupRepository(
 
     private fun serializeRebalanceTargetsJson(targets: Map<String, Double>): String {
         val obj = JSONObject()
+        val gemmaRaw = com.example.domain.GemmaBackgroundEngine.exportPersistedSnapshotJson(maxChars = 1400)
+        runCatching {
+            val gemmaObj = JSONObject(gemmaRaw)
+            obj.put(KEY_EMBEDDED_GEMMA_BG, gemmaObj)
+        }
         targets.entries
             .sortedBy { it.key.uppercase(Locale.US) }
             .forEach { (sym, pct) ->
-                if (sym.isNotBlank() && pct.isFinite() && pct >= 0.0 && obj.toString().length < MAX_REBALANCE_JSON_LEN - 64) {
+                if (sym.isNotBlank() && sym != KEY_EMBEDDED_GEMMA_BG && pct.isFinite() && pct >= 0.0 && obj.toString().length < MAX_REBALANCE_JSON_LEN - 64) {
                     obj.put(sym, pct)
                 }
             }
-        return obj.toString().take(MAX_REBALANCE_JSON_LEN)
+        val full = obj.toString()
+        if (full.length <= MAX_REBALANCE_JSON_LEN) return full
+        // Fallback if very large rebalance map: keep targets + compact gemma config
+        val compact = JSONObject()
+        runCatching {
+            val s = com.example.domain.GemmaBackgroundEngine.stateFlow.value
+            compact.put(
+                KEY_EMBEDDED_GEMMA_BG,
+                JSONObject().apply {
+                    put("v", 1)
+                    put("enabled", s.enabled)
+                    put("rolesMask", com.example.domain.GemmaBackgroundRole.encodeMask(s.enabledRoles))
+                    put("cycles", s.cyclesCompleted)
+                    put("riskPct", s.macroRiskScorePct)
+                    put("updatedAt", s.lastUpdatedEpochMs)
+                }
+            )
+        }
+        targets.entries
+            .sortedBy { it.key.uppercase(Locale.US) }
+            .forEach { (sym, pct) ->
+                if (sym.isNotBlank() && sym != KEY_EMBEDDED_GEMMA_BG && pct.isFinite() && pct >= 0.0 && compact.toString().length < MAX_REBALANCE_JSON_LEN - 64) {
+                    compact.put(sym, pct)
+                }
+            }
+        return compact.toString().take(MAX_REBALANCE_JSON_LEN)
     }
 
     private fun parseRebalanceTargetsJson(raw: String): Map<String, Double> {
@@ -1299,6 +1348,7 @@ class CloudBackupRepository(
                 val keys = obj.keys()
                 while (keys.hasNext()) {
                     val k = keys.next()
+                    if (k == KEY_EMBEDDED_GEMMA_BG) continue
                     val v = obj.optDouble(k, Double.NaN)
                     if (k.isNotBlank() && v.isFinite() && v >= 0.0) {
                         put(k, v)
@@ -1306,6 +1356,14 @@ class CloudBackupRepository(
                 }
             }
         }.getOrDefault(emptyMap())
+    }
+
+    private fun extractGemmaSnapshotFromRebalanceJson(raw: String): String? {
+        if (raw.isBlank()) return null
+        return runCatching {
+            val obj = JSONObject(raw)
+            obj.optJSONObject(KEY_EMBEDDED_GEMMA_BG)?.toString()
+        }.getOrNull()
     }
 
     suspend fun signOut() {

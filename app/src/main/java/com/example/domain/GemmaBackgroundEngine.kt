@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
+import org.json.JSONObject
 
 enum class GemmaBackgroundRole(
     val bit: Int,
@@ -117,6 +118,9 @@ object GemmaBackgroundEngine {
     private val _stateFlow = MutableStateFlow(GemmaBackgroundState())
     val stateFlow: StateFlow<GemmaBackgroundState> = _stateFlow.asStateFlow()
 
+    @Volatile
+    private var persistenceHook: ((String) -> Unit)? = null
+
     private val NEGATIVE_MACRO_TERMS = listOf(
         "recession", "resesi", "tariff", "tarif", "war", "perang", "sanction", "sanksi",
         "inflation", "inflasi", "rate hike", "suku bunga naik", "selloff", "crash",
@@ -128,8 +132,29 @@ object GemmaBackgroundEngine {
         "rally", "melonjak", "surplus", "breakout", "beat", "rekor", "akumulasi", "tumbuh"
     )
 
-    fun applyPersistedConfig(enabled: Boolean, rolesMask: Int) {
+    fun attachPersistenceHook(onSave: ((String) -> Unit)?) {
+        persistenceHook = onSave
+    }
+
+    private fun persistCurrentStateSilently() {
+        val hook = persistenceHook ?: return
+        runCatching { hook(exportPersistedSnapshotJson()) }
+    }
+
+    fun syncCloudReadinessFromDiagnostics(readyOverride: Boolean? = null) {
+        val verified = readyOverride == true ||
+            FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.TOKEN_VERIFIED
+        if (!verified) return
+        _stateFlow.update { cur ->
+            if (cur.cloudEngineReady) cur else cur.copy(cloudEngineReady = true)
+        }
+    }
+
+    fun applyPersistedConfig(enabled: Boolean, rolesMask: Int, snapshotJson: String? = null) {
         val decoded = GemmaBackgroundRole.decodeMask(rolesMask)
+        if (!snapshotJson.isNullOrBlank()) {
+            restorePersistedSnapshotJson(snapshotJson, keepNewerLocal = true)
+        }
         _stateFlow.update { cur ->
             cur.copy(
                 enabled = enabled,
@@ -140,9 +165,107 @@ object GemmaBackgroundEngine {
         }
     }
 
+    fun exportPersistedSnapshotJson(maxChars: Int = 1800): String {
+        val s = _stateFlow.value
+        val obj = JSONObject().apply {
+            put("v", 1)
+            put("enabled", s.enabled)
+            put("rolesMask", GemmaBackgroundRole.encodeMask(s.enabledRoles))
+            put("cycles", s.cyclesCompleted)
+            put("boosted", s.algorithmsBoostedCount)
+            put("riskPct", s.macroRiskScorePct)
+            put("updatedAt", s.lastUpdatedEpochMs)
+            put("source", s.lastRunSource.take(32))
+            put("digestId", s.lastMacroDigestId.take(220))
+            put("digestEn", s.lastMacroDigestEn.take(220))
+            val biasObj = JSONObject()
+            s.symbolBiasPct.entries.take(12).forEach { (k, v) -> biasObj.put(k, v) }
+            put("bias", biasObj)
+            val roleCountsObj = JSONObject()
+            s.roleBoostCounts.forEach { (role, count) -> roleCountsObj.put(role.name, count) }
+            put("roleCounts", roleCountsObj)
+        }
+        val raw = obj.toString()
+        return if (raw.length <= maxChars) raw else {
+            JSONObject().apply {
+                put("v", 1)
+                put("enabled", s.enabled)
+                put("rolesMask", GemmaBackgroundRole.encodeMask(s.enabledRoles))
+                put("cycles", s.cyclesCompleted)
+                put("boosted", s.algorithmsBoostedCount)
+                put("riskPct", s.macroRiskScorePct)
+                put("updatedAt", s.lastUpdatedEpochMs)
+                put("source", s.lastRunSource.take(24))
+                put("digestId", s.lastMacroDigestId.take(140))
+                put("digestEn", s.lastMacroDigestEn.take(140))
+            }.toString().take(maxChars)
+        }
+    }
+
+    fun restorePersistedSnapshotJson(rawJson: String?, keepNewerLocal: Boolean = true): Boolean {
+        if (rawJson.isNullOrBlank()) return false
+        return runCatching {
+            val obj = JSONObject(rawJson)
+            val remoteEnabled = obj.optBoolean("enabled", _stateFlow.value.enabled)
+            val remoteRolesMask = obj.optInt(
+                "rolesMask",
+                GemmaBackgroundRole.encodeMask(_stateFlow.value.enabledRoles)
+            )
+            val remoteCycles = obj.optInt("cycles", 0).coerceAtLeast(0)
+            val remoteBoosted = obj.optInt("boosted", 0).coerceAtLeast(0)
+            val remoteRisk = obj.optInt("riskPct", 35).coerceIn(14, 92)
+            val remoteUpdatedAt = obj.optLong("updatedAt", 0L).coerceAtLeast(0L)
+            val remoteSource = obj.optString("source", "").trim().take(32)
+            val remoteDigestId = obj.optString("digestId", "").trim().take(220)
+            val remoteDigestEn = obj.optString("digestEn", "").trim().take(220)
+            val remoteBias = LinkedHashMap<String, Int>()
+            obj.optJSONObject("bias")?.let { biasObj ->
+                val keys = biasObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next().trim().uppercase(Locale.US)
+                    if (k.isNotBlank()) {
+                        remoteBias[k] = biasObj.optInt(k, 0).coerceIn(-12, 12)
+                    }
+                }
+            }
+            val remoteRoleCounts = LinkedHashMap<GemmaBackgroundRole, Int>()
+            obj.optJSONObject("roleCounts")?.let { rcObj ->
+                for (role in GemmaBackgroundRole.entries) {
+                    val c = rcObj.optInt(role.name, 0)
+                    if (c > 0) remoteRoleCounts[role] = c
+                }
+            }
+
+            _stateFlow.update { cur ->
+                val useRemoteMetrics = !keepNewerLocal ||
+                    cur.cyclesCompleted == 0 ||
+                    remoteUpdatedAt > cur.lastUpdatedEpochMs ||
+                    remoteCycles > cur.cyclesCompleted
+                val mergedRoles = GemmaBackgroundRole.decodeMask(remoteRolesMask)
+                cur.copy(
+                    enabled = remoteEnabled,
+                    enabledRoles = mergedRoles,
+                    cyclesCompleted = if (useRemoteMetrics) maxOf(cur.cyclesCompleted, remoteCycles) else cur.cyclesCompleted,
+                    algorithmsBoostedCount = if (useRemoteMetrics) maxOf(cur.algorithmsBoostedCount, remoteBoosted) else cur.algorithmsBoostedCount,
+                    macroRiskScorePct = if (useRemoteMetrics && (remoteCycles > 0 || remoteDigestId.isNotBlank())) remoteRisk else cur.macroRiskScorePct,
+                    lastUpdatedEpochMs = if (useRemoteMetrics) maxOf(cur.lastUpdatedEpochMs, remoteUpdatedAt) else cur.lastUpdatedEpochMs,
+                    lastRunSource = if (useRemoteMetrics && remoteSource.isNotBlank()) remoteSource else cur.lastRunSource,
+                    lastMacroDigestId = if (useRemoteMetrics && remoteDigestId.isNotBlank()) remoteDigestId else cur.lastMacroDigestId,
+                    lastMacroDigestEn = if (useRemoteMetrics && remoteDigestEn.isNotBlank()) remoteDigestEn else cur.lastMacroDigestEn,
+                    symbolBiasPct = if (useRemoteMetrics && remoteBias.isNotEmpty()) remoteBias else cur.symbolBiasPct,
+                    roleBoostCounts = if (useRemoteMetrics && remoteRoleCounts.isNotEmpty()) remoteRoleCounts else cur.roleBoostCounts,
+                    cloudEngineReady = cur.cloudEngineReady ||
+                        FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.TOKEN_VERIFIED
+                )
+            }
+            true
+        }.getOrDefault(false)
+    }
+
     fun setEnabled(enabled: Boolean) {
         _stateFlow.update { it.copy(enabled = enabled) }
         AnalysisCacheVersion.bump("hybrid_macro_toggle")
+        persistCurrentStateSilently()
     }
 
     fun setRoleEnabled(role: GemmaBackgroundRole, isEnabled: Boolean) {
@@ -151,6 +274,7 @@ object GemmaBackgroundEngine {
             cur.copy(enabledRoles = next)
         }
         AnalysisCacheVersion.bump("hybrid_macro_role_${role.name}")
+        persistCurrentStateSilently()
     }
 
     fun isRoleActive(role: GemmaBackgroundRole): Boolean {
@@ -202,6 +326,7 @@ object GemmaBackgroundEngine {
             )
         }
         AnalysisCacheVersion.bump("cloud_catalyst_$sym")
+        persistCurrentStateSilently()
     }
 
     fun getCloudCatalystAssessment(symbol: String?): CloudCatalystAssessment? {
@@ -433,6 +558,7 @@ object GemmaBackgroundEngine {
             }
 
             AnalysisCacheVersion.bump("hybrid_macro_cycle")
+            persistCurrentStateSilently()
 
             AppExecutionLogBus.log(
                 category = ProcessLogCategory.ML_LEARNING,
@@ -533,6 +659,7 @@ object GemmaBackgroundEngine {
     }
 
     fun resetForTest() {
+        persistenceHook = null
         _stateFlow.value = GemmaBackgroundState()
     }
 }

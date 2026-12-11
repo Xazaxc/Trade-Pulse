@@ -91,10 +91,14 @@ class AutonomousLmTrainingWorker(
             val prefsStore = AppPreferencesStore(ctx)
             val savedPrefs = runCatching { prefsStore.load() }.getOrNull()
             val prefLanguage = savedPrefs?.language ?: com.example.util.AppLanguage.ID
+            GemmaBackgroundEngine.attachPersistenceHook { snapshotJson ->
+                prefsStore.saveGemmaBgSnapshotJson(snapshotJson)
+            }
             if (savedPrefs != null) {
                 GemmaBackgroundEngine.applyPersistedConfig(
                     enabled = savedPrefs.gemmaBgEnabled,
-                    rolesMask = savedPrefs.gemmaBgRolesMask
+                    rolesMask = savedPrefs.gemmaBgRolesMask,
+                    snapshotJson = savedPrefs.gemmaBgSnapshotJson
                 )
             }
 

@@ -35,7 +35,9 @@ data class AppUpdateReleaseInfo(
     val releasePageUrl: String,
     val publishedAt: String? = null,
     val apkSha256: String? = null,
-    val buildType: String? = null
+    val buildType: String? = null,
+    val updatedItems: List<String> = emptyList(),
+    val newItems: List<String> = emptyList()
 )
 
 data class AppUpdateState(
@@ -267,7 +269,15 @@ object AppUpdateCheckerEngine {
             remoteVersionCode = api.versionCode,
             remoteVersionName = api.versionName
         )
-        return if (apiNewer) api else manifest
+        if (apiNewer) {
+            return api
+        }
+        // Same or newer manifest: preserve manifest SHA-256 / structured bullets and backfill from API if needed
+        return manifest.copy(
+            updatedItems = manifest.updatedItems.ifEmpty { api.updatedItems },
+            newItems = manifest.newItems.ifEmpty { api.newItems },
+            changelog = manifest.changelog.ifBlank { api.changelog }
+        )
     }
 
     private fun fetchFromManifestJson(): AppUpdateReleaseInfo? {
@@ -353,6 +363,8 @@ object AppUpdateCheckerEngine {
             val apkSha256 = obj.optString("apkSha256").trim()
                 .takeIf { it.matches(Regex("^[a-fA-F0-9]{64}$")) }
             val buildType = obj.optString("buildType").trim().takeIf { it.isNotBlank() }
+            val updatedItems = parseStringList(obj.optJSONArray("updatedItems"))
+            val newItems = parseStringList(obj.optJSONArray("newItems"))
 
             AppUpdateReleaseInfo(
                 versionCode = versionCode,
@@ -363,7 +375,9 @@ object AppUpdateCheckerEngine {
                 releasePageUrl = releaseUrl,
                 publishedAt = publishedAt,
                 apkSha256 = apkSha256,
-                buildType = buildType
+                buildType = buildType,
+                updatedItems = updatedItems,
+                newItems = newItems
             )
         } catch (_: Exception) {
             null
@@ -409,6 +423,7 @@ object AppUpdateCheckerEngine {
                 .filter { it.isNotBlank() && !it.startsWith("####") }
                 .take(4)
                 .joinToString("\n")
+            val (parsedUpdated, parsedNew) = parseReleaseNotesBullets(body)
 
             AppUpdateReleaseInfo(
                 versionCode = parsedCode,
@@ -417,11 +432,51 @@ object AppUpdateCheckerEngine {
                 changelog = cleanChangelog,
                 apkDownloadUrl = apkUrl,
                 releasePageUrl = htmlUrl,
-                publishedAt = publishedAt
+                publishedAt = publishedAt,
+                updatedItems = parsedUpdated,
+                newItems = parsedNew
             )
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun parseStringList(arr: org.json.JSONArray?): List<String> {
+        if (arr == null || arr.length() == 0) return emptyList()
+        return buildList {
+            for (i in 0 until minOf(arr.length(), 8)) {
+                val item = arr.optString(i).trim()
+                if (item.isNotBlank()) add(item.take(180))
+            }
+        }
+    }
+
+    private fun parseReleaseNotesBullets(body: String): Pair<List<String>, List<String>> {
+        if (body.isBlank()) return emptyList<String>() to emptyList()
+        val updated = mutableListOf<String>()
+        val newItems = mutableListOf<String>()
+        var mode = 0 // 1 = updated, 2 = new
+        for (rawLine in body.lines()) {
+            val line = rawLine.trim()
+            if (line.isBlank()) continue
+            val lower = line.lowercase()
+            if (line.startsWith("#")) {
+                mode = when {
+                    lower.contains("yang baru") || lower.contains("what's new") || lower.contains("fitur baru") -> 2
+                    lower.contains("diperbarui") || lower.contains("updated") || lower.contains("highlights") -> 1
+                    else -> 0
+                }
+                continue
+            }
+            if (mode != 0 && (line.startsWith("- ") || line.startsWith("* ") || line.startsWith("• "))) {
+                val cleaned = line.drop(2).replace("**", "").trim()
+                if (cleaned.isNotBlank()) {
+                    if (mode == 1 && updated.size < 6) updated.add(cleaned.take(180))
+                    else if (mode == 2 && newItems.size < 6) newItems.add(cleaned.take(180))
+                }
+            }
+        }
+        return updated to newItems
     }
 
     internal fun extractBuildCode(text: String): Int? {

@@ -340,72 +340,166 @@ private fun SettingsAppUpdateCard(
                 }
             }
 
-            // Rounded Panel Explaining What Gets Updated in Trade Pulse
-            Ios3DSubTile(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("settings_ota_whats_updated_panel"),
-                cornerRadius = 24.dp,
-                containerColor = tpColors.subtleSurface.copy(alpha = if (isDark) 0.72f else 0.92f)
+            // Clean Stacked Apple HIG Action Pills (never cramped or truncated on compact screens)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.linearGradient(
-                                colors = if (isDark) {
-                                    listOf(Color(0xFF242426), Color(0xFF1C1C1E))
-                                } else {
-                                    listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
-                                }
+                if (hasUpdate) {
+                    // When an update is available, primary CTA is downloading the new Release APK
+                    Button(
+                        onClick = {
+                            haptics.confirm()
+                            AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)
+                        },
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = tpColors.blueAccent,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("settings_ota_update_now_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (isId) "Update Sekarang" else "Update Now",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    // Secondary full-width crisp "Check Update" pill
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(CircleShape)
+                            .background(tpColors.subtleSurface)
+                            .clickable(enabled = !isChecking) {
+                                haptics.tap()
+                                onCheckForUpdates()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("settings_ota_check_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            if (isChecking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(15.dp),
+                                    strokeWidth = 2.dp,
+                                    color = tpColors.blueAccent
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    tint = tpColors.blueAccent,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Text(
+                                text = "Check Update",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = tpColors.blueAccent
+                                ),
+                                maxLines = 1,
+                                softWrap = false
                             )
+                        }
+                    }
+                } else {
+                    // Default / Up-to-Date state: prominent full-width "Check Update" pill
+                    Button(
+                        onClick = {
+                            haptics.tap()
+                            onCheckForUpdates()
+                        },
+                        enabled = !isChecking,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = tpColors.blueAccent,
+                            contentColor = Color.White,
+                            disabledContainerColor = tpColors.blueSoft,
+                            disabledContentColor = tpColors.blueOnSoft
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("settings_ota_check_button")
+                    ) {
+                        if (isChecking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = tpColors.blueOnSoft
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Check Update",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            softWrap = false
                         )
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Text(
-                        text = if (isId) "Apa yang Diperbarui:" else "What Gets Updated:",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = tpColors.textPrimary
-                        )
-                    )
+                    }
 
-                    UpdateScopeRow(
-                        icon = Icons.Rounded.AutoAwesome,
-                        iconTint = tpColors.blueAccent,
-                        iconBg = tpColors.blueSoft,
-                        title = if (isId) "Fitur & Tampilan UI Terbaru" else "New Features & iOS UI Polish",
-                        detail = if (isId) {
-                            "Pembaruan desain portofolio, grafik candle, serta alat bantu analisis terbaru."
-                        } else {
-                            "Refreshed portfolio layouts, interactive charts, and new analysis tools."
+                    // Secondary full-width pill to re-download the latest Release APK directly
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .clip(CircleShape)
+                            .background(tpColors.blueSoft)
+                            .clickable {
+                                haptics.confirm()
+                                AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("settings_ota_update_now_button"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CloudDownload,
+                                contentDescription = null,
+                                tint = tpColors.blueOnSoft,
+                                modifier = Modifier.size(17.dp)
+                            )
+                            Text(
+                                text = if (isId) "Unduh APK Terbaru" else "Download Latest APK",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = tpColors.blueOnSoft
+                                ),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                    )
-
-                    UpdateScopeRow(
-                        icon = Icons.Rounded.Tune,
-                        iconTint = tpColors.greenText,
-                        iconBg = tpColors.greenSoft,
-                        title = if (isId) "Kalibrasi Algoritma & Sinyal" else "Algorithm & Signal Calibration",
-                        detail = if (isId) {
-                            "Penyempurnaan akurasi Swarm, proyeksi harga, dan manajemen risiko."
-                        } else {
-                            "Precision upgrades for Swarm signals, projections, and position sizing."
-                        }
-                    )
-
-                    UpdateScopeRow(
-                        icon = Icons.Rounded.Speed,
-                        iconTint = tpColors.amberText,
-                        iconBg = tpColors.amberSoft,
-                        title = if (isId) "Release Terverifikasi & Keamanan" else "Verified Release & Security",
-                        detail = if (isId) {
-                            "APK Release resmi non-debug dengan enkripsi HTTPS, R8, dan data lokal tetap aman."
-                        } else {
-                            "Official non-debug Release APK with HTTPS-only transport, R8, and preserved local data."
-                        }
-                    )
+                    }
                 }
             }
 
@@ -450,96 +544,121 @@ private fun SettingsAppUpdateCard(
                 }
             }
 
-            val shaNote = state.latestRelease?.apkSha256?.let { " (SHA-256: ${it.take(12)}…)" }.orEmpty()
-            val helperCopy = if (isId) {
-                "Ketuk Update Sekarang untuk mengunduh APK Release resmi$shaNote langsung lewat browser HP Anda."
-            } else {
-                "Tap Update Now to download the official Release APK$shaNote directly in your phone's browser."
-            }
-            Text(
-                text = helperCopy,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = tpColors.textMuted
-                ),
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
+            // Directly below "Check Update": Real, Accurate Bullet Points of What's Updated & What's New
+            val displayVersion = state.latestRelease?.versionName ?: state.currentVersionName
+            val updatedBullets = state.latestRelease?.updatedItems
+                ?.takeIf { it.isNotEmpty() }
+                ?: defaultUpdatedBullets(isId)
+            val newBullets = state.latestRelease?.newItems
+                ?.takeIf { it.isNotEmpty() }
+                ?: defaultNewBullets(isId)
 
-            // Primary Action Row (Pill Buttons)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Ios3DSubTile(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_ota_whats_updated_panel"),
+                cornerRadius = 22.dp,
+                containerColor = tpColors.subtleSurface.copy(alpha = if (isDark) 0.72f else 0.94f)
             ) {
-                Button(
-                    onClick = {
-                        haptics.confirm()
-                        AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)
-                    },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (hasUpdate) tpColors.blueAccent else tpColors.blueSoft,
-                        contentColor = if (hasUpdate) Color.White else tpColors.blueOnSoft
-                    ),
+                Column(
                     modifier = Modifier
-                        .weight(1.25f)
-                        .heightIn(min = 48.dp)
-                        .testTag("settings_ota_update_now_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CloudDownload,
-                        contentDescription = null,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (hasUpdate) {
-                            if (isId) "Update Sekarang" else "Update Now"
-                        } else {
-                            if (isId) "Unduh APK Terbaru" else "Download Latest APK"
-                        },
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(0.9f)
-                        .heightIn(min = 48.dp)
-                        .clip(CircleShape)
-                        .background(tpColors.subtleSurface)
-                        .clickable(enabled = !isChecking) {
-                            haptics.tap()
-                            onCheckForUpdates()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .testTag("settings_ota_check_button"),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                colors = if (isDark) {
+                                    listOf(Color(0xFF242426), Color(0xFF1C1C1E))
+                                } else {
+                                    listOf(Color(0xFFF2F2F7), Color(0xFFFAFAFC))
+                                }
+                            )
+                        )
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            tint = tpColors.blueAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
                         Text(
-                            text = if (isId) "Cek Update" else "Check",
-                            style = MaterialTheme.typography.labelMedium.copy(
+                            text = if (isId) "Apa yang Diperbarui:" else "What's Updated:",
+                            style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = tpColors.blueAccent
-                            ),
-                            maxLines = 1
+                                color = tpColors.textPrimary
+                            )
                         )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(tpColors.blueSoft)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "v$displayVersion",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tpColors.blueOnSoft
+                                )
+                            )
+                        }
+                    }
+
+                    // Section 1: Yang Diperbarui (Updated)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        UpdateSectionTag(
+                            icon = Icons.Rounded.Tune,
+                            label = if (isId) "Yang Diperbarui" else "Updated",
+                            tint = tpColors.blueAccent,
+                            container = tpColors.blueSoft
+                        )
+                        updatedBullets.forEach { bullet ->
+                            UpdateBulletPointRow(
+                                text = bullet,
+                                bulletColor = tpColors.blueAccent
+                            )
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 1.dp)
+                            .background(tpColors.hairline)
+                    )
+
+                    // Section 2: Yang Baru (What's New)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        UpdateSectionTag(
+                            icon = Icons.Rounded.AutoAwesome,
+                            label = if (isId) "Yang Baru" else "What's New",
+                            tint = tpColors.greenText,
+                            container = tpColors.greenSoft
+                        )
+                        newBullets.forEach { bullet ->
+                            UpdateBulletPointRow(
+                                text = bullet,
+                                bulletColor = tpColors.greenAccent
+                            )
+                        }
                     }
                 }
             }
+
+            val shaNote = state.latestRelease?.apkSha256?.let { " • SHA-256: ${it.take(12)}…" }.orEmpty()
+            Text(
+                text = if (isId) {
+                    "APK Release resmi GitHub dengan signing key konsisten sehingga data lokal & Asisten Makro tetap aman$shaNote."
+                } else {
+                    "Official GitHub Release APK with consistent signing so local data & Macro Assistant stay intact$shaNote."
+                },
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 11.sp,
+                    lineHeight = 15.5.sp,
+                    color = tpColors.textMuted
+                ),
+                modifier = Modifier.padding(horizontal = 2.dp)
+            )
 
             // Secondary Row: Rounded Timestamp Pill + Rounded Release Notes Pill
             Row(
@@ -609,57 +728,95 @@ private fun SettingsAppUpdateCard(
     }
 }
 
+private fun defaultUpdatedBullets(isId: Boolean): List<String> = if (isId) {
+    listOf(
+        "Tema gelap hitam pekat AMOLED & terang netral dengan grafik candlestick bersih tanpa latar biru.",
+        "Warna aksen biru klasik Apple yang lebih tegas dan konsisten di seluruh tombol, navigasi, serta kartu.",
+        "Sinkronisasi otomatis Asisten Makro & Katalis lintas pembaruan APK GitHub, App Check, dan Cloud Backup.",
+        "Penguatan keamanan APK Release non-debug dengan HTTPS ketat, optimasi R8, dan validasi tautan rilis."
+    )
+} else {
+    listOf(
+        "Pure AMOLED black dark mode & neutral light mode with clean candlestick charts (no blue tint).",
+        "Classic deeper Apple Blue accent applied consistently across buttons, navigation, and cards.",
+        "Automatic Macro & Catalyst Assistant sync across GitHub APK updates, App Check, and Cloud Backup.",
+        "Hardened non-debug Release APK security with strict HTTPS transport, R8, and verified release URLs."
+    )
+}
+
+private fun defaultNewBullets(isId: Boolean): List<String> = if (isId) {
+    listOf(
+        "Langsung masuk tanpa popup penjelasan awal saat membuka aplikasi maupun halaman detail saham.",
+        "Tombol Check Update lebih rapi disertai daftar poin nyata Yang Diperbarui dan Yang Baru.",
+        "Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
+    )
+} else {
+    listOf(
+        "Instant start with zero onboarding or stock explanation popups on launch and asset detail screens.",
+        "Cleaner Check Update button with accurate Updated & What's New bullet points synced to GitHub Releases.",
+        "SHA-256 release integrity metadata and improved automatic self-healing stability."
+    )
+}
+
 @Composable
-private fun UpdateScopeRow(
+private fun UpdateSectionTag(
     icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
-    title: String,
-    detail: String
+    label: String,
+    tint: Color,
+    container: Color
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(container)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(13.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = tint
+            )
+        )
+    }
+}
+
+@Composable
+private fun UpdateBulletPointRow(
+    text: String,
+    bulletColor: Color
 ) {
     val tpColors = TradePulseTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(9.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(26.dp)
+                .padding(top = 6.dp)
+                .size(5.dp)
                 .clip(CircleShape)
-                .background(iconBg),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(14.dp)
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = tpColors.textPrimary
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 10.5.sp,
-                    lineHeight = 14.5.sp,
-                    color = tpColors.textSecondary
-                )
-            )
-        }
+                .background(bulletColor)
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 15.5.sp,
+                color = tpColors.textSecondary
+            ),
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 

@@ -263,14 +263,38 @@ class AppUpdateCheckerEngineTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("settings_ota_update_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_ota_check_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Check Update").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_ota_whats_updated_panel").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Auto Update via GitHub").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Apa yang Diperbarui:").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Yang Diperbarui").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Yang Baru").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("ota_update_floating_banner").performScrollTo().assertIsDisplayed()
         assertTrue(
             composeRule.onAllNodesWithText("USB", substring = true, ignoreCase = true)
                 .fetchSemanticsNodes()
                 .isEmpty()
         )
+    }
+
+    @Test
+    fun parseManifestJson_parsesUpdatedAndNewBulletItems() {
+        val json = """
+            {
+              "versionCode": 212,
+              "versionName": "2.0.12",
+              "tagName": "v2.0.12",
+              "changelog": "Pembaruan UI & Sinkronisasi Asisten Makro",
+              "updatedItems": ["Tema hitam AMOLED & biru klasik", "Sinkronisasi Asisten Makro"],
+              "newItems": ["Tombol Check Update rapi", "Tanpa popup awal"]
+            }
+        """.trimIndent()
+        val parsed = AppUpdateCheckerEngine.parseManifestJson(json)
+        assertNotNull(parsed)
+        assertEquals(2, parsed?.updatedItems?.size)
+        assertEquals(2, parsed?.newItems?.size)
+        assertTrue(parsed?.updatedItems?.first()?.contains("AMOLED") == true)
+        assertTrue(parsed?.newItems?.first()?.contains("Check Update") == true)
     }
 }

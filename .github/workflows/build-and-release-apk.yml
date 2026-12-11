@@ -221,6 +221,18 @@ jobs:
           pub = os.environ["PUBLISHED_AT"]
           tag = f"v{ver}"
 
+          updated_items = [
+              "Tema gelap hitam pekat AMOLED & terang netral dengan grafik candlestick bersih tanpa latar biru.",
+              "Warna aksen biru klasik Apple yang lebih tegas dan konsisten di seluruh tombol, navigasi, serta kartu.",
+              "Sinkronisasi otomatis Asisten Makro & Katalis lintas pembaruan APK GitHub, App Check, dan Cloud Backup.",
+              "Penguatan keamanan APK Release non-debug dengan HTTPS ketat, optimasi R8, dan validasi tautan rilis."
+          ]
+          new_items = [
+              "Langsung masuk tanpa popup penjelasan awal saat membuka aplikasi maupun halaman detail saham.",
+              "Tombol Check Update lebih rapi disertai daftar poin nyata Yang Diperbarui dan Yang Baru.",
+              "Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
+          ]
+
           manifest = {
               "versionCode": code,
               "versionName": ver,
@@ -228,6 +240,8 @@ jobs:
               "buildType": "release",
               "apkSha256": sha256,
               "changelog": msg,
+              "updatedItems": updated_items,
+              "newItems": new_items,
               "releaseUrl": f"https://github.com/{repo}/releases/tag/{tag}",
               "apkDownloadUrl": f"https://github.com/{repo}/releases/download/{tag}/TradePulse-latest.apk",
               "publishedAt": pub,
@@ -269,16 +283,26 @@ jobs:
 
           {
             echo "### Trade Pulse Android — ${TAG} (Release)"
-            echo "- **Pembaruan Aplikasi:** Versi Release non-debug terverifikasi dengan UI & warna terbaru, tanpa popup penjelasan awal, penguatan keamanan HTTPS/AppCheck/OTA, serta perbaikan stabilitas."
             echo "- **Version Code:** \`${VER_CODE}\`"
             echo "- **Build Type:** \`release\` (R8 Minified & Hardened)"
             echo "- **SHA-256:** \`${APK_SHA256}\`"
             echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
+            echo "#### Yang Diperbarui"
+            echo "- Tema gelap hitam pekat AMOLED & terang netral dengan grafik candlestick bersih tanpa latar biru."
+            echo "- Warna aksen biru klasik Apple yang lebih tegas dan konsisten di seluruh tombol, navigasi, serta kartu."
+            echo "- Sinkronisasi otomatis Asisten Makro & Katalis lintas pembaruan APK GitHub, App Check, dan Cloud Backup."
+            echo "- Penguatan keamanan APK Release non-debug dengan HTTPS ketat, optimasi R8, dan validasi tautan rilis."
+            echo ""
+            echo "#### Yang Baru"
+            echo "- Langsung masuk tanpa popup penjelasan awal saat membuka aplikasi maupun halaman detail saham."
+            echo "- Tombol Check Update lebih rapi disertai daftar poin nyata Yang Diperbarui dan Yang Baru."
+            echo "- Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
+            echo ""
             echo "#### Cara Install / Update di Android"
-            echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Auto Update via GitHub** lalu tekan **Cek Update → Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."
-            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key konsisten sehingga data lokal tetap aman)."
+            echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Auto Update via GitHub** lalu tekan **Check Update → Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."
+            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key konsisten sehingga data lokal & Asisten Makro tetap aman)."
           } > release-notes.md
 
           if gh release view "${TAG}" >/dev/null 2>&1; then

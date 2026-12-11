@@ -433,10 +433,14 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         )
         observeChartPreferencesDataStore()
         AutonomousLearningBrainEngine.latestUsdIdrRate = _uiState.value.usdToIdrRate
+        GemmaBackgroundEngine.attachPersistenceHook { snapshotJson ->
+            preferencesStore.saveGemmaBgSnapshotJson(snapshotJson)
+        }
         preferencesStore.load().let { saved ->
             GemmaBackgroundEngine.applyPersistedConfig(
                 enabled = saved.gemmaBgEnabled,
-                rolesMask = saved.gemmaBgRolesMask
+                rolesMask = saved.gemmaBgRolesMask,
+                snapshotJson = saved.gemmaBgSnapshotJson
             )
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -1051,6 +1055,11 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                         analysisCacheRepo.clearAll()
                     }
                     val reloaded = preferencesStore.load()
+                    GemmaBackgroundEngine.applyPersistedConfig(
+                        enabled = reloaded.gemmaBgEnabled,
+                        rolesMask = reloaded.gemmaBgRolesMask,
+                        snapshotJson = reloaded.gemmaBgSnapshotJson
+                    )
                     _uiState.update { state ->
                         state.copy(
                             language = reloaded.language,
@@ -1062,6 +1071,12 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                         )
                     }
                     recomputeActiveDetailAfterCloudSync()
+                    if (reloaded.gemmaBgEnabled &&
+                        (GemmaBackgroundEngine.stateFlow.value.cyclesCompleted == 0 ||
+                            (System.currentTimeMillis() - GemmaBackgroundEngine.stateFlow.value.lastUpdatedEpochMs) >= 5 * 60_000L)
+                    ) {
+                        runGemmaBackgroundNow(forceRun = false)
+                    }
                     val nowId = reloaded.language == AppLanguage.ID
                     _cloudBackupStatus.update {
                         it.copy(
@@ -1279,6 +1294,11 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
 
                     if (res.preferencesRestored) {
                         val reloaded = preferencesStore.load()
+                        GemmaBackgroundEngine.applyPersistedConfig(
+                            enabled = reloaded.gemmaBgEnabled,
+                            rolesMask = reloaded.gemmaBgRolesMask,
+                            snapshotJson = reloaded.gemmaBgSnapshotJson
+                        )
                         _uiState.update { state ->
                             state.copy(
                                 language = reloaded.language,
@@ -2589,10 +2609,11 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                     }
                 }
 
-                // 7. Lightweight Gemma 3 1B Background Calibration Cycle (throttled every 60s when enabled)
-                if (GemmaBackgroundEngine.stateFlow.value.enabled &&
-                    (!silent || GemmaBackgroundEngine.stateFlow.value.cyclesCompleted == 0)
-                ) {
+                // 7. Lightweight Hybrid Macro & Catalyst Background Cycle (auto-refreshes if empty or stale > 5m)
+                val gemmaSnap = GemmaBackgroundEngine.stateFlow.value
+                val isGemmaStale = gemmaSnap.cyclesCompleted == 0 ||
+                    (System.currentTimeMillis() - gemmaSnap.lastUpdatedEpochMs) >= 5 * 60_000L
+                if (gemmaSnap.enabled && (!silent || isGemmaStale)) {
                     runGemmaBackgroundNow(forceRun = false)
                 }
             } catch (e: CancellationException) {
@@ -4678,6 +4699,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         preferencesStore.saveGemmaBgEnabled(enabled)
         GemmaBackgroundEngine.setEnabled(enabled)
         analyzedStockCache.clear()
+        triggerAutoCloudBackupSilently(reason = "GemmaMacroToggle", delayMs = 600L)
         if (enabled && GemmaBackgroundEngine.stateFlow.value.cyclesCompleted == 0) {
             runGemmaBackgroundNow(forceRun = false)
         }
@@ -4688,6 +4710,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         val newMask = GemmaBackgroundRole.encodeMask(GemmaBackgroundEngine.stateFlow.value.enabledRoles)
         preferencesStore.saveGemmaBgRolesMask(newMask)
         analyzedStockCache.clear()
+        triggerAutoCloudBackupSilently(reason = "GemmaMacroRole_${role.name}", delayMs = 600L)
     }
 
     fun runGemmaBackgroundNow(forceRun: Boolean = true) {

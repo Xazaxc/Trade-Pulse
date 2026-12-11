@@ -25,7 +25,8 @@ data class PersistedAppPreferences(
     val chartTimeframe: ChartTimeframe = ChartTimeframe.M6,
     val isCandlestickStyle: Boolean = true,
     val gemmaBgEnabled: Boolean = true,
-    val gemmaBgRolesMask: Int = GemmaBackgroundRole.DEFAULT_ROLES_MASK
+    val gemmaBgRolesMask: Int = GemmaBackgroundRole.DEFAULT_ROLES_MASK,
+    val gemmaBgSnapshotJson: String = ""
 )
 
 /**
@@ -61,6 +62,7 @@ class AppPreferencesStore(context: Context) {
         val isCandlestickStyle = prefs.getBoolean(KEY_IS_CANDLE_STYLE, true)
         val gemmaBgEnabled = prefs.getBoolean(KEY_GEMMA_BG_ENABLED, true)
         val gemmaBgRolesMask = prefs.getInt(KEY_GEMMA_BG_ROLES_MASK, GemmaBackgroundRole.DEFAULT_ROLES_MASK)
+        val gemmaBgSnapshotJson = prefs.getString(KEY_GEMMA_BG_SNAPSHOT, "").orEmpty()
 
         return PersistedAppPreferences(
             themeMode = themeMode,
@@ -74,7 +76,8 @@ class AppPreferencesStore(context: Context) {
             chartTimeframe = chartTimeframe,
             isCandlestickStyle = isCandlestickStyle,
             gemmaBgEnabled = gemmaBgEnabled,
-            gemmaBgRolesMask = gemmaBgRolesMask
+            gemmaBgRolesMask = gemmaBgRolesMask,
+            gemmaBgSnapshotJson = gemmaBgSnapshotJson
         )
     }
 
@@ -145,6 +148,15 @@ class AppPreferencesStore(context: Context) {
         prefs.edit().putInt(KEY_GEMMA_BG_ROLES_MASK, mask).commit()
     }
 
+    @SuppressLint("ApplySharedPref")
+    fun saveGemmaBgSnapshotJson(json: String) {
+        prefs.edit().putString(KEY_GEMMA_BG_SNAPSHOT, json.take(4096)).commit()
+    }
+
+    fun loadGemmaBgSnapshotJson(): String {
+        return prefs.getString(KEY_GEMMA_BG_SNAPSHOT, "").orEmpty()
+    }
+
     private fun parseTargetsJson(raw: String?): Map<String, Double> {
         if (raw.isNullOrBlank()) return emptyMap()
         return runCatching {
@@ -182,5 +194,6 @@ class AppPreferencesStore(context: Context) {
         private const val KEY_IS_CANDLE_STYLE = "is_candlestick_style_v1"
         private const val KEY_GEMMA_BG_ENABLED = "gemma_bg_enabled_v1"
         private const val KEY_GEMMA_BG_ROLES_MASK = "gemma_bg_roles_mask_v1"
+        private const val KEY_GEMMA_BG_SNAPSHOT = "gemma_bg_snapshot_v1"
     }
 }

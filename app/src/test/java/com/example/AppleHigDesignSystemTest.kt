@@ -61,11 +61,11 @@ class AppleHigDesignSystemTest {
 
     @Test
     fun appleSemanticPaletteAndSpacing_meetPlatformStandards() {
-        // Light & Dark system blue / green / red match vivid bright Apple-aligned TradePulse tokens
-        assertEquals(0xFF0A84FF.toInt(), LightAppleSemanticPalette.systemBlue.toArgb())
-        assertEquals(0xFF1E96FF.toInt(), DarkAppleSemanticPalette.systemBlue.toArgb())
-        assertEquals(0xFF00DC64.toInt(), LightAppleSemanticPalette.systemGreen.toArgb())
-        assertEquals(0xFF28EE78.toInt(), DarkAppleSemanticPalette.systemGreen.toArgb())
+        // Light & Dark system blue / green / red match restored classic Apple HIG TradePulse tokens
+        assertEquals(0xFF007AFF.toInt(), LightAppleSemanticPalette.systemBlue.toArgb())
+        assertEquals(0xFF0A84FF.toInt(), DarkAppleSemanticPalette.systemBlue.toArgb())
+        assertEquals(0xFF4BFF94.toInt(), LightAppleSemanticPalette.systemGreen.toArgb())
+        assertEquals(0xFF4BFF94.toInt(), DarkAppleSemanticPalette.systemGreen.toArgb())
         assertEquals(0xFFFF3B30.toInt(), LightAppleSemanticPalette.systemRed.toArgb())
         assertEquals(0xFFFF453A.toInt(), DarkAppleSemanticPalette.systemRed.toArgb())
 

@@ -458,7 +458,7 @@ private fun SettingsGemmaBackgroundCard(
                                         colors = if (state.cloudEngineReady) {
                                             listOf(tpColors.greenSoft, Color(0xFF4BFF94).copy(alpha = if (isDark) 0.35f else 0.45f))
                                         } else {
-                                            listOf(tpColors.blueSoft, Color(0xFFBBEAFF))
+                                            listOf(tpColors.blueSoft, tpColors.blueSoft)
                                         }
                                     )
                                 )

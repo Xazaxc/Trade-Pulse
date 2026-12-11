@@ -115,6 +115,9 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     status = if (valid) AppCheckConnectionStatus.TOKEN_VERIFIED else AppCheckConnectionStatus.TOKEN_FAILED,
                     message = if (valid) "App Check token verified" else "Empty App Check token returned"
                 )
+                if (valid) {
+                    com.example.domain.GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
+                }
                 if (BuildConfig.DEBUG) {
                     Log.i(
                         APP_CHECK_TAG,

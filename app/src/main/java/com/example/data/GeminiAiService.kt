@@ -18,6 +18,7 @@ import com.example.domain.SwarmConsensusReport
 import com.example.domain.SwarmExtendedAndReadabilityEngine
 import com.example.domain.TechnicalAnalysisResult
 import com.example.domain.candlestick.QuantitativeAiContextBridge
+import com.example.domain.candlestick.TimesFmForecastResponse
 import com.example.util.AppLanguage
 import com.example.util.TextSanitizer
 import com.google.firebase.Firebase
@@ -236,6 +237,14 @@ data class ResearchStreamUpdate(
     val fallbackReason: String? = null
 )
 
+data class TimesFmAiScenarioAnalysis(
+    val symbol: String,
+    val horizonDays: Int,
+    val narrative: String,
+    val engineLabel: String,
+    val usedCloudAi: Boolean
+)
+
 class GeminiAiService {
 
     companion object {
@@ -291,6 +300,19 @@ class GeminiAiService {
             generationConfig = generationConfig {
                 temperature = 0.14f
                 maxOutputTokens = 1400
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = ThinkingLevel.MINIMAL
+                }
+            }
+        )
+    }
+
+    private val timesFmScenarioModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = AiModelSlot.LITE.modelId,
+            generationConfig = generationConfig {
+                temperature = 0.12f
+                maxOutputTokens = 220
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = ThinkingLevel.MINIMAL
                 }
@@ -764,9 +786,9 @@ class GeminiAiService {
             ?.let { "\n$it" }
             .orEmpty()
         val synthPrompt = if (language == AppLanguage.ID) {
-            "$compactMeta\nTELEMETRI: $preDigest$gemmaInsight\nQUANT_CONTEXT_JSON: $structuredQuantJson\nBerikan verifikasi eksekutif 1-2 kalimat Bahasa Indonesia bersih (tanpa markdown ** atau #, jangan sebut Machine Learning/ML) untuk ${asset.symbol}. WAJIB selaras 100% dengan Entry/TP/SL/Kelly di QUANT_CONTEXT_JSON, sebutkan invalidationLevel, dan sertakan peringatan bias jika behavioralBiasWarnings tidak kosong. Acuan: ${base.executiveSummary.take(220)}"
+            "$compactMeta\nTELEMETRI: $preDigest$gemmaInsight\nQUANT_CONTEXT_JSON: $structuredQuantJson\nBerikan verifikasi eksekutif 1-2 kalimat Bahasa Indonesia bersih (tanpa markdown ** atau #, jangan sebut Machine Learning/ML) untuk ${asset.symbol}. WAJIB selaras 100% dengan Entry/TP/SL/Kelly dan pita kuantil TimesFM (q10/q50/q90 bila tersedia) di QUANT_CONTEXT_JSON, sebutkan invalidationLevel, dan sertakan peringatan bias jika behavioralBiasWarnings tidak kosong. Acuan: ${base.executiveSummary.take(220)}"
         } else {
-            "$compactMeta\nTELEMETRY: $preDigest$gemmaInsight\nQUANT_CONTEXT_JSON: $structuredQuantJson\nProvide a crisp 1-2 sentence executive verification in plain English (no markdown ** or #, never say Machine Learning/ML) for ${asset.symbol}. MUST align 100% with locked Entry/TP/SL/Kelly in QUANT_CONTEXT_JSON, cite invalidationLevel, and include behavioral warning if behavioralBiasWarnings is non-empty. Baseline: ${base.executiveSummary.take(220)}"
+            "$compactMeta\nTELEMETRY: $preDigest$gemmaInsight\nQUANT_CONTEXT_JSON: $structuredQuantJson\nProvide a crisp 1-2 sentence executive verification in plain English (no markdown ** or #, never say Machine Learning/ML) for ${asset.symbol}. MUST align 100% with locked Entry/TP/SL/Kelly and TimesFM quantile bands (q10/q50/q90 when present) in QUANT_CONTEXT_JSON, cite invalidationLevel, and include behavioral warning if behavioralBiasWarnings is non-empty. Baseline: ${base.executiveSummary.take(220)}"
         }
         val cloudRes = tryRequestCloudSynthesis(
             prompt = synthPrompt,
@@ -825,6 +847,115 @@ class GeminiAiService {
             engineLabel = badge(language, false),
             fallbackReason = null
         )
+    }
+
+    /**
+     * Synthesizes a concise risk & scenario commentary anchored directly to TimesFM quantile bands
+     * (`q10` downside support/stop-loss, `q50` median target, `q90` upside resistance/take-profit)
+     * via Gemini cloud AI (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`).
+     */
+    suspend fun analyzeTimesFmQuantileScenario(
+        asset: ResolvedAsset,
+        forecast: TimesFmForecastResponse,
+        language: AppLanguage
+    ): Result<TimesFmAiScenarioAnalysis> {
+        val last = forecast.forecast.lastOrNull()
+            ?: return Result.failure(
+                IllegalArgumentException(
+                    if (language == AppLanguage.ID) "Data kuantil TimesFM belum tersedia."
+                    else "TimesFM quantile forecast is empty."
+                )
+            )
+        val isId = language == AppLanguage.ID
+        val sum = forecast.summary
+        val fmt: (Double) -> String = { v ->
+            when {
+                v >= 1000.0 -> String.format(Locale.US, "%.2f", v)
+                v >= 10.0 -> String.format(Locale.US, "%.3f", v)
+                else -> String.format(Locale.US, "%.4f", v)
+            }
+        }
+        val prompt = if (isId) {
+            "Analisis risiko & skenario teknikal ${asset.symbol} untuk horizon +${forecast.horizonDays} bar berdasarkan TimesFM Quantile Forecast (${forecast.engine}): " +
+                "HargaSaatIni=${fmt(forecast.latestPrice)}, Sinyal=${sum.signal.name}, " +
+                "Target_q50=${fmt(sum.targetPrice)} (ExpReturn=${String.format(Locale.US, "%+.2f%%", sum.expectedReturnPct)}), " +
+                "Volatilitas=${String.format(Locale.US, "%.2f%%", sum.volatilityPct)}, " +
+                "ZonaInti_q25_q75=[${fmt(last.q25)}..${fmt(last.q75)}], " +
+                "DownsideRisk_q10(Support/SL)=${fmt(sum.downsideRiskQ10)}, " +
+                "UpsideTarget_q90(Resistance/TP)=${fmt(sum.upsideTargetQ90)}. " +
+                "Tulis 2 kalimat Bahasa Indonesia bersih (tanpa markdown ** atau #) yang menjelaskan skenario bullish/bearish, acuan Stop-Loss di q10, dan target Take-Profit di q90."
+        } else {
+            "Provide a 2-sentence plain-English technical risk & scenario commentary (no markdown ** or #) for ${asset.symbol} over +${forecast.horizonDays} periods from TimesFM Quantile Forecast (${forecast.engine}): " +
+                "LatestPrice=${fmt(forecast.latestPrice)}, Signal=${sum.signal.name}, " +
+                "Target_q50=${fmt(sum.targetPrice)} (ExpReturn=${String.format(Locale.US, "%+.2f%%", sum.expectedReturnPct)}), " +
+                "Volatility=${String.format(Locale.US, "%.2f%%", sum.volatilityPct)}, " +
+                "CoreZone_q25_q75=[${fmt(last.q25)}..${fmt(last.q75)}], " +
+                "DownsideRisk_q10(Support/SL)=${fmt(sum.downsideRiskQ10)}, " +
+                "UpsideTarget_q90(Resistance/TP)=${fmt(sum.upsideTargetQ90)}. " +
+                "Cite exact q10 support/stop-loss and q90 resistance/take-profit levels."
+        }
+
+        return try {
+            val fastCloudRes = if (!quotaRouter.isInProjectBillingCooldown()) {
+                try {
+                    val rawText = withTimeout(3_500L) {
+                        timesFmScenarioModel.generateContent(prompt).text?.trim().orEmpty()
+                    }
+                    if (rawText.length >= 20) {
+                        quotaRouter.markSuccess(AiModelSlot.LITE)
+                        com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
+                            approxBytes = (prompt.length + rawText.length).toLong().coerceAtLeast(1_024L)
+                        )
+                        CloudSynthesisResult(slot = AiModelSlot.LITE, text = rawText)
+                    } else null
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (e: Throwable) {
+                    val msg = (e.message ?: "").lowercase(Locale.US)
+                    when {
+                        msg.contains("billing") || msg.contains("permission_denied") ->
+                            quotaRouter.markProjectBillingRequired()
+                        msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") ->
+                            quotaRouter.markRateLimited(AiModelSlot.LITE)
+                        else -> quotaRouter.markTransientFailure(AiModelSlot.LITE)
+                    }
+                    null
+                }
+            } else null
+
+            val cloudRes = fastCloudRes ?: tryRequestCloudSynthesis(
+                prompt = prompt,
+                preferLiteFirst = true,
+                timeoutMs = 3_500L,
+                maxTokens = 220
+            )
+            if (cloudRes == null || cloudRes.text.isBlank()) {
+                Result.failure(
+                    IllegalStateException(
+                        if (isId) "Gemini AI belum merespons dalam 3.5 detik. Ketuk Coba Lagi."
+                        else "Gemini AI did not respond within 3.5s. Tap Retry AI."
+                    )
+                )
+            } else {
+                val cleaned = SwarmExtendedAndReadabilityEngine.polishReadable(
+                    TextSanitizer.clean(cloudRes.text),
+                    language
+                )
+                Result.success(
+                    TimesFmAiScenarioAnalysis(
+                        symbol = asset.symbol,
+                        horizonDays = forecast.horizonDays,
+                        narrative = cleaned,
+                        engineLabel = badge(language, true, cloudRes.slot, cloudRes.customEngineLabel),
+                        usedCloudAi = true
+                    )
+                )
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
     }
 
     suspend fun validateAssetPriceAndCatalyst(

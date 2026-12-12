@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Preserve user portfolio database & non-sensitive preferences while excluding auth/attestation tokens -->
+    <!-- Whitelist only user portfolio database & non-sensitive datastore preferences; all sharedpref auth/attestation tokens stay excluded automatically -->
     <include domain="database" path="trade_pulse_offline.db"/>
     <include domain="file" path="datastore"/>
-    <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.xml"/>
-    <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.xml"/>
-    <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.xml"/>
-    <exclude domain="sharedpref" path="com.google.android.gms.appid.xml"/>
 </full-backup-content>

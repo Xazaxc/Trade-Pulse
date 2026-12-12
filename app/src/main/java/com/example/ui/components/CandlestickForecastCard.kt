@@ -145,7 +145,8 @@ fun CandlestickForecastCard(
     sessionBadgeLabel: String? = null,
     timeframeLabel: String? = null,
     assetNews: List<MarketHeadline> = emptyList(),
-    liveClockMillis: Long = 0L
+    liveClockMillis: Long = 0L,
+    onOpenTimesFm: (() -> Unit)? = null
 ) {
     val isId = language == AppLanguage.ID
     val tpColors = TradePulseTheme.colors
@@ -969,6 +970,51 @@ fun CandlestickForecastCard(
                     tint = tpColors.textMuted,
                     modifier = Modifier.size(18.dp)
                 )
+            }
+
+            if (onOpenTimesFm != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(TechnicalCardLayoutTokens.FooterCornerRadius))
+                        .background(tpColors.blueSoft.copy(alpha = 0.72f))
+                        .clickable { onOpenTimesFm() }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag("candlestick_open_timesfm_shortcut"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoGraph,
+                            contentDescription = null,
+                            tint = tpColors.blueOnSoft,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = if (isId) "Buka Fan Chart TimesFM (q10–q90)" else "Open TimesFM Fan Chart (q10–q90)",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = tpColors.blueOnSoft,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.5.sp
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = if (isId) "Lihat" else "View",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = tpColors.blueOnSoft,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    )
+                }
             }
 
             // Collapsible Deep Quantitative Diagnostics Drawer

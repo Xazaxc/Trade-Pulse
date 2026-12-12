@@ -192,6 +192,8 @@ data class AssetDetailState(
     val aiSynthesisUpdatedAt: String = "",
     val aiValidation: AiDataValidation? = null,
     val isRefreshingValidation: Boolean = false,
+    val timesFmAiRiskState: com.example.ui.components.TimesFmAiRiskUiState =
+        com.example.ui.components.TimesFmAiRiskUiState.Idle,
     val assetNews: List<MarketHeadline> = emptyList(),
     val isLoadingNews: Boolean = true,
     val errorMessage: String? = null
@@ -328,6 +330,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     private var countdownLoopJob: Job? = null
     private var assetNewsJob: Job? = null
     private var aiSynthesisJob: Job? = null
+    private var timesFmAiJob: Job? = null
     private var backgroundEngineJob: Job? = null
     private var researchJob: Job? = null
     private var sentimentJob: Job? = null
@@ -2813,6 +2816,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         }
         val seq = assetRequestSeq.incrementAndGet()
         timeframeJob?.cancel()
+        timesFmAiJob?.cancel()
         val symbolKey = asset.symbol.uppercase()
         com.example.domain.AutonomousLearningBrainEngine.recordObservedAssetPriority(
             symbol = symbolKey,
@@ -3124,6 +3128,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         timeframeJob?.cancel()
         assetNewsJob?.cancel()
         aiSynthesisJob?.cancel()
+        timesFmAiJob?.cancel()
         backgroundEngineJob?.cancel()
         _uiState.update { it.copy(activeDetail = null) }
     }
@@ -3879,6 +3884,60 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                 entryPrice = synthPrice,
                 featureVector = buildFeatureVectorFromAnalysis(enrichedAnalysis, newsScoreSynth, detailCandles)
             )
+        }
+    }
+
+    fun analyzeTimesFmRiskWithGemini(forecast: com.example.domain.candlestick.TimesFmForecastResponse) {
+        val currentDetail = _uiState.value.activeDetail ?: return
+        val asset = currentDetail.asset
+        val lang = _uiState.value.language
+        timesFmAiJob?.cancel()
+        timesFmAiJob = viewModelScope.launch {
+            _uiState.update { state ->
+                val detail = state.activeDetail ?: return@update state
+                if (detail.asset.tvSymbol != asset.tvSymbol) return@update state
+                state.copy(
+                    activeDetail = detail.copy(
+                        timesFmAiRiskState = com.example.ui.components.TimesFmAiRiskUiState.Loading(asset.symbol)
+                    )
+                )
+            }
+            val result = try {
+                geminiAiService.analyzeTimesFmQuantileScenario(
+                    asset = asset,
+                    forecast = forecast,
+                    language = lang
+                )
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(t)
+            }
+            _uiState.update { state ->
+                val detail = state.activeDetail ?: return@update state
+                if (detail.asset.tvSymbol != asset.tvSymbol) return@update state
+                val nextUiState = result.fold(
+                    onSuccess = { ai ->
+                        com.example.ui.components.TimesFmAiRiskUiState.Success(
+                            horizonDays = ai.horizonDays,
+                            narrative = ai.narrative,
+                            engineLabel = ai.engineLabel,
+                            usedCloudAi = ai.usedCloudAi
+                        )
+                    },
+                    onFailure = { err ->
+                        val fallbackMsg = if (lang == AppLanguage.ID) {
+                            "Analisis Gemini AI belum tersedia saat ini. Cek koneksi lalu coba lagi."
+                        } else {
+                            "Gemini AI analysis is currently unavailable. Check connection and retry."
+                        }
+                        com.example.ui.components.TimesFmAiRiskUiState.Error(
+                            err.message?.takeIf { it.isNotBlank() } ?: fallbackMsg
+                        )
+                    }
+                )
+                state.copy(activeDetail = detail.copy(timesFmAiRiskState = nextUiState))
+            }
         }
     }
 

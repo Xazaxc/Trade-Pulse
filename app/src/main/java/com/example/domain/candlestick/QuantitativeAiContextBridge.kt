@@ -449,6 +449,19 @@ object QuantitativeAiContextBridge {
             ?: analysis?.levels?.support
             ?: 0.0
 
+        val matchedSnap = snapshots[symbol]
+            ?: snapshots.values.firstOrNull { it.asset.symbol.equals(symbol, ignoreCase = true) }
+        val timesfmCandles = matchedSnap?.let { resolveCandlesForClosedLoop(it) }.orEmpty()
+        val timesfmForecast = if (timesfmCandles.isNotEmpty()) {
+            TimesFmQuantileForecastEngine.computeLocalQuantileFallback(
+                ticker = symbol,
+                candles = timesfmCandles,
+                contextLength = TimesFmQuantileForecastEngine.DEFAULT_CONTEXT_LENGTH,
+                horizon = TimesFmQuantileForecastEngine.DEFAULT_HORIZON_DAYS,
+                livePriceOverride = analysis?.lastPrice
+            )
+        } else null
+
         val root = JSONObject().apply {
             put("symbol", symbol.uppercase(Locale.US))
             put("consensusBullishPct", ext?.calibratedBullishPct ?: swarm?.swarmBullishPosteriorPct ?: fc?.bullishProbabilityPct ?: 50)
@@ -475,6 +488,24 @@ object QuantitativeAiContextBridge {
                 put("invalidationLevel", invalidationPrice)
                 put("unifiedKellyCapPct", String.format(Locale.US, "%.1f", unifiedKellyPct).toDouble())
             })
+            if (timesfmForecast != null) {
+                val tfLast = timesfmForecast.forecast.lastOrNull()
+                put("timesfmQuantileForecast", JSONObject().apply {
+                    put("engine", timesfmForecast.engine)
+                    put("horizonDays", timesfmForecast.horizonDays)
+                    put("latestPrice", timesfmForecast.latestPrice)
+                    put("targetPriceQ50", timesfmForecast.summary.targetPrice)
+                    put("expectedReturnPct", String.format(Locale.US, "%.2f", timesfmForecast.summary.expectedReturnPct).toDouble())
+                    put("volatilityPct", String.format(Locale.US, "%.2f", timesfmForecast.summary.volatilityPct).toDouble())
+                    put("downsideRiskQ10", timesfmForecast.summary.downsideRiskQ10)
+                    put("upsideTargetQ90", timesfmForecast.summary.upsideTargetQ90)
+                    if (tfLast != null) {
+                        put("q25", tfLast.q25)
+                        put("q75", tfLast.q75)
+                    }
+                    put("signal", timesfmForecast.summary.signal.name)
+                })
+            }
             put("swarmDebate", debateArr)
             put("ragEvidence", ragArr)
             put("behavioralBiasWarnings", biasWarnings)

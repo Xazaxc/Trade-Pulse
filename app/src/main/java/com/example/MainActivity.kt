@@ -465,7 +465,10 @@ fun TradePulseApp(
                             onLogToJournal = { resolved, dir, ep, xp, qty, er, xr, psych, sig, score ->
                                 featuresVm.addJournalEntry(resolved, dir, ep, xp, qty, er, xr, psych, sig, score)
                             },
-                            psychologyProfile = psychologyProfile
+                            psychologyProfile = psychologyProfile,
+                            onAnalyzeTimesFmRisk = { fc ->
+                                tradePulseVm.analyzeTimesFmRiskWithGemini(fc)
+                            }
                         )
 
                         quickAddTarget?.let { (asset, livePrice) ->

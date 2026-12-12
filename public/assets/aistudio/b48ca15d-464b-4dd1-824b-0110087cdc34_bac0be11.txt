@@ -1,0 +1,119 @@
+# TimesFM Integration Spec for Trade Plus / Trade Moves (Google AI Studio)
+
+Dokumen ini adalah **konteks teknis & instruksi arsitektur** agar Google AI (Gemini / Google AI Studio) memahami cara mengintegrasikan algoritma peramalan harga saham **TimesFM** (`google-research/timesfm`) dan pola **Quantile Risk Bands** (`47thtechcorner/RayCodes_TimesFM3.0`) ke dalam aplikasi **Trade Plus / Trade Moves**.
+
+---
+
+## 1. Catatan Arsitektur Penting (Wajib Dipahami AI)
+
+1. **TimesFM Asli (`google-research/timesfm`) adalah model Python (PyTorch / Flax)**:
+   - Model ini **tidak bisa berjalan langsung di browser (client-side JS/TS)** karena membutuhkan runtime Python + PyTorch (`~1 GB` weights).
+   - **Lisensi:**
+     - `TimesFM 2.5` (`Apache-2.0`): boleh di-self-host untuk komersial/produksi.
+     - `TimesFM 3.0` (`timesfm-non-commercial-license-v1.0`): self-host hanya untuk non-komersial/riset. Untuk komersial/produksi, gunakan **Google Cloud BigQuery ML** atau **Vertex AI Model Garden**.
+2. **Pola `RayCodes_TimesFM3.0` (`main.py`)**:
+   - Menghasilkan struktur output **Point Forecast + 5/9 Quantile Bands (`q10, q25, q50, q75, q90`)** beserta **Expected Return (%)**, **Historical Volatility (%)**, dan **Signal (`BULLISH` / `BEARISH`)**.
+   - Dalam `RayCodes_TimesFM3.0/main.py`, kalkulasi fallback-nya menggunakan *volume-weighted momentum drift* + pita kuantil volatilitas log-return (`z-score * volatility * sqrt(day / horizon)`). Rumus ini **bisa berjalan langsung di TypeScript/JavaScript (browser)** sebagai *lightweight fallback* atau *instant preview* saat backend TimesFM belum terhubung.
+
+---
+
+## 2. Dua Mode Implementasi untuk Trade Plus / Trade Moves
+
+### Mode A — Pure Frontend / Google AI Studio Build (Tanpa Backend Python)
+Gunakan ini jika aplikasi berjalan murni di browser (React/Vite/TypeScript):
+- Jalankan **Quantile Volatility & Momentum Engine** di client-side TypeScript untuk menghitung `q10`, `q25`, `q50`, `q75`, `q90` dari array data historis OHLCV (`Close` & `Volume`).
+- Kirim hasil angka tersebut ke **Gemini API** untuk menghasilkan ringkasan analisis teknikal, manajemen risiko (stop-loss / take-profit berbasis `q10` dan `q90`), dan narasi sinyal untuk pengguna.
+
+### Mode B — Full-Stack (Frontend Trade Moves + Backend TimesFM Asli)
+Gunakan ini jika ada server Python (FastAPI / Cloud Run / Vertex AI):
+- Backend Python memuat `timesfm` (TimesFM 2.5/3.0) atau memanggil BigQuery ML.
+- Frontend memanggil endpoint `POST /api/forecast` dan merender grafik kipas (*fan chart*) dari array kuantil yang dikembalikan.
+
+---
+
+## 3. Kontrak Data Standar (JSON Schema)
+
+Gunakan struktur data berikut di frontend maupun backend agar UI **Trade Plus / Trade Moves** konsisten:
+
+### Input Request
+```json
+{
+  "ticker": "BBCA.JK",
+  "context_length": 30,
+  "horizon": 7,
+  "history": [
+    { "date": "2026-11-01", "close": 9850, "volume": 54000000 }
+  ]
+}
+```
+
+### Output Response
+```json
+{
+  "ticker": "BBCA.JK",
+  "engine": "timesfm-3.0 | momentum-quantile-fallback",
+  "latest_price": 10100,
+  "horizon_days": 7,
+  "forecast": [
+    {
+      "day": 1,
+      "q10": 9980,
+      "q25": 10040,
+      "q50": 10120,
+      "q75": 10200,
+      "q90": 10260
+    }
+  ],
+  "summary": {
+    "target_price": 10350,
+    "expected_return_pct": 2.48,
+    "volatility_pct": 1.35,
+    "downside_risk_q10": 9890,
+    "upside_target_q90": 10810,
+    "signal": "BULLISH"
+  }
+}
+```
+
+---
+
+## 4. Referensi Algoritma Fallback (TypeScript-Ready)
+
+Jika backend Python TimesFM tidak tersedia di lingkungan Google AI Studio, implementasikan fungsi berikut di TypeScript:
+
+1. **Log Returns & Volatility**:
+   - Hitung `logReturns[i] = Math.log(prices[i] / prices[i - 1])`.
+   - Hitung standar deviasi `volatility = stdDev(logReturns)`.
+2. **Momentum & Volume Drift**:
+   - `recentMomentum = (prices[n - 1] - prices[n - 5]) / prices[n - 5]` (jika `n >= 5`, selain itu `0.01`).
+   - `volumeMomentum = (volumes[n - 1] - mean(volumes)) / mean(volumes)`.
+   - `trendDrift = (recentMomentum / 5.0) + (volumeMomentum * 0.002)`.
+3. **Proyeksi Horizon & Quantile Bands** untuk `day = 1..horizon`:
+   - `q50 = latestPrice * (1 + trendDrift * (day / horizon))`
+   - `scale = volatility * Math.sqrt(day / horizon)`
+   - `q10 = q50 * (1 - 1.645 * scale)`
+   - `q25 = q50 * (1 - 0.674 * scale)`
+   - `q75 = q50 * (1 + 0.674 * scale)`
+   - `q90 = q50 * (1 + 1.645 * scale)`
+
+---
+
+## 5. Panduan UI/UX untuk Trade Plus / Trade Moves
+
+Saat membangun atau memperbarui UI di Google AI:
+- **Forecast Fan Chart**: Tampilkan garis solid untuk harga historis + `q50` (Point Forecast), area arsiran gelap untuk zona probabilitas `q25–q75`, dan area arsiran tipis untuk `q10–q90` (batas risiko ekstrem).
+- **Risk & Signal Card**:
+  - Tampilkan badge `BULLISH` (hijau) jika `expected_return_pct > 0`, atau `BEARISH` (merah) jika `<= 0`.
+  - Tampilkan `Downside Risk (q10)` sebagai referensi area *support / stop-loss* dan `Upside Target (q90)` sebagai area *resistance / take-profit*.
+- **Disclaimer**: Selalu sertakan label *"Probabilistic AI Forecast — Not Financial Advice"* di bawah panel prediksi.
+
+---
+
+## 6. Prompt Siap Pakai untuk Google AI Studio
+
+Salin dan tempel instruksi berikut ke **System Instructions** atau chat di Google AI Studio bersama file ini:
+
+> "Gunakan spesifikasi di `TIMESFM_GOOGLE_AI_SPEC.md` untuk menambahkan modul **TimesFM Quantile Forecast** ke aplikasi saham **Trade Plus / Trade Moves**.
+> 1. Buat service TypeScript `timesfmForecast.ts` dengan interface input/output sesuai Bagian 3, yang mendukung pemanggilan endpoint backend Python TimesFM (`POST /api/forecast`) dengan fallback otomatis ke algoritma Quantile Volatility & Momentum (Bagian 4) jika backend belum aktif.
+> 2. Tambahkan komponen chart *Fan Chart* (`q10`, `q25`, `q50`, `q75`, `q90`) dan kartu ringkasan sinyal (`BULLISH`/`BEARISH`, `Expected Return %`, `Downside Risk q10`, `Upside Target q90`).
+> 3. Hubungkan hasil prediksi tersebut ke analisis AI Gemini di aplikasi untuk memberikan ringkasan risiko dan skenario pergerakan harga."

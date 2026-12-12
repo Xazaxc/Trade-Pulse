@@ -78,10 +78,10 @@ jobs:
           fi
           ls -la "$SDK_ROOT/platforms" "$SDK_ROOT/build-tools" || true
 
-      - name: Setup Gradle 9.3.1
+      - name: Setup Gradle 9.9.3
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.9.3'
 
       - name: Restore consistent signing keystore, Firebase config & env defaults
         env:
@@ -111,8 +111,8 @@ jobs:
           fi
 
           # Clone the exact same signing key into my-upload-key.jks (alias=upload) so
-          # :app:assembleRelease produces a hardened non-debuggable R8 Release APK that
-          # preserves the identical certificate for seamless in-place OTA updates.
+          # :app:assembleRelease produces a full non-debuggable Release APK that
+          # preserves the identical certificate for seamless in-place OTA & USB updates.
           rm -f my-upload-key.jks
           keytool -importkeystore \
             -srckeystore debug.keystore \
@@ -158,18 +158,18 @@ jobs:
             echo "::notice::app/google-services.json not present; building APK cleanly with MissingGoogleServicesStrategy.WARN (offline quant & OTA active; set GOOGLE_SERVICES_JSON_BASE64 secret to enable Google Sign-In/Firebase in CI APKs)."
           fi
 
-      - name: Compute strictly monotonic app version (2.0.x)
+      - name: Compute strictly monotonic app version (2.1.x)
         id: version
         run: |
           COMMIT_COUNT=$(git rev-list --count HEAD 2>/dev/null || echo "1")
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
-          VERSION_CODE=$(( 200 + COMMIT_COUNT + RUN_NUM ))
-          VERSION_NAME="2.0.${RUN_NUM}"
+          VERSION_CODE=$(( 250 + COMMIT_COUNT + RUN_NUM ))
+          VERSION_NAME="2.1.${RUN_NUM}"
           echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "Building Trade Pulse Release v${VERSION_NAME} (versionCode=${VERSION_CODE})"
 
-      - name: Build hardened signed Release APK
+      - name: Build full signed Release APK
         env:
           JAVA_TOOL_OPTIONS: "-Djava.awt.headless=true"
           GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
@@ -177,9 +177,10 @@ jobs:
           STORE_PASSWORD: "android"
           KEY_PASSWORD: "android"
         run: |
-          GRADLE_CMD="gradle"
-          if ! command -v gradle >/dev/null 2>&1; then
+          if [ -x "./gradlew" ]; then
             GRADLE_CMD="./gradlew"
+          else
+            GRADLE_CMD="gradle"
           fi
           echo "Running $GRADLE_CMD :app:assembleRelease"
           "$GRADLE_CMD" :app:assembleRelease \
@@ -204,6 +205,13 @@ jobs:
             echo "::error::Release APK output not found or empty at $APK_PATH"
             exit 1
           fi
+          APK_SIZE_BYTES=$(wc -c < "$APK_PATH")
+          APK_SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $APK_SIZE_BYTES / (1024 * 1024)}")
+          echo "Built Release APK size: ${APK_SIZE_MB} MB (${APK_SIZE_BYTES} bytes)"
+          if [ "$APK_SIZE_BYTES" -lt 15000000 ]; then
+            echo "::error::Release APK size (${APK_SIZE_MB} MB) unexpectedly small; check stripping configuration."
+            exit 1
+          fi
           mkdir -p build-release-apks
           cp "$APK_PATH" "build-release-apks/TradePulse-latest.apk"
           cp "$APK_PATH" "build-release-apks/TradePulse-v${VER_NAME}.apk"
@@ -222,14 +230,14 @@ jobs:
           tag = f"v{ver}"
 
           updated_items = [
-              "Tema gelap hitam pekat AMOLED & terang netral dengan grafik candlestick bersih tanpa latar biru.",
-              "Warna aksen biru klasik Apple yang lebih tegas dan konsisten di seluruh tombol, navigasi, serta kartu.",
-              "Sinkronisasi otomatis Asisten Makro & Katalis lintas pembaruan APK GitHub, App Check, dan Cloud Backup.",
-              "Penguatan keamanan APK Release non-debug dengan HTTPS ketat, optimasi R8, dan validasi tautan rilis."
+              "Grafik TimesFM kini proporsional tanpa angka bertumpuk di sumbu kanan dengan pilihan horizon 3, 7, dan 14 Hari.",
+              "Analisis Risiko & Skenario AI memakai jalur cepat Gemini Flash-Lite agar selesai dalam hitungan detik.",
+              "Ukuran Release APK penuh (~26 MB) dengan sertifikat pemasangan konsisten agar langsung menimpa versi lama tanpa konflik.",
+              "Tema AMOLED hitam pekat & terang netral dengan aksen biru klasik Apple serta sinkronisasi Asisten Makro otomatis."
           ]
           new_items = [
-              "Langsung masuk tanpa popup penjelasan awal saat membuka aplikasi maupun halaman detail saham.",
-              "Tombol Check Update lebih rapi disertai daftar poin nyata Yang Diperbarui dan Yang Baru.",
+              "Label target q50, Batas Risiko (q10), dan Target Atas (q90) lebih mudah dipahami langsung pada detail aset.",
+              "Langsung masuk aplikasi & halaman saham tanpa popup penjelasan awal serta tombol Check Update lebih rapi.",
               "Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
           ]
 
@@ -284,20 +292,20 @@ jobs:
           {
             echo "### Trade Pulse Android — ${TAG} (Release)"
             echo "- **Version Code:** \`${VER_CODE}\`"
-            echo "- **Build Type:** \`release\` (R8 Minified & Hardened)"
+            echo "- **Build Type:** \`release\` (Full Signed Release APK)"
             echo "- **SHA-256:** \`${APK_SHA256}\`"
             echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
             echo "#### Yang Diperbarui"
-            echo "- Tema gelap hitam pekat AMOLED & terang netral dengan grafik candlestick bersih tanpa latar biru."
-            echo "- Warna aksen biru klasik Apple yang lebih tegas dan konsisten di seluruh tombol, navigasi, serta kartu."
-            echo "- Sinkronisasi otomatis Asisten Makro & Katalis lintas pembaruan APK GitHub, App Check, dan Cloud Backup."
-            echo "- Penguatan keamanan APK Release non-debug dengan HTTPS ketat, optimasi R8, dan validasi tautan rilis."
+            echo "- Grafik TimesFM kini proporsional tanpa angka bertumpuk di sumbu kanan dengan pilihan horizon 3, 7, dan 14 Hari."
+            echo "- Analisis Risiko & Skenario AI memakai jalur cepat Gemini Flash-Lite agar selesai dalam hitungan detik."
+            echo "- Ukuran Release APK penuh (~26 MB) dengan sertifikat pemasangan konsisten agar langsung menimpa versi lama tanpa konflik."
+            echo "- Tema AMOLED hitam pekat & terang netral dengan aksen biru klasik Apple serta sinkronisasi Asisten Makro otomatis."
             echo ""
             echo "#### Yang Baru"
-            echo "- Langsung masuk tanpa popup penjelasan awal saat membuka aplikasi maupun halaman detail saham."
-            echo "- Tombol Check Update lebih rapi disertai daftar poin nyata Yang Diperbarui dan Yang Baru."
+            echo "- Label target q50, Batas Risiko (q10), dan Target Atas (q90) lebih mudah dipahami langsung pada detail aset."
+            echo "- Langsung masuk aplikasi & halaman saham tanpa popup penjelasan awal serta tombol Check Update lebih rapi."
             echo "- Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
             echo ""
             echo "#### Cara Install / Update di Android"

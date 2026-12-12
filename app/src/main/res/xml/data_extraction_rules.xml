@@ -1,20 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Preserve user Room DB & DataStore preferences while excluding auth/attestation tokens -->
+        <!-- Whitelist only user Room DB & DataStore preferences; all sharedpref auth/attestation tokens stay excluded automatically -->
         <include domain="database" path="trade_pulse_offline.db"/>
         <include domain="file" path="datastore"/>
-        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.xml"/>
-        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.xml"/>
-        <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.xml"/>
-        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml"/>
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="trade_pulse_offline.db"/>
         <include domain="file" path="datastore"/>
-        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.xml"/>
-        <exclude domain="sharedpref" path="com.google.firebase.appcheck.debug.store.xml"/>
-        <exclude domain="sharedpref" path="com.google.firebase.appcheck.store.xml"/>
-        <exclude domain="sharedpref" path="com.google.android.gms.appid.xml"/>
     </device-transfer>
 </data-extraction-rules>

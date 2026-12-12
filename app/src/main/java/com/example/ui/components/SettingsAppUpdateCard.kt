@@ -730,30 +730,30 @@ private fun SettingsAppUpdateCard(
 
 private fun defaultUpdatedBullets(isId: Boolean): List<String> = if (isId) {
     listOf(
-        "Tema gelap hitam pekat AMOLED & terang netral dengan grafik candlestick bersih tanpa latar biru.",
-        "Warna aksen biru klasik Apple yang lebih tegas dan konsisten di seluruh tombol, navigasi, serta kartu.",
-        "Sinkronisasi otomatis Asisten Makro & Katalis lintas pembaruan APK GitHub, App Check, dan Cloud Backup.",
-        "Penguatan keamanan APK Release non-debug dengan HTTPS ketat, optimasi R8, dan validasi tautan rilis."
+        "Grafik TimesFM kini proporsional tanpa angka bertumpuk di sumbu kanan dengan pilihan horizon 3, 7, dan 14 Hari.",
+        "Analisis Risiko & Skenario AI memakai jalur cepat Gemini Flash-Lite agar selesai dalam hitungan detik.",
+        "Ukuran Release APK penuh (~26 MB) dengan sertifikat pemasangan konsisten agar langsung menimpa versi lama tanpa konflik.",
+        "Tema AMOLED hitam pekat & terang netral dengan aksen biru klasik Apple serta sinkronisasi Asisten Makro otomatis."
     )
 } else {
     listOf(
-        "Pure AMOLED black dark mode & neutral light mode with clean candlestick charts (no blue tint).",
-        "Classic deeper Apple Blue accent applied consistently across buttons, navigation, and cards.",
-        "Automatic Macro & Catalyst Assistant sync across GitHub APK updates, App Check, and Cloud Backup.",
-        "Hardened non-debug Release APK security with strict HTTPS transport, R8, and verified release URLs."
+        "Proportional TimesFM fan chart without overlapping right Y-axis labels and clearer 3, 7, and 14 Day horizons.",
+        "Fast-path Gemini Flash-Lite Risk & Scenario analysis responding in seconds instead of stalling.",
+        "Full signed Release APK (~26 MB) with consistent certificate for seamless in-place updates.",
+        "AMOLED black dark & neutral light theme with classic Apple Blue accent and automatic Macro Assistant sync."
     )
 }
 
 private fun defaultNewBullets(isId: Boolean): List<String> = if (isId) {
     listOf(
-        "Langsung masuk tanpa popup penjelasan awal saat membuka aplikasi maupun halaman detail saham.",
-        "Tombol Check Update lebih rapi disertai daftar poin nyata Yang Diperbarui dan Yang Baru.",
+        "Label target q50, Batas Risiko (q10), dan Target Atas (q90) lebih mudah dipahami langsung pada detail aset.",
+        "Langsung masuk aplikasi & halaman saham tanpa popup penjelasan awal serta tombol Check Update lebih rapi.",
         "Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
     )
 } else {
     listOf(
-        "Instant start with zero onboarding or stock explanation popups on launch and asset detail screens.",
-        "Cleaner Check Update button with accurate Updated & What's New bullet points synced to GitHub Releases.",
+        "Clearer q50 target, Risk Floor (q10), and Upside Target (q90) labels directly on the asset forecast card.",
+        "Instant start with zero onboarding or stock explanation popups plus a cleaner Check Update button.",
         "SHA-256 release integrity metadata and improved automatic self-healing stability."
     )
 }

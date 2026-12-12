@@ -199,7 +199,8 @@ fun AssetDetailScreen(
     onSaveChartDrawing: ((com.example.data.ChartDrawingType, Long, Double, Long, Double) -> Unit)? = null,
     onClearChartDrawings: (() -> Unit)? = null,
     onLogToJournal: ((ResolvedAsset, String, Double, Double?, Double, String, String?, com.example.domain.TradePsychologyTag, String, Int) -> Unit)? = null,
-    psychologyProfile: UserPsychologyProfile = UserPsychologyProfile()
+    psychologyProfile: UserPsychologyProfile = UserPsychologyProfile(),
+    onAnalyzeTimesFmRisk: ((com.example.domain.candlestick.TimesFmForecastResponse) -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
 
@@ -650,7 +651,8 @@ fun AssetDetailScreen(
                                 }
                                 val activeCandles = detail.chartCandles.takeIf { it.size >= 10 }
                                     ?: detail.dailyCandles.ifEmpty { detail.chartCandles }
-                                val historicalCandles = detail.chartCandles.ifEmpty { detail.dailyCandles }
+                                val historicalCandles = detail.dailyCandles.takeIf { it.size >= 5 }
+                                    ?: detail.chartCandles.ifEmpty { detail.dailyCandles }
 
                                 TechnicalSwipeableCompartmentSection(
                                     asset = asset,
@@ -668,6 +670,8 @@ fun AssetDetailScreen(
                                     liveClockMillis = liveClockMillis,
                                     selectedPart = selectedTechnicalPart,
                                     onSelectPart = { selectedTechnicalPart = it },
+                                    timesFmAiRiskState = detail.timesFmAiRiskState,
+                                    onAnalyzeTimesFmRisk = onAnalyzeTimesFmRisk,
                                     language = language,
                                     formatPrice = ::fmtPrice
                                 )
@@ -1318,6 +1322,8 @@ private fun TechnicalSwipeableCompartmentSection(
     liveClockMillis: Long,
     selectedPart: Int,
     onSelectPart: (Int) -> Unit,
+    timesFmAiRiskState: com.example.ui.components.TimesFmAiRiskUiState = com.example.ui.components.TimesFmAiRiskUiState.Idle,
+    onAnalyzeTimesFmRisk: ((com.example.domain.candlestick.TimesFmForecastResponse) -> Unit)? = null,
     language: AppLanguage,
     formatPrice: (Double) -> String
 ) {
@@ -1327,7 +1333,7 @@ private fun TechnicalSwipeableCompartmentSection(
     val haptics = rememberTactileHaptics()
     val pagerScope = rememberCoroutineScope()
 
-    val gaugeForecastPagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val gaugeForecastPagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
     val indicatorFiboPagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
 
     Column(
@@ -1390,47 +1396,63 @@ private fun TechnicalSwipeableCompartmentSection(
         }
 
         if (selectedPart == 0) {
-            // Part 0: Gauge Teknikal <-> Proyeksi Candlestick
-            // Adaptive: side-by-side on tablets/foldables (>= 680.dp), swipeable pager on phones
+            // Part 0: Gauge Teknikal <-> Proyeksi Candlestick <-> Prediksi TimesFM
+            // Adaptive: side-by-side + full-width TimesFM on tablets/foldables (>= 680.dp), 3-tab swipeable pager on phones
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val useSideBySide = maxWidth >= com.example.ui.components.TechnicalCardLayoutTokens.ExpandedSideBySideThreshold
                 if (useSideBySide) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("technical_gauge_side_by_side"),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        NativeTechnicalGaugeCard(
-                            asset = asset,
-                            analysis = analysis,
-                            language = language,
-                            modifier = Modifier.weight(1f)
-                        )
-                        val forecast = analysis?.candlestickForecast
-                        if (forecast != null) {
-                            com.example.ui.components.CandlestickForecastCard(
-                                symbol = asset.symbol,
-                                candles = activeCandles,
-                                forecast = forecast,
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("technical_gauge_side_by_side"),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            NativeTechnicalGaugeCard(
+                                asset = asset,
+                                analysis = analysis,
                                 language = language,
-                                formatPrice = formatPrice,
-                                livePrice = livePrice,
-                                sessionMode = liveSessionMode,
-                                sessionBadgeLabel = sessionBadgeLabel,
-                                timeframeLabel = timeframeLabel,
-                                assetNews = assetNews,
-                                liveClockMillis = liveClockMillis,
                                 modifier = Modifier.weight(1f)
                             )
-                        } else {
-                            Box(modifier = Modifier.weight(1f)) {
-                                TechnicalCardLoadingPlaceholder(
-                                    title = if (isId) "Menyiapkan Proyeksi Candlestick..." else "Preparing Candlestick Projection..."
+                            val forecast = analysis?.candlestickForecast
+                            if (forecast != null) {
+                                com.example.ui.components.CandlestickForecastCard(
+                                    symbol = asset.symbol,
+                                    candles = activeCandles,
+                                    forecast = forecast,
+                                    language = language,
+                                    formatPrice = formatPrice,
+                                    livePrice = livePrice,
+                                    sessionMode = liveSessionMode,
+                                    sessionBadgeLabel = sessionBadgeLabel,
+                                    timeframeLabel = timeframeLabel,
+                                    assetNews = assetNews,
+                                    liveClockMillis = liveClockMillis,
+                                    modifier = Modifier.weight(1f)
                                 )
+                            } else {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    TechnicalCardLoadingPlaceholder(
+                                        title = if (isId) "Menyiapkan Proyeksi Candlestick..." else "Preparing Candlestick Projection..."
+                                    )
+                                }
                             }
                         }
+
+                        com.example.ui.components.TimesFmQuantileForecastCard(
+                            symbol = asset.symbol,
+                            candles = historicalCandles.ifEmpty { activeCandles },
+                            language = language,
+                            formatPrice = formatPrice,
+                            livePrice = livePrice,
+                            aiRiskUiState = timesFmAiRiskState,
+                            onAnalyzeRiskWithAi = onAnalyzeTimesFmRisk,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     Column(
@@ -1438,9 +1460,9 @@ private fun TechnicalSwipeableCompartmentSection(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val subTabs = if (isId) {
-                            listOf("Gauge Teknikal", "Proyeksi Candle")
+                            listOf("Gauge Teknikal", "Proyeksi Candle", "Prediksi TimesFM")
                         } else {
-                            listOf("Technical Gauge", "Candle Forecast")
+                            listOf("Technical Gauge", "Candle Forecast", "TimesFM Forecast")
                         }
 
                         GoogleStyleSlidingTabBar(
@@ -1463,41 +1485,56 @@ private fun TechnicalSwipeableCompartmentSection(
                                 .animateContentSize(animationSpec = tween(220))
                                 .testTag("technical_gauge_pager")
                         ) { page ->
-                            if (page == 0) {
-                                NativeTechnicalGaugeCard(
+                            when (page) {
+                                0 -> NativeTechnicalGaugeCard(
                                     asset = asset,
                                     analysis = analysis,
                                     language = language,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                            } else {
-                                val forecast = analysis?.candlestickForecast
-                                if (forecast != null) {
-                                    com.example.ui.components.CandlestickForecastCard(
-                                        symbol = asset.symbol,
-                                        candles = activeCandles,
-                                        forecast = forecast,
-                                        language = language,
-                                        formatPrice = formatPrice,
-                                        livePrice = livePrice,
-                                        sessionMode = liveSessionMode,
-                                        sessionBadgeLabel = sessionBadgeLabel,
-                                        timeframeLabel = timeframeLabel,
-                                        assetNews = assetNews,
-                                        liveClockMillis = liveClockMillis,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                } else {
-                                    TechnicalCardLoadingPlaceholder(
-                                        title = if (isId) "Menyiapkan Proyeksi Candlestick..." else "Preparing Candlestick Projection..."
-                                    )
+                                1 -> {
+                                    val forecast = analysis?.candlestickForecast
+                                    if (forecast != null) {
+                                        com.example.ui.components.CandlestickForecastCard(
+                                            symbol = asset.symbol,
+                                            candles = activeCandles,
+                                            forecast = forecast,
+                                            language = language,
+                                            formatPrice = formatPrice,
+                                            livePrice = livePrice,
+                                            sessionMode = liveSessionMode,
+                                            sessionBadgeLabel = sessionBadgeLabel,
+                                            timeframeLabel = timeframeLabel,
+                                            assetNews = assetNews,
+                                            liveClockMillis = liveClockMillis,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            onOpenTimesFm = {
+                                                haptics.selectionTick()
+                                                pagerScope.launch { gaugeForecastPagerState.animateScrollToPage(2) }
+                                            }
+                                        )
+                                    } else {
+                                        TechnicalCardLoadingPlaceholder(
+                                            title = if (isId) "Menyiapkan Proyeksi Candlestick..." else "Preparing Candlestick Projection..."
+                                        )
+                                    }
                                 }
+                                else -> com.example.ui.components.TimesFmQuantileForecastCard(
+                                    symbol = asset.symbol,
+                                    candles = historicalCandles.ifEmpty { activeCandles },
+                                    language = language,
+                                    formatPrice = formatPrice,
+                                    livePrice = livePrice,
+                                    aiRiskUiState = timesFmAiRiskState,
+                                    onAnalyzeRiskWithAi = onAnalyzeTimesFmRisk,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
 
                         GoogleStylePagerProgressTrack(
                             pagerState = gaugeForecastPagerState,
-                            pageCount = 2
+                            pageCount = 3
                         )
                     }
                 }

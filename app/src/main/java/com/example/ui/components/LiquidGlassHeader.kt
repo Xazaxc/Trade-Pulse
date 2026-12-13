@@ -60,6 +60,7 @@ import com.example.domain.GemmaBackgroundState
 import com.example.domain.MetaSelfHealReport
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.AppleGreen
+import com.example.ui.theme.LiquidGlassMode
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
 import com.example.util.AppLanguage
@@ -322,7 +323,11 @@ fun LiquidGlassHeader(
     gemmaBackgroundStateFlow: StateFlow<GemmaBackgroundState> = remember { MutableStateFlow(GemmaBackgroundState()) },
     onToggleGemmaBackgroundEnabled: (Boolean) -> Unit = {},
     onToggleGemmaBackgroundRole: (GemmaBackgroundRole, Boolean) -> Unit = { _, _ -> },
-    onRunGemmaBackgroundNow: () -> Unit = {}
+    onRunGemmaBackgroundNow: () -> Unit = {},
+    liquidGlassMode: LiquidGlassMode = TradePulseTheme.liquidGlassMode,
+    liquidGlassRefraction: Boolean = TradePulseTheme.liquidGlassRefraction,
+    onSelectLiquidGlassMode: (LiquidGlassMode) -> Unit = {},
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {}
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
@@ -608,7 +613,11 @@ fun LiquidGlassHeader(
             gemmaBackgroundStateFlow = gemmaBackgroundStateFlow,
             onToggleGemmaBackgroundEnabled = onToggleGemmaBackgroundEnabled,
             onToggleGemmaBackgroundRole = onToggleGemmaBackgroundRole,
-            onRunGemmaBackgroundNow = onRunGemmaBackgroundNow
+            onRunGemmaBackgroundNow = onRunGemmaBackgroundNow,
+            liquidGlassMode = liquidGlassMode,
+            liquidGlassRefraction = liquidGlassRefraction,
+            onSelectLiquidGlassMode = onSelectLiquidGlassMode,
+            onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
         )
     }
 }

@@ -202,7 +202,9 @@ fun MarketsScreen(
     gemmaBackgroundStateFlow: StateFlow<com.example.domain.GemmaBackgroundState> = remember { MutableStateFlow(com.example.domain.GemmaBackgroundState()) },
     onToggleGemmaBackgroundEnabled: (Boolean) -> Unit = {},
     onToggleGemmaBackgroundRole: (com.example.domain.GemmaBackgroundRole, Boolean) -> Unit = { _, _ -> },
-    onRunGemmaBackgroundNow: () -> Unit = {}
+    onRunGemmaBackgroundNow: () -> Unit = {},
+    onSelectLiquidGlassMode: (com.example.ui.theme.LiquidGlassMode) -> Unit = {},
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -830,7 +832,11 @@ fun MarketsScreen(
                         gemmaBackgroundStateFlow = gemmaBackgroundStateFlow,
                         onToggleGemmaBackgroundEnabled = onToggleGemmaBackgroundEnabled,
                         onToggleGemmaBackgroundRole = onToggleGemmaBackgroundRole,
-                        onRunGemmaBackgroundNow = onRunGemmaBackgroundNow
+                        onRunGemmaBackgroundNow = onRunGemmaBackgroundNow,
+                        liquidGlassMode = state.liquidGlassMode,
+                        liquidGlassRefraction = state.liquidGlassRefraction,
+                        onSelectLiquidGlassMode = onSelectLiquidGlassMode,
+                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
                     )
 
                     AnimatedVisibility(

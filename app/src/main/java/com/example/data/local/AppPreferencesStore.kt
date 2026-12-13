@@ -7,6 +7,7 @@ import com.example.data.ChartTimeframe
 import com.example.domain.GemmaBackgroundRole
 import com.example.domain.StrategyMode
 import com.example.ui.theme.AppThemeMode
+import com.example.ui.theme.LiquidGlassMode
 import com.example.util.AppLanguage
 import com.example.util.DisplayCurrency
 import com.example.viewmodel.MarketCategoryFilter
@@ -26,7 +27,9 @@ data class PersistedAppPreferences(
     val isCandlestickStyle: Boolean = true,
     val gemmaBgEnabled: Boolean = true,
     val gemmaBgRolesMask: Int = GemmaBackgroundRole.DEFAULT_ROLES_MASK,
-    val gemmaBgSnapshotJson: String = ""
+    val gemmaBgSnapshotJson: String = "",
+    val liquidGlassMode: LiquidGlassMode = LiquidGlassMode.REGULAR,
+    val liquidGlassRefraction: Boolean = true
 )
 
 /**
@@ -63,6 +66,8 @@ class AppPreferencesStore(context: Context) {
         val gemmaBgEnabled = prefs.getBoolean(KEY_GEMMA_BG_ENABLED, true)
         val gemmaBgRolesMask = prefs.getInt(KEY_GEMMA_BG_ROLES_MASK, GemmaBackgroundRole.DEFAULT_ROLES_MASK)
         val gemmaBgSnapshotJson = prefs.getString(KEY_GEMMA_BG_SNAPSHOT, "").orEmpty()
+        val liquidGlassMode = enumValueOrDefault(prefs.getString(KEY_LIQUID_GLASS_MODE, null), LiquidGlassMode.REGULAR)
+        val liquidGlassRefraction = prefs.getBoolean(KEY_LIQUID_GLASS_REFRACTION, true)
 
         return PersistedAppPreferences(
             themeMode = themeMode,
@@ -77,13 +82,25 @@ class AppPreferencesStore(context: Context) {
             isCandlestickStyle = isCandlestickStyle,
             gemmaBgEnabled = gemmaBgEnabled,
             gemmaBgRolesMask = gemmaBgRolesMask,
-            gemmaBgSnapshotJson = gemmaBgSnapshotJson
+            gemmaBgSnapshotJson = gemmaBgSnapshotJson,
+            liquidGlassMode = liquidGlassMode,
+            liquidGlassRefraction = liquidGlassRefraction
         )
     }
 
     @SuppressLint("ApplySharedPref")
     fun saveThemeMode(mode: AppThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).commit()
+    }
+
+    @SuppressLint("ApplySharedPref")
+    fun saveLiquidGlassMode(mode: LiquidGlassMode) {
+        prefs.edit().putString(KEY_LIQUID_GLASS_MODE, mode.name).commit()
+    }
+
+    @SuppressLint("ApplySharedPref")
+    fun saveLiquidGlassRefraction(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_LIQUID_GLASS_REFRACTION, enabled).commit()
     }
 
     @SuppressLint("ApplySharedPref")
@@ -195,5 +212,7 @@ class AppPreferencesStore(context: Context) {
         private const val KEY_GEMMA_BG_ENABLED = "gemma_bg_enabled_v1"
         private const val KEY_GEMMA_BG_ROLES_MASK = "gemma_bg_roles_mask_v1"
         private const val KEY_GEMMA_BG_SNAPSHOT = "gemma_bg_snapshot_v1"
+        private const val KEY_LIQUID_GLASS_MODE = "liquid_glass_mode_v1"
+        private const val KEY_LIQUID_GLASS_REFRACTION = "liquid_glass_refraction_v1"
     }
 }

@@ -34,6 +34,131 @@ enum class AppThemeMode {
 }
 
 /**
+ * Official Apple Liquid Glass Appearance Modes (iOS 26 / WWDC25 HIG).
+ * Applied strictly to floating functional chrome (dock, header capsules,
+ * floating pills, sheet chrome) — never stacked glass-on-glass on content cards.
+ */
+enum class LiquidGlassMode(
+    val label: String,
+    val subtitleId: String,
+    val subtitleEn: String
+) {
+    CLEAR(
+        label = "Clear",
+        subtitleId = "Transparan kristal dengan efek lensa tepi maksimal",
+        subtitleEn = "Crystal clear with maximum convex edge refraction"
+    ),
+    REGULAR(
+        label = "Regular",
+        subtitleId = "Standar adaptif Apple Liquid Glass",
+        subtitleEn = "Adaptive standard Apple Liquid Glass"
+    ),
+    TINTED(
+        label = "Tinted",
+        subtitleId = "Opasitas lebih pekat untuk keterbacaan tinggi",
+        subtitleEn = "Higher opacity tint for maximum contrast"
+    );
+
+    fun subtitle(isId: Boolean): String = if (isId) subtitleId else subtitleEn
+}
+
+@Immutable
+data class LiquidGlassSpec(
+    val fillTop: Color,
+    val fillBottom: Color,
+    val specularTopRim: Color,
+    val specularBottomCaustic: Color,
+    val outerHairline: Color,
+    val innerRefractionRim: Color,
+    val dispersionCool: Color,
+    val dispersionWarm: Color,
+    val shadowElevation: Dp
+)
+
+fun liquidGlassSpec(
+    isDark: Boolean,
+    mode: LiquidGlassMode
+): LiquidGlassSpec = when (mode) {
+    LiquidGlassMode.CLEAR -> if (isDark) {
+        LiquidGlassSpec(
+            fillTop = Color(0x702A2A2E),
+            fillBottom = Color(0x5418181B),
+            specularTopRim = Color(0x8AFFFFFF),
+            specularBottomCaustic = Color(0x2BFFFFFF),
+            outerHairline = Color(0x4AFFFFFF),
+            innerRefractionRim = Color(0x33FFFFFF),
+            dispersionCool = Color(0x2E8AC8FF),
+            dispersionWarm = Color(0x1CFFE4B8),
+            shadowElevation = 18.dp
+        )
+    } else {
+        LiquidGlassSpec(
+            fillTop = Color(0xA3FFFFFF),
+            fillBottom = Color(0x7CF5F5F7),
+            specularTopRim = Color(0xFAFFFFFF),
+            specularBottomCaustic = Color(0x6BFFFFFF),
+            outerHairline = Color(0xBDFFFFFF),
+            innerRefractionRim = Color(0x85FFFFFF),
+            dispersionCool = Color(0x24007AFF),
+            dispersionWarm = Color(0x18FFFFFF),
+            shadowElevation = 12.dp
+        )
+    }
+
+    LiquidGlassMode.REGULAR -> if (isDark) {
+        LiquidGlassSpec(
+            fillTop = Color(0xBD26262A),
+            fillBottom = Color(0xA819191C),
+            specularTopRim = Color(0x69FFFFFF),
+            specularBottomCaustic = Color(0x22FFFFFF),
+            outerHairline = Color(0x38FFFFFF),
+            innerRefractionRim = Color(0x26FFFFFF),
+            dispersionCool = Color(0x2464B5FF),
+            dispersionWarm = Color(0x14FFE0B2),
+            shadowElevation = 20.dp
+        )
+    } else {
+        LiquidGlassSpec(
+            fillTop = Color(0xD9FFFFFF),
+            fillBottom = Color(0xC4F5F5F7),
+            specularTopRim = Color(0xFFFFFFFF),
+            specularBottomCaustic = Color(0x7DFFFFFF),
+            outerHairline = Color(0xD6E5E5EA),
+            innerRefractionRim = Color(0xA8FFFFFF),
+            dispersionCool = Color(0x1C007AFF),
+            dispersionWarm = Color(0x14FFFFFF),
+            shadowElevation = 14.dp
+        )
+    }
+
+    LiquidGlassMode.TINTED -> if (isDark) {
+        LiquidGlassSpec(
+            fillTop = Color(0xEB26262A),
+            fillBottom = Color(0xED1B1B1E),
+            specularTopRim = Color(0x45FFFFFF),
+            specularBottomCaustic = Color(0x16FFFFFF),
+            outerHairline = Color(0x42FFFFFF),
+            innerRefractionRim = Color(0x1AFFFFFF),
+            dispersionCool = Color(0x1464B5FF),
+            dispersionWarm = Color(0x0CFFFFFF),
+            shadowElevation = 22.dp
+        )
+    } else {
+        LiquidGlassSpec(
+            fillTop = Color(0xF7FFFFFF),
+            fillBottom = Color(0xF0EFEFF4),
+            specularTopRim = Color(0xFFFFFFFF),
+            specularBottomCaustic = Color(0x8AFFFFFF),
+            outerHairline = Color(0xFFD2D2D7),
+            innerRefractionRim = Color(0xBAFFFFFF),
+            dispersionCool = Color(0x10007AFF),
+            dispersionWarm = Color(0x0CFFFFFF),
+            shadowElevation = 16.dp
+        )
+    }
+}
+
+/**
  * WWDC25 Session 356 Concentric Geometry Tokens:
  * Inner corners track outer radii minus container padding so nested tiles & wells stay concentric.
  */
@@ -89,6 +214,7 @@ data class TradePulseColors(
     val blueSoft: Color,
     val blueOnSoft: Color,
     val greenAccent: Color,
+    val greenBadge: Color,
     val greenSoft: Color,
     val greenText: Color,
     val redAccent: Color,
@@ -102,7 +228,8 @@ data class TradePulseColors(
     val chartGrid: Color,
     val glassBase: Color,
     val glassRim: Color,
-    val logoBackdrop: Color
+    val logoBackdrop: Color,
+    val sheetBg: Color
 ) {
     val surfaceWell: Color get() = subtleSurface
     val surfaceElevated: Color get() = cardBg
@@ -125,6 +252,7 @@ private val LightTradePulseColors = TradePulseColors(
     blueSoft = AppleBlueSoft,
     blueOnSoft = AppleBlueDeep,
     greenAccent = AppleGreen,
+    greenBadge = AppleGreenBadge,
     greenSoft = AppleGreenSoft,
     greenText = AppleGreenDark,
     redAccent = AppleRed,
@@ -138,7 +266,8 @@ private val LightTradePulseColors = TradePulseColors(
     chartGrid = Color(0xFFECECF0),
     glassBase = AppleGlassSurface,
     glassRim = AppleGlassBorder,
-    logoBackdrop = Color(0xFFF2F2F7)
+    logoBackdrop = Color(0xFFF5F5F7),
+    sheetBg = AppleGroupedBg
 )
 
 private val AmoledDarkTradePulseColors = TradePulseColors(
@@ -158,6 +287,7 @@ private val AmoledDarkTradePulseColors = TradePulseColors(
     blueSoft = DarkBlueSoft,
     blueOnSoft = DarkBlueOnSoft,
     greenAccent = AppleGreenDarkMode,
+    greenBadge = AppleGreenBadge,
     greenSoft = DarkGreenSoft,
     greenText = DarkGreenText,
     redAccent = AppleRedDarkMode,
@@ -171,7 +301,8 @@ private val AmoledDarkTradePulseColors = TradePulseColors(
     chartGrid = ProChartGrid,
     glassBase = Color(0xE61C1C1E),
     glassRim = Color(0x33FFFFFF),
-    logoBackdrop = Color(0xFF1C1C1E)
+    logoBackdrop = Color(0xFF1C1C1E),
+    sheetBg = AppleSheetDarkBg
 )
 
 val LocalTradePulseColors = staticCompositionLocalOf { LightTradePulseColors }
@@ -180,6 +311,8 @@ val LocalAppleTypography = staticCompositionLocalOf { DefaultAppleTypography }
 val LocalAppleSpacing = staticCompositionLocalOf { DefaultAppleSpacing }
 val LocalAdaptiveMetrics = staticCompositionLocalOf { AdaptiveViewportMetrics.Default }
 val LocalPrefersReducedMotion = staticCompositionLocalOf { false }
+val LocalLiquidGlassMode = staticCompositionLocalOf { LiquidGlassMode.REGULAR }
+val LocalLiquidGlassRefraction = staticCompositionLocalOf { true }
 val LocalUiSelfHealProfile = staticCompositionLocalOf {
     com.example.domain.UiSelfHealedDesignProfile.Default
 }
@@ -285,6 +418,16 @@ object TradePulseTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalUiSelfHealProfile.current
+
+    val liquidGlassMode: LiquidGlassMode
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalLiquidGlassMode.current
+
+    val liquidGlassRefraction: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalLiquidGlassRefraction.current
 }
 
 private fun scaleTextStyleSafely(
@@ -309,6 +452,8 @@ private fun scaleTextStyleSafely(
 @Composable
 fun TradePulseTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    liquidGlassMode: LiquidGlassMode = LiquidGlassMode.REGULAR,
+    liquidGlassRefraction: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) AmoledDarkColorScheme else LightColorScheme
@@ -405,7 +550,9 @@ fun TradePulseTheme(
         LocalAppleSpacing provides healedSpacing,
         LocalAdaptiveMetrics provides adaptive,
         LocalPrefersReducedMotion provides prefersReducedMotion,
-        LocalUiSelfHealProfile provides uiSelfHealProfile
+        LocalUiSelfHealProfile provides uiSelfHealProfile,
+        LocalLiquidGlassMode provides liquidGlassMode,
+        LocalLiquidGlassRefraction provides liquidGlassRefraction
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

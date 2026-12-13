@@ -207,6 +207,8 @@ data class TradePulseUiState(
     val language: AppLanguage = AppLanguage.ID,
     val currency: DisplayCurrency = DisplayCurrency.USD,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val liquidGlassMode: com.example.ui.theme.LiquidGlassMode = com.example.ui.theme.LiquidGlassMode.REGULAR,
+    val liquidGlassRefraction: Boolean = true,
     val usdToIdrRate: Double = 16_350.0,
     val isUsdIdrLive: Boolean = false,
     val selectedFilter: MarketCategoryFilter = MarketCategoryFilter.US_STOCK,
@@ -258,6 +260,8 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                 language = saved.language,
                 currency = saved.currency,
                 themeMode = saved.themeMode,
+                liquidGlassMode = saved.liquidGlassMode,
+                liquidGlassRefraction = saved.liquidGlassRefraction,
                 usdToIdrRate = saved.lastUsdToIdrRate,
                 selectedFilter = saved.selectedFilter,
                 sentimentState = MarketSentimentUiState.Idle,
@@ -2395,6 +2399,16 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         preferencesStore.saveThemeMode(mode)
         _uiState.update { it.copy(themeMode = mode) }
         triggerAutoCloudBackupSilently(reason = "SetThemeMode")
+    }
+
+    fun setLiquidGlassMode(mode: com.example.ui.theme.LiquidGlassMode) {
+        preferencesStore.saveLiquidGlassMode(mode)
+        _uiState.update { it.copy(liquidGlassMode = mode) }
+    }
+
+    fun setLiquidGlassRefraction(enabled: Boolean) {
+        preferencesStore.saveLiquidGlassRefraction(enabled)
+        _uiState.update { it.copy(liquidGlassRefraction = enabled) }
     }
 
     fun setCategoryFilter(filter: MarketCategoryFilter) {

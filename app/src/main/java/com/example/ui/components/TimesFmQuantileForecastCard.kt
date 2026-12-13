@@ -389,7 +389,7 @@ fun TimesFmQuantileForecastCard(
                             .weight(1f)
                             .fillMaxHeight()
                             .testTag("timesfm_downside_q10_tile"),
-                        containerColor = tpColors.redSoft.copy(alpha = if (tpColors.isDark) 0.35f else 0.7f),
+                        containerColor = if (tpColors.isDark) com.example.ui.theme.TimesFmDownsideBg else tpColors.redSoft,
                         cornerRadius = ConcentricTokens.WellRadius
                     ) {
                         Column(
@@ -399,7 +399,7 @@ fun TimesFmQuantileForecastCard(
                             Text(
                                 text = if (isId) "Batas Risiko (q10)" else "Downside Risk (q10)",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = tpColors.redText,
+                                    color = if (tpColors.isDark) com.example.ui.theme.TimesFmDownsideTitle else tpColors.redText,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.5.sp
                                 ),
@@ -433,7 +433,7 @@ fun TimesFmQuantileForecastCard(
                             .weight(1f)
                             .fillMaxHeight()
                             .testTag("timesfm_upside_q90_tile"),
-                        containerColor = tpColors.greenSoft.copy(alpha = if (tpColors.isDark) 0.35f else 0.7f),
+                        containerColor = if (tpColors.isDark) com.example.ui.theme.TimesFmUpsideBg else tpColors.greenSoft,
                         cornerRadius = ConcentricTokens.WellRadius
                     ) {
                         Column(
@@ -443,7 +443,7 @@ fun TimesFmQuantileForecastCard(
                             Text(
                                 text = if (isId) "Target Atas (q90)" else "Upside Target (q90)",
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    color = tpColors.greenText,
+                                    color = if (tpColors.isDark) com.example.ui.theme.TimesFmUpsideTitle else tpColors.greenText,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.5.sp
                                 ),
@@ -692,8 +692,8 @@ private fun TimesFmFanChartCanvas(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(ConcentricTokens.TileRadius),
-        color = tpColors.subtleSurface,
-        border = BorderStroke(1.dp, tpColors.cardBorder)
+        color = if (tpColors.isDark) com.example.ui.theme.ProChartContainerBg else tpColors.subtleSurface,
+        border = BorderStroke(1.dp, if (tpColors.isDark) com.example.ui.theme.ProChartBorder else tpColors.cardBorder)
     ) {
         Box(
             modifier = Modifier

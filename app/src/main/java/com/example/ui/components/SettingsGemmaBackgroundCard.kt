@@ -230,16 +230,13 @@ private fun SettingsGemmaBackgroundCard(
                     }
                 }
 
-                Switch(
+                AppleLiquidGlassSwitch(
                     checked = state.enabled,
                     onCheckedChange = { checked ->
                         haptics.toggle(checked)
                         onToggleEnabled(checked)
                     },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = AppleGreen
-                    ),
+                    isDark = isDark,
                     modifier = Modifier.testTag("settings_gemma_master_switch")
                 )
             }
@@ -832,14 +829,11 @@ private fun GemmaRoleToggleRow(
             )
         }
 
-        Switch(
+        AppleLiquidGlassSwitch(
             checked = isChecked,
             enabled = masterEnabled,
             onCheckedChange = onToggle,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = AppleGreen
-            ),
+            isDark = isDark,
             modifier = Modifier.testTag("gemma_role_switch_${role.name}")
         )
     }

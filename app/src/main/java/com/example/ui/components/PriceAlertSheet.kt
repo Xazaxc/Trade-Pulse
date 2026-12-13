@@ -441,9 +441,10 @@ fun PriceAlertBottomSheet(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Switch(
+                            AppleLiquidGlassSwitch(
                                 checked = alert.enabled,
-                                onCheckedChange = { onToggleAlert(alert.id, it) }
+                                onCheckedChange = { onToggleAlert(alert.id, it) },
+                                isDark = tpColors.isDark
                             )
                             IconButton(
                                 onClick = { onDeleteAlert(alert.id) }

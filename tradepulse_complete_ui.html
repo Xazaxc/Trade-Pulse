@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TradePulse — Exact 1:1 Android UI Replica (All Screens, Charts, Sheets & Tokens)</title>
+  <!--
+  ==============================================================================
+  TRADEPULSE — EXACT 1:1 VISUAL REPLICA OF THE REAL ANDROID JETPACK COMPOSE APP
+  ==============================================================================
+  SOURCE OF TRUTH MAPPED FROM KOTLIN / COMPOSE:
+  - Theme & Palette : app/src/main/java/com/example/ui/theme/Color.kt & Theme.kt
+  - Brand Emblem    : LiquidGlassHeader.kt -> TradePulseSquircleLogo (EXACT SVG!)
+  - Bottom Dock     : LiquidGlassBottomBar.kt -> FloatingLiquidGlassNavBar (3 tabs)
+  - Screen 1        : MarketsScreen.kt + PersistentHoldingsSummaryWidget.kt +
+                      GlobalMarketsDashboardCard.kt + LiveTickerTape.kt
+  - Screen 2        : AssetDetailScreen.kt + NativeCandlestickChart.kt +
+                      ChartIndicatorSubPanels.kt + TimesFmQuantileForecastCard.kt +
+                      CandlestickForecastCard.kt + WalkForwardBacktestCard.kt
+  - Screen 3        : PortfolioScreen.kt (All 6 sub-tabs: Kurva, Pantau/Heatmap,
+                      Kuant/Rebalance, Jurnal, Psikologi, Emas Antam/Digital)
+  - Screen 4        : CalculatorScreen.kt (Ukuran Posisi & Simulasi DCA)
+  - Modal Sheets    : SettingsAndLogsDialog.kt (Cloud Backup, Check Update GitHub,
+                      Hybrid AI, Telemetry, Self-Healing), OnboardingAndTutorialCards.kt,
+                      PriceAlertSheet.kt, NewsPreviewDialog.kt
+
+  INSTRUCTIONS FOR AI VISUAL REDESIGN:
+  1. DO NOT CHANGE THE TRADEPULSE LOGO (`data-keep-existing-logo="tradepulse"`).
+  2. KEEP ALL CSS TOKENS (`:root` and `[data-theme="dark"]`), `data-screen`,
+     `data-subtab`, `data-component`, and `data-modal` attributes so the redesigned
+     HTML can be translated 1:1 back to Jetpack Compose.
+  3. KEEP TRUE STOCK-CHART GREEN (#34C759 light / #30D158 dark / #248A3D solid pill)
+     AND PURE AMOLED BLACK (#000000) IN DARK MODE.
+  ==============================================================================
+  -->
+  <style>
+    /* =========================================================================
+       1. EXACT Color.kt & Theme.kt TOKENS — LIGHT MODE
+       ========================================================================= */
+    :root {
+      --apple-blue: #007AFF;
+      --apple-blue-bright: #0055D4;
+      --apple-blue-deep: #004FC4;
+      --apple-blue-soft: #EBF3FF;
+      --apple-blue-on-soft: #004FC4;
+
+      /* True Stock-Chart Green (Official iOS Stocks) */
+      --apple-green: #34C759;
+      --apple-green-dark: #1F7A36;
+      --apple-green-badge: #248A3D;
+      --apple-green-soft: #E6F7EC;
+      --apple-green-text: #1F7A36;
+
+      --apple-red: #FF3B30;
+      --apple-red-dark: #AD1A1A;
+      --apple-red-soft: #FDECEB;
+      --apple-red-text: #AD1A1A;
+
+      --apple-amber: #FF9500;
+      --apple-amber-soft: #FEF4E2;
+      --apple-amber-text: #753400;
+
+      --apple-purple: #8B5CF6;
+      --gold-card-bg: #FFFCF3;
+      --gold-card-border: #EED07D;
+
+      /* Neutral Grouped Apple Canvas */
+      --canvas-bg: #F2F2F7;
+      --card-bg: #FFFFFF;
+      --card-border: #E5E5EA;
+      --subtle-surface: #F2F2F7;
+      --pill-bg: #E5E5EA;
+      --hairline: #E5E5EA;
+      --glass-chrome-bg: rgba(255, 255, 255, 0.88);
+      --glass-chrome-border: rgba(0, 0, 0, 0.08);
+      --dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(242, 242, 247, 0.94));
+      --dock-inactive: #3C3C43;
+
+      --text-primary: #000000;
+      --text-secondary: #3C3C43;
+      --text-muted: #636366;
+      --text-subtle: #8E8E93;
+
+      /* Hero Blue Gradient */
+      --hero-grad: linear-gradient(135deg, #007AFF 0%, #0058D6 54%, #0040A8 100%);
+      /* Frosted White Inner Bento Well (PersistentHoldingsSummaryWidget.kt) */
+      --frosted-well-bg: rgba(255, 255, 255, 0.95);
+      --frosted-subtile-bg: #F5F5F7;
+      --frosted-ink: #111113;
+      --frosted-sub-ink: #48484A;
+
+      /* Filled TimesFM Risk/Target Cards */
+      --downside-card-bg: #FDECEB;
+      --downside-card-border: rgba(255, 59, 48, 0.28);
+      --downside-title: #AD1A1A;
+      --downside-val: #111113;
+      --upside-card-bg: #E6F7EC;
+      --upside-card-border: rgba(52, 199, 89, 0.30);
+      --upside-title: #1F7A36;
+      --upside-val: #111113;
+
+      /* Institutional Pro Candlestick Chart (Always Obsidian) */
+      --chart-bg: #0A0A0C;
+      --chart-surface: #1A1A1C;
+      --chart-border: #2C2C2E;
+      --chart-grid: #1F1F23;
+      --chart-bull: #30D158;
+      --chart-bear: #FF4D42;
+      --chart-rsi: #C084FC;
+
+      /* ConcentricTokens */
+      --r-hero: 30px;
+      --r-card: 26px;
+      --r-sheet: 30px;
+      --r-tile: 18px;
+      --r-well: 14px;
+      --r-pill: 999px;
+      --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.06);
+      --shadow-dock: 0 14px 32px rgba(0, 0, 0, 0.16);
+    }
+
+    /* =========================================================================
+       2. EXACT Color.kt & Theme.kt TOKENS — PURE AMOLED DARK MODE
+       ========================================================================= */
+    [data-theme="dark"] {
+      --apple-blue: #0A84FF;
+      --apple-blue-bright: #0058CC;
+      --apple-blue-soft: rgba(10, 132, 255, 0.20);
+      --apple-blue-on-soft: #64B5FF;
+
+      --apple-green: #30D158;
+      --apple-green-badge: #248A3D;
+      --apple-green-soft: rgba(48, 209, 88, 0.18);
+      --apple-green-text: #30D158;
+
+      --apple-red: #FF453A;
+      --apple-red-soft: rgba(255, 69, 58, 0.22);
+      --apple-red-text: #FF6E66;
+
+      --apple-amber: #FF9F0A;
+      --apple-amber-soft: rgba(255, 159, 10, 0.22);
+      --apple-amber-text: #FFBD59;
+
+      --apple-purple: #C973FF;
+      --gold-card-bg: #1C1910;
+      --gold-card-border: #6B5018;
+
+      --canvas-bg: #000000;
+      --card-bg: #141416;
+      --card-border: #2C2C2E;
+      --subtle-surface: #1E1E21;
+      --pill-bg: #2C2C2E;
+      --hairline: #38383A;
+      --glass-chrome-bg: rgba(28, 28, 30, 0.86);
+      --glass-chrome-border: rgba(255, 255, 255, 0.12);
+      --dock-bg: linear-gradient(180deg, rgba(28, 28, 30, 0.92), rgba(18, 18, 20, 0.95));
+      --dock-inactive: #EBEBF5;
+
+      --text-primary: #FFFFFF;
+      --text-secondary: #EBEBF5;
+      --text-muted: #AEAEB2;
+      --text-subtle: #8E8E93;
+
+      --hero-grad: linear-gradient(135deg, #0A58CA 0%, #0047B3 54%, #00358C 100%);
+
+      /* Exact Deep Crimson & Deep Emerald Filled Cards from Real App Screenshot */
+      --downside-card-bg: #581D1A;
+      --downside-card-border: rgba(255, 110, 102, 0.28);
+      --downside-title: #FF8A80;
+      --downside-val: #FFFFFF;
+      --upside-card-bg: #1E5D35;
+      --upside-card-border: rgba(48, 209, 88, 0.30);
+      --upside-title: #6EE79A;
+      --upside-val: #FFFFFF;
+
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.48);
+      --shadow-dock: 0 18px 38px rgba(0, 0, 0, 0.78);
+    }
+
+    /* =========================================================================
+       3. BASE & PREVIEW CHROME
+       ========================================================================= */
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      background: var(--canvas-bg);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 12px;
+    }
+
+    .mono {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    /* Exact Android Device Viewport (Edge-to-Edge) */
+    .phone-frame {
+      width: 100%;
+      max-width: 412px;
+      height: 865px;
+      background: var(--canvas-bg);
+      border-radius: 42px;
+      border: 2px solid #27272A;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Fake Android Status Bar */
+    .status-bar {
+      height: 28px;
+      padding: 6px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      flex-shrink: 0;
+      z-index: 25;
+    }
+
+    /* =========================================================================
+       4. EXACT LIQUID GLASS CHROME SURFACES & COMPONENTS
+       ========================================================================= */
+    .glass-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--glass-chrome-bg);
+      border: 1px solid var(--glass-chrome-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    }
+
+    .glass-capsule {
+      display: inline-flex;
+      align-items: center;
+      background: var(--glass-chrome-bg);
+      border: 1px solid var(--glass-chrome-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 999px;
+      padding: 4px 6px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+    }
+    .capsule-btn {
+      width: 38px;
+      height: 36px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .capsule-divider { width: 1px; height: 18px; background: var(--hairline); }
+
+    /* Screen Area */
+    .viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 14px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: none;
+    }
+    .viewport::-webkit-scrollbar { display: none; }
+
+    .screen { display: none; flex-direction: column; gap: 12px; }
+    .screen.active { display: flex; }
+    .subpanel { display: none; flex-direction: column; gap: 11px; }
+    .subpanel.active { display: flex; }
+
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .col { display: flex; flex-direction: column; gap: 2px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      padding-left: 4px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-card);
+      padding: 15px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .well {
+      background: var(--subtle-surface);
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-well);
+      padding: 10px 11px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .pill-green { background: var(--apple-green-soft); color: var(--apple-green-text); }
+    .pill-green-solid { background: var(--apple-green-badge); color: #FFFFFF; }
+    .pill-red { background: var(--apple-red-soft); color: var(--apple-red-text); }
+    .pill-blue { background: var(--apple-blue-soft); color: var(--apple-blue-on-soft); }
+    .pill-amber { background: var(--apple-amber-soft); color: var(--apple-amber-text); }
+    .up { color: var(--apple-green-text); }
+    .down { color: var(--apple-red-text); }
+
+    /* =========================================================================
+       5. EXACT PersistentHoldingsSummaryWidget (Blue Hero + Frosted White Well)
+       ========================================================================= */
+    .wealth-hero {
+      background: var(--hero-grad);
+      border-radius: var(--r-hero);
+      padding: 14px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 14px 30px rgba(0, 122, 255, 0.30);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wealth-hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 12% 10%, rgba(255,255,255,0.34), rgba(255,255,255,0.06) 52%, transparent 72%);
+      pointer-events: none;
+    }
+    .wealth-header-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #FFFFFF;
+    }
+    .wealth-add-btn {
+      border: none;
+      border-radius: 999px;
+      background: #FFFFFF;
+      color: #007AFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .frosted-white-well {
+      position: relative;
+      z-index: 1;
+      background: var(--frosted-well-bg);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 18px;
+      padding: 12px;
+      color: var(--frosted-ink);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .frosted-subtile {
+      background: var(--frosted-subtile-bg);
+      border-radius: 13px;
+      padding: 8px 10px;
+    }
+
+    /* Standard Blue Hero Card (PortfolioScreen & CalculatorScreen) */
+    .blue-hero {
+      background: var(--hero-grad);
+      border-radius: var(--r-hero);
+      padding: 18px;
+      color: #FFFFFF;
+      box-shadow: 0 14px 30px rgba(0, 122, 255, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .blue-hero-well {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 9px 12px;
+    }
+
+    /* =========================================================================
+       6. EXACT UNDERLINE TEXT TABS (Matches Real Screenshot!)
+       ========================================================================= */
+    .underline-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--hairline);
+      margin-top: 2px;
+    }
+    .underline-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 4px;
+      cursor: pointer;
+      position: relative;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .underline-tab.active { color: var(--apple-blue); }
+    .underline-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      bottom: -1px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--apple-blue);
+    }
+
+    /* Segmented Track */
+    .seg-track {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--subtle-surface);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--card-bg);
+      color: var(--apple-blue);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20);
+    }
+
+    /* Horizontal Chips */
+    .chip-strip {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+    }
+    .chip-strip::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-secondary);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--apple-blue);
+      border-color: var(--apple-blue);
+      color: #FFFFFF;
+    }
+
+    /* Ticker Tape */
+    .ticker-tape {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 2px 0;
+    }
+    .ticker-tape::-webkit-scrollbar { display: none; }
+    .ticker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    /* Asset Row Card */
+    .asset-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 12px;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .asset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 11px;
+      padding: 12px 13px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    /* Filled TimesFM Risk/Target Cards (Exact Screenshot Match) */
+    .timesfm-downside {
+      background: var(--downside-card-bg);
+      border: 1px solid var(--downside-card-border);
+      border-radius: 18px;
+      padding: 13px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .timesfm-upside {
+      background: var(--upside-card-bg);
+      border: 1px solid var(--upside-card-border);
+      border-radius: 18px;
+      padding: 13px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Outlined Bottom CTA (Exact Screenshot Match: "Catat Setup NDX ke Jurnal Trading") */
+    .outline-cta-btn {
+      width: 100%;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--apple-blue);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 14px 16px;
+      border-radius: 18px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--apple-blue), var(--apple-blue-bright));
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 10px 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-soft {
+      border: none;
+      border-radius: 999px;
+      background: var(--apple-blue-soft);
+      color: var(--apple-blue-on-soft);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 13px;
+      cursor: pointer;
+    }
+
+    /* Heatmap Treemap */
+    .heatmap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .heat-tile {
+      border-radius: 12px;
+      padding: 11px 10px;
+      color: #FFFFFF;
+      min-height: 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.28);
+    }
+    .heat-tile.span-2 { grid-column: span 2; }
+
+    /* =========================================================================
+       7. EXACT FloatingLiquidGlassNavBar (3 REAL TABS + SLIDING BLUE LENS!)
+       ========================================================================= */
+    .floating-dock-wrap {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 14px;
+      z-index: 30;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .floating-dock-wrap.hidden {
+      transform: translateY(90px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .floating-dock {
+      height: 60px;
+      border-radius: 999px;
+      background: var(--dock-bg);
+      border: 1px solid var(--glass-chrome-border);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: var(--shadow-dock);
+      padding: 4.5px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      position: relative;
+    }
+    .dock-sliding-lens {
+      position: absolute;
+      top: 4.5px;
+      bottom: 4.5px;
+      left: 4.5px;
+      width: calc((100% - 9px) / 3);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #0A84FF 0%, #0058CC 100%);
+      box-shadow: 0 6px 16px rgba(10, 132, 255, 0.42), inset 0 1px 0 rgba(255,255,255,0.35);
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1;
+    }
+    .dock-tab {
+      position: relative;
+      z-index: 2;
+      border: none;
+      background: transparent;
+      color: var(--dock-inactive);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dock-tab.active { color: #FFFFFF; }
+
+    /* =========================================================================
+       8. AUTHENTIC iOS BOTTOM SHEETS (Settings, Onboarding, Alert, News)
+       ========================================================================= */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .ios-sheet {
+      width: 100%;
+      max-height: 91%;
+      background: var(--canvas-bg);
+      border-radius: 30px 30px 0 0;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.55);
+    }
+    .sheet-grabber {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--text-muted);
+      opacity: 0.35;
+      margin: 8px auto 2px;
+    }
+    .sheet-sticky-header {
+      padding: 8px 18px 10px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sheet-body {
+      overflow-y: auto;
+      padding: 12px 16px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .switch {
+      width: 46px;
+      height: 27px;
+      border-radius: 999px;
+      background: var(--apple-green);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .switch::after {
+      content: "";
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.28);
+    }
+    .divider { height: 1px; background: var(--hairline); }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================================================
+       PURE TRADEPULSE ANDROID APP UI (ZERO EXTERNAL TOOLBARS)
+       ========================================================================= -->
+  <div class="phone-frame" data-component="tradepulse_android_app">
+    <div class="status-bar">
+      <span class="mono">6:09</span>
+      <span>📶 🔋</span>
+    </div>
+
+    <!-- MAIN SCROLLABLE VIEWPORT -->
+    <div class="viewport">
+
+      <!-- ===================================================================
+           SCREEN 1: MARKETS (MarketsScreen.kt)
+           =================================================================== -->
+      <section class="screen active" id="screen-markets" data-screen="markets">
+
+        <!-- EXACT LiquidGlassHeader.kt -->
+        <div class="row-between" style="padding:2px 0 4px;" data-component="liquid_glass_header">
+          <!-- KEEP EXISTING TRADEPULSE LOGO ASSET (EXACT SVG FROM TradePulseSquircleLogo) -->
+          <div class="row" style="gap:10px;" data-keep-existing-logo="tradepulse">
+            <svg width="42" height="42" viewBox="0 0 100 100" aria-label="TradePulse Squircle Logo">
+              <defs>
+                <linearGradient id="tpDarkBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#222226"/>
+                  <stop offset="50%" stop-color="#161618"/>
+                  <stop offset="100%" stop-color="#0A0A0C"/>
+                </linearGradient>
+                <radialGradient id="tpDarkGlow" cx="72%" cy="28%" r="72%">
+                  <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#0A84FF" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="tpPulseGrad" x1="23%" y1="62%" x2="76%" y2="28%">
+                  <stop offset="0%" stop-color="#0058CC"/>
+                  <stop offset="50%" stop-color="#0A84FF"/>
+                  <stop offset="100%" stop-color="#64B5FF"/>
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" width="98" height="98" rx="28" fill="url(#tpDarkBg)" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+              <rect x="1" y="1" width="98" height="98" rx="28" fill="url(#tpDarkGlow)"/>
+              <!-- 3 Ascending Market Pillars -->
+              <rect x="26.4" y="52.8" width="9.5" height="21.2" rx="4" fill="#0058CC" fill-opacity="0.40"/>
+              <rect x="45.5" y="40.3" width="9.5" height="33.7" rx="4" fill="#0A84FF" fill-opacity="0.54"/>
+              <rect x="64.6" y="27.8" width="9.5" height="46.2" rx="4" fill="#64B5FF" fill-opacity="0.70"/>
+              <!-- Signature Pulse Trend Wave -->
+              <polyline points="22.9,61.8 41.0,41.7 53.5,53.5 75.7,27.8" fill="none" stroke="#0A84FF" stroke-opacity="0.38" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="22.9,61.8 41.0,41.7 53.5,53.5 75.7,27.8" fill="none" stroke="url(#tpPulseGrad)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="75.7" cy="27.8" r="7" fill="#38BDF8" fill-opacity="0.44"/>
+              <circle cx="75.7" cy="27.8" r="4.3" fill="#E0F7FF"/>
+            </svg>
+            <div class="col">
+              <div style="font-size:18px;font-weight:800;letter-spacing:-0.4px;">Trade Pulse</div>
+              <div style="font-size:11px;color:var(--apple-green-text);font-weight:700;">● Live • IDR</div>
+            </div>
+          </div>
+
+          <!-- Right Floating Liquid Glass Action Capsule -->
+          <div class="glass-capsule">
+            <button class="capsule-btn" title="Cari Aset">🔍</button>
+            <div class="capsule-divider"></div>
+            <button class="capsule-btn mono" style="width:auto;padding:0 9px;font-size:11px;font-weight:800;color:var(--apple-blue);">IDR</button>
+            <div class="capsule-divider"></div>
+            <button class="capsule-btn" onclick="openSheet('sheet-settings')" title="Pengaturan">⚙️</button>
+          </div>
+        </div>
+
+        <!-- EXACT LiveTickerTape.kt -->
+        <div class="ticker-tape mono" data-component="live_ticker_tape">
+          <div class="ticker-pill" onclick="switchMainScreen('detail')"><span>NDX</span><span>26,242</span><span class="up">+1.24%</span></div>
+          <div class="ticker-pill" onclick="switchMainScreen('detail')"><span>IHSG</span><span>7,412</span><span class="up">+0.84%</span></div>
+          <div class="ticker-pill" onclick="switchMainScreen('detail')"><span>GOLD</span><span>$2,748</span><span class="down">-0.41%</span></div>
+          <div class="ticker-pill" onclick="switchMainScreen('detail')"><span>BTC</span><span>$98,420</span><span class="up">+2.95%</span></div>
+        </div>
+
+        <!-- EXACT PersistentHoldingsSummaryWidget.kt (Blue Shell + Frosted White Inner Bento Well!) -->
+        <div class="wealth-hero" data-component="persistent_holdings_summary_widget">
+          <div class="wealth-header-row">
+            <div class="row" style="flex:1;min-width:0;">
+              <div style="width:34px;height:34px;border-radius:999px;background:rgba(255,255,255,0.22);display:grid;place-items:center;font-size:16px;">💼</div>
+              <div class="col" style="min-width:0;">
+                <span style="font-size:10.5px;font-weight:800;letter-spacing:0.7px;">RINGKASAN KEKAYAAN</span>
+                <span style="font-size:10.5px;opacity:0.88;">6 posisi (incl. Emas) • Sinkron 06:09</span>
+              </div>
+            </div>
+            <button class="wealth-add-btn" onclick="switchMainScreen('portfolio')">＋ Tambah</button>
+          </div>
+
+          <!-- Iconic Frosted Pure White Bento Well -->
+          <div class="frosted-white-well">
+            <div class="row-between">
+              <div class="col">
+                <span style="font-size:11px;font-weight:600;color:#48484A;">Total Kekayaan (Aset + Emas)</span>
+                <div class="mono" style="font-size:24px;font-weight:900;letter-spacing:-0.6px;color:#111113;">Rp 184.650.000</div>
+              </div>
+              <span class="pill pill-green-solid mono">+6.42%</span>
+            </div>
+            <div class="grid-3">
+              <div class="frosted-subtile">
+                <div style="font-size:9.5px;color:#636366;font-weight:600;">Modal Pokok</div>
+                <div class="mono" style="font-size:11.5px;font-weight:800;color:#111113;margin-top:2px;">Rp 173,5 Jt</div>
+              </div>
+              <div class="frosted-subtile">
+                <div style="font-size:9.5px;color:#636366;font-weight:600;">Laba / Rugi</div>
+                <div class="mono" style="font-size:11.5px;font-weight:800;color:#1F7A36;margin-top:2px;">+Rp 11,1 Jt</div>
+              </div>
+              <div class="frosted-subtile">
+                <div style="font-size:9.5px;color:#636366;font-weight:600;">Emas Antam</div>
+                <div class="mono" style="font-size:11.5px;font-weight:800;color:#006BC4;margin-top:2px;">24.50 gr</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXACT MarketsScreen Psychology Pulse Strip -->
+        <div class="row" onclick="switchMainScreen('portfolio');switchPortfolioTab('psikologi')" style="background:rgba(201,115,255,0.14);border:1px solid rgba(201,115,255,0.28);border-radius:16px;padding:9px 12px;cursor:pointer;" data-component="markets_psychology_status_card">
+          <div style="width:30px;height:30px;border-radius:999px;background:rgba(201,115,255,0.20);display:grid;place-items:center;font-size:15px;">🧠</div>
+          <div class="col" style="flex:1;min-width:0;">
+            <strong style="font-size:12px;">Disciplined Trend Follower • Kesiapan 86/100</strong>
+            <span style="font-size:10.5px;color:var(--text-muted);">Fokus pada disiplin Stop Loss &amp; hindari entry impulsif</span>
+          </div>
+          <span style="color:var(--apple-purple);font-weight:800;">›</span>
+        </div>
+
+        <!-- EXACT GlobalMarketsDashboardCard (Fear & Greed + Live Status) -->
+        <div class="card" data-component="global_markets_dashboard_card">
+          <div class="row-between">
+            <div class="col">
+              <span class="section-kicker" style="padding:0;">INDEKS SENTIMEN PASAR</span>
+              <strong style="font-size:14.5px;">Greed • Skor 67 / 100</strong>
+            </div>
+            <span class="pill pill-green">● LIVE</span>
+          </div>
+          <div style="height:8px;border-radius:999px;background:linear-gradient(90deg,#FF3B30,#FF9500,#34C759);position:relative;">
+            <div style="width:14px;height:14px;border-radius:50%;background:#FFFFFF;border:3px solid #30D158;position:absolute;top:-3px;left:67%;"></div>
+          </div>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div class="chip-strip">
+          <button class="chip active">Semua</button>
+          <button class="chip">Saham AS</button>
+          <button class="chip">Saham IDX</button>
+          <button class="chip">Kripto</button>
+          <button class="chip">Emas &amp; Komoditas</button>
+          <button class="chip">Makro</button>
+        </div>
+
+        <!-- Grouped Market Assets -->
+        <span class="section-kicker">SAHAM GLOBAL (AS) &amp; INDEKS</span>
+        <div class="col" style="gap:8px;">
+          <div class="asset-row" onclick="switchMainScreen('detail')">
+            <div class="asset-avatar" style="background:#0EA5E9;">100</div>
+            <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">NDX</strong><span style="font-size:11.5px;color:var(--text-muted);">Nasdaq 100 Index</span></div>
+            <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">26,242.63</div><span class="pill pill-green mono">+1.24%</span></div>
+          </div>
+          <div class="asset-row" onclick="switchMainScreen('detail')">
+            <div class="asset-avatar" style="background:#16A34A;">NV</div>
+            <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">NVDA</strong><span style="font-size:11.5px;color:var(--text-muted);">NVIDIA Corporation</span></div>
+            <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">$142.85</div><span class="pill pill-green mono">+3.18%</span></div>
+          </div>
+          <div class="asset-row" onclick="switchMainScreen('detail')">
+            <div class="asset-avatar" style="background:#0055D4;">BB</div>
+            <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">BBCA.JK</strong><span style="font-size:11.5px;color:var(--text-muted);">Bank Central Asia Tbk</span></div>
+            <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">Rp 10.275</div><span class="pill pill-green mono">+0.98%</span></div>
+          </div>
+          <div class="asset-row" onclick="switchMainScreen('detail')">
+            <div class="asset-avatar" style="background:#D97706;">AU</div>
+            <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">XAU/USD</strong><span style="font-size:11.5px;color:var(--text-muted);">Gold Spot / Antam</span></div>
+            <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">$2,748.40</div><span class="pill pill-red mono">-0.41%</span></div>
+          </div>
+        </div>
+
+        <!-- Berita & Analisis Terkini -->
+        <span class="section-kicker">BERITA &amp; ANALISIS TERKINI</span>
+        <div class="card" onclick="openSheet('sheet-news')" style="cursor:pointer;">
+          <div class="row-between"><span class="pill pill-blue">Makro &amp; The Fed</span><span style="font-size:11px;color:var(--text-muted);">12 mnt lalu</span></div>
+          <strong style="font-size:13.5px;line-height:1.35;">Saham Teknologi &amp; Semikonduktor Menguat Jelang Data Inflasi AS</strong>
+          <span style="font-size:11.5px;color:var(--apple-blue);font-weight:600;">Ketuk untuk pratinjau cepat →</span>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SCREEN 2: ASSET DETAIL (1:1 MATCH WITH REAL SCREENSHOT!)
+           =================================================================== -->
+      <section class="screen" id="screen-detail" data-screen="asset_detail">
+
+        <!-- Exact Floating Liquid Glass Detail Header (Matches Screenshot!) -->
+        <div class="row-between" data-component="asset_detail_header">
+          <div class="row" style="flex:1;min-width:0;">
+            <button class="glass-circle" onclick="switchMainScreen('markets')" title="Kembali">←</button>
+            <div class="asset-avatar" style="background:#29A8DF;width:42px;height:42px;font-size:13px;">100</div>
+            <div class="col" style="min-width:0;">
+              <div class="row" style="gap:5px;"><strong style="font-size:17px;">NDX</strong><span style="font-size:14px;opacity:0.8;">🌙</span></div>
+              <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Nasdaq 100 Index</span>
+            </div>
+          </div>
+          <!-- Unified Liquid Glass Action Capsule: Bookmark | Bell | Blue + -->
+          <div class="glass-capsule">
+            <button class="capsule-btn" title="Watchlist">🔖</button>
+            <div class="capsule-divider"></div>
+            <button class="capsule-btn" onclick="openSheet('sheet-alert')" title="Alert Harga">🔔</button>
+            <div class="capsule-divider"></div>
+            <button class="capsule-btn" style="color:var(--apple-blue);font-weight:900;font-size:18px;" onclick="switchMainScreen('portfolio')" title="Tambah">⊕</button>
+          </div>
+        </div>
+
+        <!-- Pro Obsidian Candlestick Chart + Volume + RSI(14) -->
+        <div style="background:var(--chart-bg);border:1px solid var(--chart-border);border-radius:20px;padding:12px;color:#fff;display:flex;flex-direction:column;gap:8px;" data-component="native_candlestick_chart">
+          <div class="row-between">
+            <div>
+              <div class="mono" style="font-size:21px;font-weight:900;">26,242.63</div>
+              <div class="mono" style="font-size:11px;color:#30D158;font-weight:700;">+321.45 (+1.24%) • EMA 20/50</div>
+            </div>
+            <span class="pill pill-green" style="font-size:10px;">● LIVE</span>
+          </div>
+          <svg viewBox="0 0 340 135" width="100%" height="135">
+            <line x1="0" y1="26" x2="340" y2="26" stroke="#1F1F23" stroke-dasharray="3 3"/>
+            <line x1="0" y1="64" x2="340" y2="64" stroke="#1F1F23" stroke-dasharray="3 3"/>
+            <line x1="0" y1="100" x2="340" y2="100" stroke="#1F1F23" stroke-dasharray="3 3"/>
+            <g stroke-width="1.6" stroke-linecap="round">
+              <line x1="22" y1="74" x2="22" y2="102" stroke="#FF4D42"/><rect x="17" y="80" width="10" height="15" rx="2" fill="#FF4D42"/>
+              <line x1="50" y1="62" x2="50" y2="92" stroke="#30D158"/><rect x="45" y="68" width="10" height="18" rx="2" fill="#30D158"/>
+              <line x1="78" y1="54" x2="78" y2="82" stroke="#30D158"/><rect x="73" y="59" width="10" height="15" rx="2" fill="#30D158"/>
+              <line x1="106" y1="58" x2="106" y2="86" stroke="#FF4D42"/><rect x="101" y="63" width="10" height="15" rx="2" fill="#FF4D42"/>
+              <line x1="134" y1="44" x2="134" y2="74" stroke="#30D158"/><rect x="129" y="50" width="10" height="16" rx="2" fill="#30D158"/>
+              <line x1="162" y1="36" x2="162" y2="64" stroke="#30D158"/><rect x="157" y="42" width="10" height="15" rx="2" fill="#30D158"/>
+              <line x1="190" y1="40" x2="190" y2="68" stroke="#FF4D42"/><rect x="185" y="46" width="10" height="14" rx="2" fill="#FF4D42"/>
+              <line x1="218" y1="26" x2="218" y2="54" stroke="#30D158"/><rect x="213" y="32" width="10" height="16" rx="2" fill="#30D158"/>
+              <line x1="246" y1="20" x2="246" y2="46" stroke="#30D158"/><rect x="241" y="25" width="10" height="15" rx="2" fill="#30D158"/>
+              <line x1="274" y1="14" x2="274" y2="40" stroke="#30D158"/><rect x="269" y="19" width="10" height="15" rx="2" fill="#30D158"/>
+            </g>
+            <path d="M 22 88 Q 100 66, 175 52 T 278 26" fill="none" stroke="#0A84FF" stroke-width="2"/>
+            <!-- Volume Bars -->
+            <g opacity="0.45">
+              <rect x="17" y="118" width="10" height="14" fill="#FF4D42"/><rect x="45" y="112" width="10" height="20" fill="#30D158"/>
+              <rect x="73" y="116" width="10" height="16" fill="#30D158"/><rect x="101" y="120" width="10" height="12" fill="#FF4D42"/>
+              <rect x="129" y="110" width="10" height="22" fill="#30D158"/><rect x="157" y="115" width="10" height="17" fill="#30D158"/>
+              <rect x="185" y="121" width="10" height="11" fill="#FF4D42"/><rect x="213" y="109" width="10" height="23" fill="#30D158"/>
+              <rect x="241" y="113" width="10" height="19" fill="#30D158"/><rect x="269" y="107" width="10" height="25" fill="#30D158"/>
+            </g>
+            <text x="292" y="27" fill="#30D158" font-size="9.5" font-weight="800" font-family="monospace">26,242</text>
+            <text x="292" y="67" fill="#8E8E93" font-size="9" font-family="monospace">25,940</text>
+          </svg>
+          <!-- RSI(14) Sub-Panel -->
+          <div style="border-top:1px solid #2C2C2E;padding-top:6px;">
+            <div class="row-between" style="font-size:10px;color:#AEAEB2;"><span>RSI (14)</span><strong class="mono" style="color:#C084FC;">58.4</strong></div>
+            <svg viewBox="0 0 340 26" width="100%" height="26"><polyline points="4,20 50,16 105,13 160,17 220,10 280,12 332,9" fill="none" stroke="#C084FC" stroke-width="1.8"/></svg>
+          </div>
+          <div class="seg-track" style="background:#1C1C1E;">
+            <button class="seg-btn">15m</button><button class="seg-btn">1H</button><button class="seg-btn active">1D</button><button class="seg-btn">1W</button><button class="seg-btn">1M</button><button class="seg-btn">1Y</button>
+          </div>
+        </div>
+
+        <!-- EXACT UNDERLINE TABS FROM SCREENSHOT -->
+        <div class="underline-tabs" data-component="detail_forecast_underline_tabs">
+          <button class="underline-tab" onclick="switchDetailTab('gauge', this)">Gauge Teknikal</button>
+          <button class="underline-tab" onclick="switchDetailTab('candle', this)">Proyeksi Candle</button>
+          <button class="underline-tab active" onclick="switchDetailTab('timesfm', this)">Prediksi TimesFM</button>
+        </div>
+
+        <!-- Tab 2A: Gauge Teknikal + Fibonacci -->
+        <div class="subpanel" id="detail-gauge" data-subtab="detail_gauge">
+          <div class="card">
+            <div class="row-between"><strong style="font-size:15px;">Gauge Teknikal</strong><span class="pill pill-green">BELI KUAT</span></div>
+            <div class="grid-3">
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Jual</div><strong class="mono down">2</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Netral</div><strong class="mono">2</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Beli</div><strong class="mono up">14</strong></div>
+            </div>
+            <div class="grid-2">
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Fib 0.382</div><strong class="mono">25,840.10</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Fib 0.618</div><strong class="mono">25,412.50</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2B: Proyeksi Candle + Walk-Forward Backtest -->
+        <div class="subpanel" id="detail-candle" data-subtab="detail_candle">
+          <div class="card">
+            <div class="row-between"><strong style="font-size:15px;">Proyeksi Candle &amp; Backtest</strong><span class="pill pill-green">Win Rate 68.4%</span></div>
+            <div class="grid-3">
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Profit Factor</div><strong class="mono up">1.92</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Max DD</div><strong class="mono down">-4.1%</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Sampel</div><strong class="mono">90 Hari</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2C: EXACT Prediksi TimesFM Card (1:1 Match with Screenshot + Fixes!) -->
+        <div class="subpanel active" id="detail-timesfm" data-subtab="detail_timesfm">
+          <div class="card" data-component="timesfm_quantile_forecast_card">
+            <div class="row-between">
+              <div class="row" style="flex:1;min-width:0;">
+                <div style="width:40px;height:40px;border-radius:12px;background:var(--apple-blue-soft);color:var(--apple-blue-on-soft);display:grid;place-items:center;font-size:18px;flex-shrink:0;">📈</div>
+                <div class="col" style="min-width:0;">
+                  <strong style="font-size:15px;">Prediksi Harga TimesFM</strong>
+                  <span style="font-size:11px;color:var(--text-muted);">Proyeksi 14 hari ke depan (30 hari data)</span>
+                </div>
+              </div>
+              <span class="pill pill-red">↘ BEARISH</span>
+            </div>
+
+            <!-- 3 Hari / 7 Hari / 14 Hari Selector -->
+            <div class="seg-track">
+              <button class="seg-btn">3 Hari</button>
+              <button class="seg-btn">7 Hari</button>
+              <button class="seg-btn active">14 Hari</button>
+            </div>
+
+            <!-- Dark Inner Quantile Fan Container (Collision-Free Labels!) -->
+            <div style="background:var(--chart-surface);border-radius:18px;padding:12px 10px;">
+              <svg viewBox="0 0 340 116" width="100%" height="116">
+                <polygon points="145,58 240,22 240,94" fill="rgba(255, 110, 102, 0.16)"/>
+                <polygon points="145,58 240,38 240,78" fill="rgba(255, 110, 102, 0.28)"/>
+                <polyline points="10,60 36,64 62,56 90,54 118,59 145,58" fill="none" stroke="#0A84FF" stroke-width="2.4" stroke-linecap="round"/>
+                <line x1="145" y1="58" x2="240" y2="61" stroke="#FF6E66" stroke-width="2.6" stroke-dasharray="5 3"/>
+                <circle cx="145" cy="58" r="4" fill="#0A84FF"/>
+                <circle cx="240" cy="61" r="4" fill="#FF6E66"/>
+                <!-- Separated Non-Overlapping Price Callout Pills -->
+                <text x="248" y="26" fill="#6EE79A" font-size="9.5" font-weight="800" font-family="monospace">q90 27,361</text>
+                <text x="248" y="64" fill="#FFFFFF" font-size="9.5" font-weight="800" font-family="monospace">q50 26,242</text>
+                <text x="248" y="96" fill="#FF8A80" font-size="9.5" font-weight="800" font-family="monospace">q10 25,123</text>
+                <text x="122" y="109" fill="#8E8E93" font-size="8.5" font-weight="700">SAAT INI</text>
+                <text x="224" y="109" fill="#8E8E93" font-size="8.5" font-weight="700">+14H</text>
+              </svg>
+            </div>
+
+            <!-- Legend Row -->
+            <div class="row" style="flex-wrap:wrap;gap:10px;font-size:10.5px;color:var(--text-muted);">
+              <span><span style="color:#0A84FF;">●</span> Riwayat</span>
+              <span><span style="color:#FF6E66;">●</span> Target (q50)</span>
+              <span><span style="color:#FF6E66;opacity:0.55;">●</span> Zona 50%</span>
+              <span><span style="color:#FF6E66;opacity:0.30;">●</span> Batas 80%</span>
+            </div>
+
+            <!-- 3 Metric Cards -->
+            <div class="grid-3">
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Target (q50)</div><strong class="mono" style="font-size:12.5px;">26,242.63</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Exp. Return</div><strong class="mono down" style="font-size:12.5px;">-0.27%</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Volatilitas</div><strong class="mono" style="font-size:12.5px;color:var(--apple-amber-text);">2.59%</strong></div>
+            </div>
+
+            <!-- 2 Filled Risk / Target Cards (Exact Deep Crimson & Deep Emerald from Screenshot!) -->
+            <div class="grid-2">
+              <div class="timesfm-downside">
+                <span style="font-size:11px;font-weight:700;color:var(--downside-title);">Downside Risk (q10)</span>
+                <strong class="mono" style="font-size:16px;color:var(--downside-val);">25,123.94</strong>
+                <span style="font-size:10px;color:var(--text-muted);line-height:1.3;">Referensi Support / Stop-Loss</span>
+              </div>
+              <div class="timesfm-upside">
+                <span style="font-size:11px;font-weight:700;color:var(--upside-title);">Upside Target (q90)</span>
+                <strong class="mono" style="font-size:16px;color:var(--upside-val);">27,361.32</strong>
+                <span style="font-size:10px;color:var(--text-muted);line-height:1.3;">Referensi Resistance / Take-Profit</span>
+              </div>
+            </div>
+
+            <!-- AI Risk & Scenario Box -->
+            <div class="well" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="row-between">
+                <strong style="font-size:12.5px;">✨ Analisis Risiko &amp; Skenario AI</strong>
+                <button class="btn-soft" style="border:1px solid var(--apple-blue);background:transparent;">Analisis</button>
+              </div>
+              <span style="font-size:11px;color:var(--text-muted);line-height:1.4;">Skenario dasar memperkirakan konsolidasi di dekat 26,242 dengan batas risiko utama di 25,123.</span>
+            </div>
+
+            <div style="font-size:10.5px;color:var(--text-muted);">ⓘ Probabilistic AI Forecast — Not Financial Advice</div>
+          </div>
+        </div>
+
+        <!-- Bottom Action CTA (Exact Screenshot Match!) -->
+        <button class="outline-cta-btn" onclick="switchMainScreen('portfolio');switchPortfolioTab('jurnal')">Catat Setup NDX ke Jurnal Trading</button>
+      </section>
+
+      <!-- ===================================================================
+           SCREEN 3: PORTOFOLIO (Exact Apple HIG Large Title + All 6 Sub-Tabs)
+           =================================================================== -->
+      <section class="screen" id="screen-portfolio" data-screen="portfolio">
+        <div class="row-between" style="padding:2px 2px 0;">
+          <div class="col">
+            <h1 style="font-size:30px;font-weight:800;letter-spacing:-0.8px;">Portofolio</h1>
+            <span style="font-size:12px;color:var(--text-muted);font-weight:500;">6 posisi aktif • 12 pantauan</span>
+          </div>
+          <div class="row" style="gap:6px;">
+            <span class="glass-capsule mono" style="padding:7px 11px;font-size:11.5px;font-weight:800;color:var(--apple-blue);">IDR</span>
+            <button class="glass-capsule" onclick="openSheet('sheet-onboarding')" style="padding:7px 11px;font-size:11.5px;font-weight:700;color:var(--apple-blue-on-soft);cursor:pointer;">? Cara Pakai ⌄</button>
+          </div>
+        </div>
+
+        <div class="blue-hero">
+          <div class="row-between">
+            <span style="font-size:13px;font-weight:700;opacity:0.88;">Total Nilai Portofolio</span>
+            <span class="pill pill-green-solid mono">+8.75%</span>
+          </div>
+          <div class="mono" style="font-size:29px;font-weight:900;">$12,480.50</div>
+          <div class="grid-2">
+            <div class="blue-hero-well"><div style="font-size:10.5px;opacity:0.8;">Modal Investasi</div><div class="mono" style="font-size:13.5px;font-weight:800;">$11,476.00</div></div>
+            <div class="blue-hero-well"><div style="font-size:10.5px;opacity:0.8;">Keuntungan / P&amp;L</div><div class="mono" style="font-size:13.5px;font-weight:800;color:#30D158;">+$1,004.50</div></div>
+          </div>
+        </div>
+
+        <div class="chip-strip">
+          <button class="chip active" data-ptab="kurva" onclick="switchPortfolioTab('kurva')">Kurva</button>
+          <button class="chip" data-ptab="pantau" onclick="switchPortfolioTab('pantau')">Pantau</button>
+          <button class="chip" data-ptab="kuant" onclick="switchPortfolioTab('kuant')">Kuant</button>
+          <button class="chip" data-ptab="jurnal" onclick="switchPortfolioTab('jurnal')">Jurnal</button>
+          <button class="chip" data-ptab="psikologi" onclick="switchPortfolioTab('psikologi')">Psikologi</button>
+          <button class="chip" data-ptab="emas" onclick="switchPortfolioTab('emas')">Emas</button>
+        </div>
+
+        <!-- 3.1 Kurva -->
+        <div class="subpanel active" id="ptab-kurva">
+          <div class="card">
+            <div class="row-between"><strong>Kurva Pertumbuhan</strong><span class="pill pill-green mono">+14.2%</span></div>
+            <svg viewBox="0 0 340 90" width="100%" height="90">
+              <path d="M 8 76 Q 80 65, 150 52 T 255 30 T 332 14" fill="none" stroke="#30D158" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="asset-row" onclick="switchMainScreen('detail')">
+            <div class="asset-avatar" style="background:#16A34A;">NV</div>
+            <div class="col" style="flex:1;"><strong>NVDA • 40 lembar</strong><span style="font-size:11px;color:var(--text-muted);">Avg $124.50</span></div>
+            <div style="text-align:right;"><div class="mono" style="font-weight:800;">$5,714.00</div><div class="mono up" style="font-size:11px;font-weight:700;">+$734 (+14.7%)</div></div>
+          </div>
+        </div>
+
+        <!-- 3.2 Pantau & Heatmap -->
+        <div class="subpanel" id="ptab-pantau">
+          <div class="card">
+            <div class="row-between"><strong>Heatmap Watchlist</strong><span class="pill pill-blue">1D • Absolut</span></div>
+            <div class="heatmap-grid">
+              <div class="heat-tile span-2" style="background:linear-gradient(145deg,#22C55E,#16A34A);"><strong>NVDA</strong><div><div class="mono" style="font-weight:800;">+3.18%</div><div style="font-size:10px;opacity:0.85;">NVIDIA Corp</div></div></div>
+              <div class="heat-tile" style="background:linear-gradient(145deg,#1F8F46,#166534);"><strong>BBCA</strong><div><div class="mono" style="font-weight:800;">+0.98%</div><div style="font-size:10px;opacity:0.85;">Bank BCA</div></div></div>
+              <div class="heat-tile" style="background:linear-gradient(145deg,#EF4444,#DC2626);"><strong>TSLA</strong><div><div class="mono" style="font-weight:800;">-2.14%</div><div style="font-size:10px;opacity:0.85;">Tesla Inc</div></div></div>
+              <div class="heat-tile span-2" style="background:linear-gradient(145deg,#22C55E,#15803D);"><strong>AAPL</strong><div><div class="mono" style="font-weight:800;">+1.72%</div><div style="font-size:10px;opacity:0.85;">Apple Inc</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.3 Kuant & Rebalance -->
+        <div class="subpanel" id="ptab-kuant">
+          <div class="card">
+            <div class="row-between"><strong>Analitik Kuantitatif &amp; VaR</strong><span class="pill pill-green">Sharpe 1.84</span></div>
+            <div class="grid-3">
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">VaR 95%</div><strong class="mono down">-$248</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Beta</div><strong class="mono">1.12</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Volatilitas</div><strong class="mono">16.4%</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.4 Jurnal -->
+        <div class="subpanel" id="ptab-jurnal">
+          <div class="card">
+            <div class="row-between"><strong>Jurnal Trading</strong><button class="btn-primary" style="padding:7px 12px;font-size:11px;">+ Catat</button></div>
+            <div class="well row-between"><div class="col"><strong>LONG NVDA • Disiplin</strong><span style="font-size:11px;color:var(--text-muted);">$134.00 → $142.85</span></div><span class="pill pill-green mono">+$354</span></div>
+          </div>
+        </div>
+
+        <!-- 3.5 Psikologi -->
+        <div class="subpanel" id="ptab-psikologi">
+          <div class="card">
+            <div class="row-between"><strong>Studio Psikologi &amp; Prediksi Live</strong><span class="pill pill-green mono">86/100</span></div>
+            <div class="well"><strong style="font-size:12.5px;">Disciplined Trend Follower</strong><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Kepatuhan Stop Loss 92% • Risiko FOMO rendah</div></div>
+          </div>
+        </div>
+
+        <!-- 3.6 Emas -->
+        <div class="subpanel" id="ptab-emas">
+          <div class="card" style="background:var(--gold-card-bg);border-color:var(--gold-card-border);">
+            <div class="row-between"><strong>Pelacak Emas Digital &amp; Fisik</strong><span class="pill pill-amber mono">24.50 gr</span></div>
+            <div class="grid-2">
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Antam Retail</div><strong class="mono">Rp 1.542.000</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Antam Buyback</div><strong class="mono">Rp 1.394.000</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SCREEN 4: KALKULATOR (Exact Apple HIG Large Title + Position/DCA)
+           =================================================================== -->
+      <section class="screen" id="screen-calculator" data-screen="calculator">
+        <div class="row-between" style="padding:2px 2px 0;">
+          <div class="col">
+            <h1 style="font-size:30px;font-weight:800;letter-spacing:-0.8px;">Kalkulator</h1>
+            <span style="font-size:12px;color:var(--text-muted);font-weight:500;">Ukuran Posisi &amp; Disiplin Risiko</span>
+          </div>
+          <button class="glass-capsule" onclick="openSheet('sheet-onboarding')" style="padding:7px 11px;font-size:11.5px;font-weight:700;color:var(--apple-blue-on-soft);cursor:pointer;">? Cara Pakai ⌄</button>
+        </div>
+
+        <div class="seg-track">
+          <button class="seg-btn active" onclick="switchCalcTab('pos', this)">Ukuran Posisi</button>
+          <button class="seg-btn" onclick="switchCalcTab('dca', this)">Simulasi DCA</button>
+        </div>
+
+        <div class="subpanel active" id="calc-pos">
+          <div class="blue-hero">
+            <div class="row-between"><span style="font-size:13px;font-weight:700;opacity:0.88;">Ukuran Posisi Disarankan</span><span class="pill pill-green-solid mono">R:R 1:2.50</span></div>
+            <div class="mono" style="font-size:27px;font-weight:900;">45 Lot (4,500 lbr)</div>
+            <div class="grid-2">
+              <div class="blue-hero-well"><div style="font-size:10.5px;opacity:0.8;">Risiko Maks (1.5%)</div><div class="mono" style="font-size:13px;font-weight:800;color:#FFC1BC;">-Rp 1.500.000</div></div>
+              <div class="blue-hero-well"><div style="font-size:10.5px;opacity:0.8;">Potensi Profit</div><div class="mono" style="font-size:13px;font-weight:800;color:#30D158;">+Rp 3.750.000</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="well row-between"><span style="font-size:12px;color:var(--text-muted);">Modal Trading</span><strong class="mono">Rp 100.000.000</strong></div>
+            <div class="well row-between"><span style="font-size:12px;color:var(--text-muted);">Entry / SL / TP</span><strong class="mono">10.200 / 9.860 / 11.050</strong></div>
+          </div>
+        </div>
+
+        <div class="subpanel" id="calc-dca">
+          <div class="blue-hero">
+            <div class="row-between"><span style="font-size:13px;font-weight:700;opacity:0.88;">Estimasi Nilai Akhir (10 Thn)</span><span class="pill pill-green-solid mono">2.84×</span></div>
+            <div class="mono" style="font-size:27px;font-weight:900;">Rp 682.400.000</div>
+            <div class="grid-2">
+              <div class="blue-hero-well"><div style="font-size:10.5px;opacity:0.8;">Total Setoran</div><div class="mono" style="font-size:13px;font-weight:800;">Rp 240.000.000</div></div>
+              <div class="blue-hero-well"><div style="font-size:10.5px;opacity:0.8;">Bunga Majemuk</div><div class="mono" style="font-size:13px;font-weight:800;color:#30D158;">+Rp 442.400.000</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- EXACT FloatingLiquidGlassNavBar (3 REAL TABS + SLIDING BLUE LENS!) -->
+    <div class="floating-dock-wrap" id="floatingDockWrap" data-component="floating_bottom_liquid_nav">
+      <div class="floating-dock">
+        <div class="dock-sliding-lens" id="dockLens"></div>
+        <button class="dock-tab active" data-dock-idx="0" onclick="switchMainScreen('markets')">
+          <span style="font-size:16px;line-height:1;">📈</span><span>Pasar</span>
+        </button>
+        <button class="dock-tab" data-dock-idx="1" onclick="switchMainScreen('portfolio')">
+          <span style="font-size:16px;line-height:1;">💼</span><span>Portofolio</span>
+        </button>
+        <button class="dock-tab" data-dock-idx="2" onclick="switchMainScreen('calculator')">
+          <span style="font-size:16px;line-height:1;">🧮</span><span>Kalkulator</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== SHEET 1: SETTINGS (SettingsAndLogsDialog.kt) ==================== -->
+    <div class="sheet-backdrop" id="sheet-settings" data-modal="settings_sheet">
+      <div class="ios-sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-sticky-header">
+          <div class="row">
+            <div style="width:34px;height:34px;border-radius:999px;background:var(--apple-blue-soft);display:grid;place-items:center;">⚙️</div>
+            <div class="col"><strong style="font-size:16px;">Pengaturan</strong><span style="font-size:11px;color:var(--text-muted);">Preferensi pasar, cloud, algo &amp; diagnostik</span></div>
+          </div>
+          <button class="btn-soft" onclick="closeSheets()">Selesai</button>
+        </div>
+        <div class="sheet-body">
+          <span class="section-kicker">PREFERENSI PASAR</span>
+          <div class="card">
+            <div class="row-between"><div class="col"><strong style="font-size:13.5px;">Live Refresh</strong><span style="font-size:11px;color:var(--apple-green-text);">Aktif • menyegarkan dalam 12d</span></div><div class="switch"></div></div>
+            <div class="divider"></div>
+            <div class="seg-track">
+              <button class="seg-btn">Sistem</button>
+              <button class="seg-btn" onclick="setTheme('light')">Terang</button>
+              <button class="seg-btn active" onclick="setTheme('dark')">Gelap</button>
+            </div>
+          </div>
+
+          <span class="section-kicker">CADANGAN CLOUD (FIREBASE)</span>
+          <div class="card" data-component="settings_cloud_backup_card">
+            <div class="row-between">
+              <div class="row" style="flex:1;min-width:0;">
+                <div style="width:38px;height:38px;border-radius:999px;background:var(--apple-blue-soft);display:grid;place-items:center;flex-shrink:0;">☁️</div>
+                <div class="col" style="min-width:0;"><strong style="font-size:13.5px;">Belum Terhubung ke Cloud</strong><span style="font-size:11px;color:var(--text-muted);">Sinkronisasi otomatis Portofolio, Watchlist &amp; Jurnal</span></div>
+              </div>
+              <button class="btn-primary" style="padding:9px 13px;font-size:11.5px;">Masuk Google</button>
+            </div>
+          </div>
+
+          <span class="section-kicker">PEMBARUAN APLIKASI (GITHUB)</span>
+          <div class="card" data-component="settings_app_update_card">
+            <div class="row-between">
+              <div class="col"><strong style="font-size:14px;">TradePulse v2.1.0</strong><span style="font-size:11px;color:var(--text-muted);">Tersinkron dengan GitHub Releases</span></div>
+              <button class="btn-soft">Check Update</button>
+            </div>
+            <div class="well" style="font-size:11px;color:var(--text-secondary);line-height:1.5;">
+              <strong>Yang Diperbarui:</strong><br/>
+              • Palet hijau chart saham klasik (#34C759 / #30D158)<br/>
+              • Perbaikan login Google Cadangan Cloud<br/>
+              • Prediksi TimesFM anti-overlap &amp; analisis risiko AI cepat
+            </div>
+          </div>
+
+          <span class="section-kicker">ASISTEN MAKRO &amp; KATALIS (HYBRID AI)</span>
+          <div class="card">
+            <div class="row-between"><div class="col"><strong style="font-size:13.5px;">Asisten Makro Hybrid AI</strong><span class="pill pill-green" style="width:fit-content;font-size:10px;">Terverifikasi • 14 siklus • 3 ms</span></div><div class="switch"></div></div>
+          </div>
+
+          <span class="section-kicker">LOG &amp; PEMULIHAN OTOMATIS</span>
+          <div class="card">
+            <div class="row-between"><div class="col"><strong style="font-size:13.5px;">Perisai Anti-Crash Aktif</strong><span style="font-size:11px;color:var(--text-muted);">24 log • 4 diperbaiki otomatis</span></div><span class="pill pill-green mono">100%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SHEET 2: ONBOARDING ==================== -->
+    <div class="sheet-backdrop" id="sheet-onboarding" data-modal="onboarding_sheet">
+      <div class="ios-sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-sticky-header">
+          <strong style="font-size:16px;">Selamat Datang di TradePulse</strong>
+          <button class="btn-soft" onclick="closeSheets()">Tutup</button>
+        </div>
+        <div class="sheet-body">
+          <div class="blue-hero">
+            <span class="pill pill-green-solid" style="width:fit-content;">LANGKAH 1/4 • PASAR &amp; CHART</span>
+            <strong style="font-size:18px;">Saham Global, IDX, Kripto &amp; Emas Real-Time</strong>
+            <p style="font-size:12.5px;opacity:0.9;line-height:1.45;">Candlestick Pro, Prediksi Kuantil TimesFM, Trading Plan otomatis, Kalkulator Lot, dan Cadangan Cloud Google.</p>
+          </div>
+          <button class="btn-primary" style="width:100%;" onclick="closeSheets()">Mulai Sekarang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SHEET 3: PRICE ALERT ==================== -->
+    <div class="sheet-backdrop" id="sheet-alert" data-modal="price_alert_sheet">
+      <div class="ios-sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-sticky-header"><strong style="font-size:16px;">🔔 Atur Alert Harga NDX</strong><button class="btn-soft" onclick="closeSheets()">Tutup</button></div>
+        <div class="sheet-body">
+          <div class="well row-between"><span style="font-size:12px;color:var(--text-muted);">Target Naik</span><strong class="mono up">27,000.00</strong></div>
+          <div class="well row-between"><span style="font-size:12px;color:var(--text-muted);">Target Turun</span><strong class="mono down">25,500.00</strong></div>
+          <button class="btn-primary" style="width:100%;" onclick="closeSheets()">Simpan Alert</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SHEET 4: NEWS PREVIEW ==================== -->
+    <div class="sheet-backdrop" id="sheet-news" data-modal="news_preview_sheet">
+      <div class="ios-sheet">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-sticky-header"><span class="pill pill-blue">Berita Pasar • NDX</span><button class="btn-soft" onclick="closeSheets()">Selesai</button></div>
+        <div class="sheet-body">
+          <strong style="font-size:16px;line-height:1.35;">Saham Teknologi &amp; Semikonduktor Menguat Menjelang Rilis Data Inflasi AS</strong>
+          <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;">Indeks Nasdaq 100 mencatat penguatan solid dipimpin oleh reli saham semikonduktor dan komputasi AI seiring stabilnya ekspektasi suku bunga.</p>
+          <button class="btn-primary" style="width:100%;" onclick="closeSheets()">Buka Sumber Artikel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dockIndexMap = { markets: 0, portfolio: 1, calculator: 2 };
+
+    function switchMainScreen(name) {
+      closeSheets();
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + name);
+      if (target) target.classList.add('active');
+
+      // Hide floating bottom dock on AssetDetailScreen (just like real Android app!)
+      const dockWrap = document.getElementById('floatingDockWrap');
+      if (name === 'detail') {
+        dockWrap.classList.add('hidden');
+      } else {
+        dockWrap.classList.remove('hidden');
+        const idx = dockIndexMap[name] ?? 0;
+        document.getElementById('dockLens').style.transform = `translateX(${idx * 100}%)`;
+        document.querySelectorAll('.dock-tab').forEach(t => {
+          t.classList.toggle('active', Number(t.dataset.dockIdx) === idx);
+        });
+      }
+    }
+
+    function switchDetailTab(id, btn) {
+      ['gauge', 'candle', 'timesfm'].forEach(k => {
+        document.getElementById('detail-' + k).classList.toggle('active', k === id);
+      });
+      btn.parentElement.querySelectorAll('.underline-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function switchPortfolioTab(id) {
+      ['kurva', 'pantau', 'kuant', 'jurnal', 'psikologi', 'emas'].forEach(k => {
+        document.getElementById('ptab-' + k).classList.toggle('active', k === id);
+      });
+      document.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('active', b.dataset.ptab === id));
+    }
+
+    function switchCalcTab(id, btn) {
+      ['pos', 'dca'].forEach(k => document.getElementById('calc-' + k).classList.toggle('active', k === id));
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function openSheet(id) {
+      closeSheets();
+      document.getElementById(id)?.classList.add('open');
+    }
+    function closeSheets() {
+      document.querySelectorAll('.sheet-backdrop').forEach(s => s.classList.remove('open'));
+    }
+    function setTheme(mode) {
+      document.documentElement.setAttribute('data-theme', mode);
+    }
+  </script>
+</body>
+</html>

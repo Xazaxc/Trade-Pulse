@@ -368,12 +368,13 @@ fun AdaptiveSynthesizedFeaturesCard(
                                     )
                                 )
                             }
-                            Switch(
+                            AppleLiquidGlassSwitch(
                                 checked = blueprint.autoAdaptationEnabled,
                                 onCheckedChange = { enabled ->
                                     haptics.tap()
                                     AutonomousFeatureSynthesizerEngine.setAutoAdaptationEnabled(context, enabled)
                                 },
+                                isDark = tpColors.isDark,
                                 modifier = Modifier.testTag("adaptive_auto_toggle")
                             )
                         }

@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,6 +14,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -194,7 +197,11 @@ fun SettingsAndDiagnosticsDialog(
     onToggleGemmaBackgroundRole: (GemmaBackgroundRole, Boolean) -> Unit = { _, _ -> },
     onRunGemmaBackgroundNow: () -> Unit = {},
     appUpdateStateFlow: StateFlow<AppUpdateState> = AppUpdateCheckerEngine.stateFlow,
-    onCheckForAppUpdates: (() -> Unit)? = null
+    onCheckForAppUpdates: (() -> Unit)? = null,
+    liquidGlassMode: com.example.ui.theme.LiquidGlassMode = TradePulseTheme.liquidGlassMode,
+    liquidGlassRefraction: Boolean = TradePulseTheme.liquidGlassRefraction,
+    onSelectLiquidGlassMode: (com.example.ui.theme.LiquidGlassMode) -> Unit = {},
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {}
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
@@ -280,9 +287,13 @@ fun SettingsAndDiagnosticsDialog(
             // so taps/stops on headers, spacers, labels, or log rows NEVER fall through to the scrim behind it.
             Surface(
                 shape = containerShape,
-                color = tpColors.canvasBg,
+                color = tpColors.sheetBg,
+                border = BorderStroke(
+                    width = 0.75.dp,
+                    color = if (tpColors.isDark) Color(0x2EFFFFFF) else tpColors.cardBorder
+                ),
                 tonalElevation = 8.dp,
-                shadowElevation = 18.dp,
+                shadowElevation = 24.dp,
                 modifier = Modifier
                     .padding(
                         horizontal = if (isCenteredDialog) 20.dp else 0.dp,
@@ -468,11 +479,15 @@ fun SettingsAndDiagnosticsDialog(
                                         language = language,
                                         currency = currency,
                                         themeMode = themeMode,
+                                        liquidGlassMode = liquidGlassMode,
+                                        liquidGlassRefraction = liquidGlassRefraction,
                                         countdownSecondsFlow = countdownSecondsFlow,
                                         onToggleLive = onToggleLive,
                                         onToggleLanguage = onToggleLanguage,
                                         onToggleCurrency = onToggleCurrency,
-                                        onSelectThemeMode = onSelectThemeMode
+                                        onSelectThemeMode = onSelectThemeMode,
+                                        onSelectLiquidGlassMode = onSelectLiquidGlassMode,
+                                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
                                     )
                                 }
                                 item(key = "cloud_section", contentType = "cloud_card") {
@@ -580,11 +595,15 @@ fun SettingsAndDiagnosticsDialog(
                                         language = language,
                                         currency = currency,
                                         themeMode = themeMode,
+                                        liquidGlassMode = liquidGlassMode,
+                                        liquidGlassRefraction = liquidGlassRefraction,
                                         countdownSecondsFlow = countdownSecondsFlow,
                                         onToggleLive = onToggleLive,
                                         onToggleLanguage = onToggleLanguage,
                                         onToggleCurrency = onToggleCurrency,
-                                        onSelectThemeMode = onSelectThemeMode
+                                        onSelectThemeMode = onSelectThemeMode,
+                                        onSelectLiquidGlassMode = onSelectLiquidGlassMode,
+                                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
                                     )
 
                                     SettingsCloudBackupSection(
@@ -757,19 +776,24 @@ private fun SettingsMarketPreferencesSection(
     language: AppLanguage,
     currency: DisplayCurrency,
     themeMode: AppThemeMode,
+    liquidGlassMode: com.example.ui.theme.LiquidGlassMode,
+    liquidGlassRefraction: Boolean,
     countdownSecondsFlow: StateFlow<Int>,
     onToggleLive: () -> Unit,
     onToggleLanguage: () -> Unit,
     onToggleCurrency: () -> Unit,
-    onSelectThemeMode: (AppThemeMode) -> Unit
+    onSelectThemeMode: (AppThemeMode) -> Unit,
+    onSelectLiquidGlassMode: (com.example.ui.theme.LiquidGlassMode) -> Unit,
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
     val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsSectionLabel(
-            title = if (isId) "PREFERENSI PASAR" else "MARKET PREFERENCES"
+            title = if (isId) "PREFERENSI PASAR & TAMPILAN" else "MARKET & DISPLAY PREFERENCES"
         )
         AppleInsetGroupedCard(
             cornerRadius = ConcentricTokens.CardRadius,
@@ -782,7 +806,7 @@ private fun SettingsMarketPreferencesSection(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                     Text(
                         text = if (isId) "Pembaruan Harga Live" else "Live Price Updates",
                         style = MaterialTheme.typography.bodyMedium.copy(
@@ -797,16 +821,14 @@ private fun SettingsMarketPreferencesSection(
                         isId = isId
                     )
                 }
-                Switch(
+                AppleLiquidGlassSwitch(
                     checked = isLiveEnabled,
                     onCheckedChange = { enabled ->
                         haptics.toggle(enabled)
                         onToggleLive()
                     },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = AppleGreen
-                    )
+                    isDark = isDark,
+                    modifier = Modifier.testTag("settings_live_updates_switch")
                 )
             }
 
@@ -818,6 +840,179 @@ private fun SettingsMarketPreferencesSection(
                     selectedMode = themeMode,
                     isId = isId,
                     onSelectMode = onSelectThemeMode
+                )
+            }
+
+            AppleInsetHairlineDivider(startIndent = 14.dp, endIndent = 14.dp)
+
+            // Official Apple Liquid Glass Mode Selector (Clear | Regular | Tinted) + Live Optical Preview
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .testTag("liquid_glass_mode_selector"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Liquid Glass",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = tpColors.textPrimary
+                        )
+                    )
+                    Text(
+                        text = liquidGlassMode.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.blueAccent
+                        )
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(tpColors.subtleSurface)
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    com.example.ui.theme.LiquidGlassMode.entries.forEach { mode ->
+                        val selected = mode == liquidGlassMode
+                        val pillBg by animateColorAsState(
+                            targetValue = if (selected) tpColors.cardBg else Color.Transparent,
+                            animationSpec = tween(180),
+                            label = "glassModePillBg_${mode.name}"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 38.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(pillBg)
+                                .clickable {
+                                    haptics.selectionTick()
+                                    onSelectLiquidGlassMode(mode)
+                                }
+                                .padding(vertical = 8.dp)
+                                .testTag("liquid_glass_mode_${mode.name.lowercase()}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = mode.label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) tpColors.textPrimary else tpColors.textMuted
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = liquidGlassMode.subtitle(isId),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        color = tpColors.textMuted
+                    )
+                )
+
+                // Live Optical Strip showing active Clear / Regular / Tinted lensing
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                if (isDark) listOf(Color(0xFF1C2738), Color(0xFF1E1E22), Color(0xFF182C21))
+                                else listOf(Color(0xFFE4EEFC), Color(0xFFECECF0), Color(0xFFE2F5E8))
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LiquidGlassChromeSurface(
+                        glassMode = liquidGlassMode,
+                        refractionEnabled = liquidGlassRefraction,
+                        shape = CircleShape,
+                        cornerRadius = 26.dp,
+                        elevation = 8.dp,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = tpColors.blueAccent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = if (isId) {
+                                    "Pratinjau ${liquidGlassMode.label} • ${if (liquidGlassRefraction) "Refraksi Aktif" else "Refraksi Minimal"}"
+                                } else {
+                                    "${liquidGlassMode.label} Preview • ${if (liquidGlassRefraction) "Refraction On" else "Minimal Refraction"}"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+
+            AppleInsetHairlineDivider(startIndent = 14.dp, endIndent = 14.dp)
+
+            // Optical Edge Refraction Toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text(
+                        text = if (isId) "Refraksi Tepi Optik" else "Optical Edge Refraction",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = tpColors.textPrimary
+                        )
+                    )
+                    Text(
+                        text = if (isId) {
+                            "Kilau Fresnel & pembiasan tepi pada dock dan kapsul"
+                        } else {
+                            "Fresnel sheen & edge lensing on dock and floating pills"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            color = tpColors.textMuted
+                        )
+                    )
+                }
+                AppleLiquidGlassSwitch(
+                    checked = liquidGlassRefraction,
+                    onCheckedChange = { enabled ->
+                        haptics.toggle(enabled)
+                        onToggleLiquidGlassRefraction(enabled)
+                    },
+                    isDark = isDark,
+                    modifier = Modifier.testTag("liquid_glass_refraction_switch")
                 )
             }
 

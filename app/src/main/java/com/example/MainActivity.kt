@@ -331,7 +331,9 @@ fun TradePulseApp(
     }
 
     TradePulseTheme(
-        darkTheme = isDarkTheme
+        darkTheme = isDarkTheme,
+        liquidGlassMode = uiState.liquidGlassMode,
+        liquidGlassRefraction = uiState.liquidGlassRefraction
     ) {
         CompositionLocalProvider(LocalRuntimeErrorBoundary provides GlobalRuntimeErrorBoundary) {
         val tpColors = TradePulseTheme.colors
@@ -532,6 +534,8 @@ fun TradePulseApp(
                                         onToggleLanguage = { tradePulseVm.toggleLanguage() },
                                         onToggleCurrency = { tradePulseVm.toggleCurrency() },
                                         onSelectThemeMode = { tradePulseVm.setThemeMode(it) },
+                                        onSelectLiquidGlassMode = { tradePulseVm.setLiquidGlassMode(it) },
+                                        onToggleLiquidGlassRefraction = { tradePulseVm.setLiquidGlassRefraction(it) },
                                         onRefresh = { tradePulseVm.refreshAllMarkets(silent = false) },
                                         onSearchQueryChange = { q ->
                                             if (q.length == 2) {

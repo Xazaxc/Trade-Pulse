@@ -2,7 +2,9 @@ package com.example.domain
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import com.example.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +17,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -26,6 +29,12 @@ enum class AppUpdateStatus {
     ERROR
 }
 
+enum class SigningCompatibility {
+    COMPATIBLE,
+    MISMATCH_MIGRATION_NEEDED,
+    UNKNOWN
+}
+
 data class AppUpdateReleaseInfo(
     val versionCode: Int?,
     val versionName: String,
@@ -35,6 +44,7 @@ data class AppUpdateReleaseInfo(
     val releasePageUrl: String,
     val publishedAt: String? = null,
     val apkSha256: String? = null,
+    val signingSha1: String? = null,
     val buildType: String? = null,
     val updatedItems: List<String> = emptyList(),
     val newItems: List<String> = emptyList()
@@ -272,12 +282,59 @@ object AppUpdateCheckerEngine {
         if (apiNewer) {
             return api
         }
-        // Same or newer manifest: preserve manifest SHA-256 / structured bullets and backfill from API if needed
+        // Same or newer manifest: preserve manifest SHA-256 / signingSha1 / structured bullets and backfill from API if needed
         return manifest.copy(
+            signingSha1 = manifest.signingSha1 ?: api.signingSha1,
             updatedItems = manifest.updatedItems.ifEmpty { api.updatedItems },
             newItems = manifest.newItems.ifEmpty { api.newItems },
             changelog = manifest.changelog.ifBlank { api.changelog }
         )
+    }
+
+    internal fun normalizeSha1Fingerprint(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        val cleaned = raw.trim().replace(":", "").replace(" ", "").lowercase()
+        return cleaned.takeIf { it.matches(Regex("^[a-f0-9]{40}$")) }
+    }
+
+    fun evaluateSigningCompatibility(
+        installedSha1: String?,
+        remoteSha1: String?
+    ): SigningCompatibility {
+        val local = normalizeSha1Fingerprint(installedSha1) ?: return SigningCompatibility.UNKNOWN
+        val remote = normalizeSha1Fingerprint(remoteSha1) ?: return SigningCompatibility.UNKNOWN
+        return if (local == remote) {
+            SigningCompatibility.COMPATIBLE
+        } else {
+            SigningCompatibility.MISMATCH_MIGRATION_NEEDED
+        }
+    }
+
+    fun getInstalledSigningSha1(context: Context): String? {
+        return try {
+            val pm = context.packageManager
+            val pkgName = context.packageName
+            val certBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val pkgInfo = pm.getPackageInfo(pkgName, PackageManager.GET_SIGNING_CERTIFICATES)
+                val signingInfo = pkgInfo.signingInfo
+                val sigs = if (signingInfo?.hasMultipleSigners() == true) {
+                    signingInfo.apkContentsSigners
+                } else {
+                    signingInfo?.signingCertificateHistory ?: signingInfo?.apkContentsSigners
+                }
+                sigs?.firstOrNull()?.toByteArray()
+            } else {
+                @Suppress("DEPRECATION")
+                val pkgInfo = pm.getPackageInfo(pkgName, PackageManager.GET_SIGNATURES)
+                @Suppress("DEPRECATION")
+                pkgInfo.signatures?.firstOrNull()?.toByteArray()
+            }
+            if (certBytes == null || certBytes.isEmpty()) return null
+            val digest = MessageDigest.getInstance("SHA-1").digest(certBytes)
+            digest.joinToString(separator = "") { byte -> "%02x".format(byte) }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun fetchFromManifestJson(): AppUpdateReleaseInfo? {
@@ -362,6 +419,7 @@ object AppUpdateCheckerEngine {
             val publishedAt = obj.optString("publishedAt").trim().takeIf { it.isNotBlank() }
             val apkSha256 = obj.optString("apkSha256").trim()
                 .takeIf { it.matches(Regex("^[a-fA-F0-9]{64}$")) }
+            val signingSha1 = normalizeSha1Fingerprint(obj.optString("signingSha1"))
             val buildType = obj.optString("buildType").trim().takeIf { it.isNotBlank() }
             val updatedItems = parseStringList(obj.optJSONArray("updatedItems"))
             val newItems = parseStringList(obj.optJSONArray("newItems"))
@@ -375,6 +433,7 @@ object AppUpdateCheckerEngine {
                 releasePageUrl = releaseUrl,
                 publishedAt = publishedAt,
                 apkSha256 = apkSha256,
+                signingSha1 = signingSha1,
                 buildType = buildType,
                 updatedItems = updatedItems,
                 newItems = newItems
@@ -400,6 +459,7 @@ object AppUpdateCheckerEngine {
             if (versionName.isBlank()) return null
 
             val parsedCode = extractBuildCode(name) ?: extractBuildCode(body)
+            val parsedSigningSha1 = extractSigningSha1(body)
 
             var apkUrl = DEFAULT_APK_DOWNLOAD_URL
             val assets = obj.optJSONArray("assets")
@@ -433,6 +493,7 @@ object AppUpdateCheckerEngine {
                 apkDownloadUrl = apkUrl,
                 releasePageUrl = htmlUrl,
                 publishedAt = publishedAt,
+                signingSha1 = parsedSigningSha1,
                 updatedItems = parsedUpdated,
                 newItems = parsedNew
             )
@@ -484,6 +545,13 @@ object AppUpdateCheckerEngine {
         val buildRegex = Regex("""(?i)(?:Build\s*#|Version\s*Code[:\s`]*)\s*(\d{1,7})""")
         val match = buildRegex.find(text) ?: return null
         return match.groupValues.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 }
+    }
+
+    internal fun extractSigningSha1(text: String): String? {
+        if (text.isBlank()) return null
+        val shaRegex = Regex("""(?i)Signing\s*SHA-?1[:\s`*]*([0-9a-fA-F:]{40,59})""")
+        val match = shaRegex.find(text) ?: return null
+        return normalizeSha1Fingerprint(match.groupValues.getOrNull(1))
     }
 
     private fun extractSemanticVersion(text: String): String? {

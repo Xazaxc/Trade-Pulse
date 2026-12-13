@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -261,8 +262,8 @@ fun TimesFmQuantileForecastCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 40.dp)
-                            .clip(RoundedCornerShape(9.dp))
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(if (selected) tpColors.cardBg else Color.Transparent)
                             .clickable {
                                 if (!selected) {
@@ -388,6 +389,11 @@ fun TimesFmQuantileForecastCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .border(
+                                width = 1.dp,
+                                color = if (tpColors.isDark) com.example.ui.theme.TimesFmDownsideBorder else tpColors.redAccent.copy(alpha = 0.28f),
+                                shape = RoundedCornerShape(ConcentricTokens.WellRadius)
+                            )
                             .testTag("timesfm_downside_q10_tile"),
                         containerColor = if (tpColors.isDark) com.example.ui.theme.TimesFmDownsideBg else tpColors.redSoft,
                         cornerRadius = ConcentricTokens.WellRadius
@@ -432,6 +438,11 @@ fun TimesFmQuantileForecastCard(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .border(
+                                width = 1.dp,
+                                color = if (tpColors.isDark) com.example.ui.theme.TimesFmUpsideBorder else tpColors.greenAccent.copy(alpha = 0.30f),
+                                shape = RoundedCornerShape(ConcentricTokens.WellRadius)
+                            )
                             .testTag("timesfm_upside_q90_tile"),
                         containerColor = if (tpColors.isDark) com.example.ui.theme.TimesFmUpsideBg else tpColors.greenSoft,
                         cornerRadius = ConcentricTokens.WellRadius
@@ -908,7 +919,7 @@ private fun FanLegendChip(
         Box(
             modifier = Modifier
                 .size(width = 12.dp, height = 6.dp)
-                .clip(RoundedCornerShape(3.dp))
+                .clip(RoundedCornerShape(50))
                 .background(color.copy(alpha = alpha))
         )
         Text(

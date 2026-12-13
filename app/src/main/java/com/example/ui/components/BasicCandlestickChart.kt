@@ -478,9 +478,9 @@ private fun BasicCandlestickOhlcStrip(
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(badgeBg)
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .padding(horizontal = 7.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = String.format(java.util.Locale.US, "%s%.2f%%", deltaPrefix, deltaPct),

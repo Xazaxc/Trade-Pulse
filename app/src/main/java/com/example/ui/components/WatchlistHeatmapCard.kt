@@ -868,9 +868,9 @@ private fun HeatmapFrostedTooltip(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(CircleShape)
                         .background(relBg)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "$benchName ${PriceFormatter.formatPercent(tile.relativeChangePct)}",
@@ -885,9 +885,9 @@ private fun HeatmapFrostedTooltip(
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(CircleShape)
                         .background(tpColors.subtleSurface)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "${tile.timeframe.label} ${PriceFormatter.formatPercent(tile.rawChangePct)}",
@@ -902,9 +902,9 @@ private fun HeatmapFrostedTooltip(
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(CircleShape)
                         .background(tpColors.blueSoft)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "Vol ${String.format(Locale.US, "%.1f", tile.volatilityPct)}%",
@@ -1233,9 +1233,9 @@ private fun HeatmapTreemapTile(
                             if (tile.isHighCorrelation && (isSpacious || isMedium)) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
+                                        .clip(CircleShape)
                                         .background(Color(0xFFF59E0B).copy(alpha = 0.92f))
-                                        .padding(horizontal = 3.dp, vertical = 0.5.dp)
+                                        .padding(horizontal = 5.dp, vertical = 1.dp)
                                 ) {
                                     Text(
                                         text = "r${String.format(Locale.US, "%.1f", tile.correlationWithTopHolding)}",

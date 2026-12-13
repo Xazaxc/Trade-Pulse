@@ -22,6 +22,7 @@ import com.example.data.ResolvedAsset
 import com.example.data.SymbolResolver
 import com.example.data.extractResearchSearchPlan
 import com.example.data.scoreHeadlineForQuery
+import com.example.data.CloudAccountInfo
 import com.example.data.CloudBackupRepository
 import com.example.data.CloudBackupStatusSnapshot
 import com.example.data.HoldingsHistoricalSummary
@@ -209,6 +210,7 @@ data class TradePulseUiState(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val liquidGlassMode: com.example.ui.theme.LiquidGlassMode = com.example.ui.theme.LiquidGlassMode.REGULAR,
     val liquidGlassRefraction: Boolean = true,
+    val reduceTransparency: Boolean = false,
     val usdToIdrRate: Double = 16_350.0,
     val isUsdIdrLive: Boolean = false,
     val selectedFilter: MarketCategoryFilter = MarketCategoryFilter.US_STOCK,
@@ -262,6 +264,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                 themeMode = saved.themeMode,
                 liquidGlassMode = saved.liquidGlassMode,
                 liquidGlassRefraction = saved.liquidGlassRefraction,
+                reduceTransparency = saved.reduceTransparency,
                 usdToIdrRate = saved.lastUsdToIdrRate,
                 selectedFilter = saved.selectedFilter,
                 sentimentState = MarketSentimentUiState.Idle,
@@ -290,17 +293,47 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     private val _cloudBackupStatus = MutableStateFlow(CloudBackupStatusSnapshot())
     val cloudBackupStatusFlow: StateFlow<CloudBackupStatusSnapshot> = _cloudBackupStatus.asStateFlow()
 
-    private val cloudAuthStateListener = com.google.firebase.auth.FirebaseAuth.AuthStateListener {
-        val account = runCatching { cloudBackupRepository.getSignedInAccount() }.getOrNull()
+    private val cloudAuthStateListener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { auth ->
+        val firebaseUser = auth.currentUser
+        val account = if (firebaseUser != null) {
+            CloudAccountInfo(
+                uid = firebaseUser.uid,
+                email = firebaseUser.email.orEmpty(),
+                displayName = firebaseUser.displayName?.takeIf { it.isNotBlank() }
+                    ?: firebaseUser.email?.substringBefore('@')
+                    ?: "Google User"
+            )
+        } else {
+            runCatching { cloudBackupRepository.getSignedInAccount() }.getOrNull()
+        }
+        var shouldTriggerReconcile = false
         _cloudBackupStatus.update { prev ->
-            if (prev.account?.uid == account?.uid) {
-                prev.copy(account = account)
+            val accountChanged = prev.account?.uid != account?.uid
+            if (account != null && accountChanged) {
+                shouldTriggerReconcile = true
+            }
+            if (!accountChanged) {
+                prev.copy(
+                    account = account,
+                    isSigningIn = if (account != null) false else prev.isSigningIn
+                )
             } else {
                 prev.copy(
                     account = account,
-                    errorMessage = if (account != null) null else prev.errorMessage
+                    isSigningIn = false,
+                    errorMessage = if (account != null) null else prev.errorMessage,
+                    statusMessage = if (account != null && prev.statusMessage.isNullOrBlank()) {
+                        val isId = _uiState.value.language == AppLanguage.ID
+                        if (isId) "Akun Google terhubung • Menyinkronkan Firestore..." else "Google account connected • Syncing Firestore..."
+                    } else {
+                        prev.statusMessage
+                    }
                 )
             }
+        }
+        if (shouldTriggerReconcile && cloudSyncJob?.isActive != true) {
+            isInitialCloudReconcileComplete = false
+            reconcileCloudSessionAsync(reason = "AuthStateListenerSync", delayMs = 150L)
         }
     }
 
@@ -1213,6 +1246,32 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun startGoogleSignIn(context: android.content.Context) {
+        if (_cloudBackupStatus.value.isSigningIn || _cloudBackupStatus.value.isSyncing) return
+        val isId = _uiState.value.language == AppLanguage.ID
+        _cloudBackupStatus.update {
+            it.copy(
+                isSigningIn = true,
+                errorMessage = null,
+                statusMessage = if (isId) "Menghubungkan akun Google..." else "Connecting Google account..."
+            )
+        }
+        val credentialManager = runCatching {
+            androidx.credentials.CredentialManager.create(context)
+        }.getOrElse { err ->
+            onGoogleSignInError(com.example.data.GoogleAuthHelper.formatFriendlySignInError(err))
+            return
+        }
+        com.example.data.GoogleAuthHelper.onGoogleSignInClicked(
+            context = context,
+            credentialManager = credentialManager,
+            onAuthSuccess = { onGoogleSignInSuccess() },
+            onAuthError = { err -> onGoogleSignInError(err) },
+            onAuthCancelled = { onGoogleSignInCancelled() },
+            scope = viewModelScope
+        )
+    }
+
     fun onGoogleSignInSuccess() {
         val isId = _uiState.value.language == AppLanguage.ID
         val account = cloudBackupRepository.getSignedInAccount()
@@ -1221,6 +1280,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         _cloudBackupStatus.update {
             it.copy(
                 account = account,
+                isSigningIn = false,
                 errorMessage = null,
                 statusMessage = if (isId) "Memulihkan data & preferensi akun Google..." else "Restoring Google account data & preferences..."
             )
@@ -1228,9 +1288,18 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         reconcileCloudSessionAsync(reason = "GoogleSignInAutoRestore", delayMs = 150L)
     }
 
+    fun onGoogleSignInCancelled() {
+        _cloudBackupStatus.update {
+            it.copy(
+                isSigningIn = false,
+                statusMessage = if (it.account == null) null else it.statusMessage
+            )
+        }
+    }
+
     fun onGoogleSignInError(message: String) {
         _cloudBackupStatus.update {
-            it.copy(isSyncing = false, statusMessage = null, errorMessage = message)
+            it.copy(isSigningIn = false, isSyncing = false, statusMessage = null, errorMessage = message)
         }
     }
 
@@ -2409,6 +2478,11 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     fun setLiquidGlassRefraction(enabled: Boolean) {
         preferencesStore.saveLiquidGlassRefraction(enabled)
         _uiState.update { it.copy(liquidGlassRefraction = enabled) }
+    }
+
+    fun setReduceTransparency(enabled: Boolean) {
+        preferencesStore.saveReduceTransparency(enabled)
+        _uiState.update { it.copy(reduceTransparency = enabled) }
     }
 
     fun setCategoryFilter(filter: MarketCategoryFilter) {

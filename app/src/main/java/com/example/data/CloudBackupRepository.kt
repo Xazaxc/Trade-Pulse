@@ -67,7 +67,8 @@ data class CloudBackupStatusSnapshot(
     val isSyncing: Boolean = false,
     val statusMessage: String? = null,
     val errorMessage: String? = null,
-    val backedUpGoldCount: Int = 0
+    val backedUpGoldCount: Int = 0,
+    val isSigningIn: Boolean = false
 )
 
 data class CloudBackupResult(

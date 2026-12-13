@@ -500,7 +500,7 @@ fun CandlestickForecastCard(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(9.dp))
+                            .clip(CircleShape)
                             .background(if (selected) tpColors.cardBg else Color.Transparent)
                             .clickable { projectionModeName = mode.name }
                             .padding(vertical = 7.dp, horizontal = 8.dp)
@@ -597,7 +597,7 @@ fun CandlestickForecastCard(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(7.dp))
+                                    .clip(CircleShape)
                                     .background(if (isSel) tpColors.cardBg else Color.Transparent)
                                     .clickable {
                                         haptics.tap()
@@ -1209,9 +1209,9 @@ fun CandlestickForecastCard(
                                                 fontSize = 10.sp
                                             ),
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(CircleShape)
                                                 .background(regimeBg)
-                                                .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                .padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
                                     activeForecast.featureAttributions.take(3).forEach { attr ->
@@ -1227,9 +1227,9 @@ fun CandlestickForecastCard(
                                                 fontWeight = FontWeight.SemiBold
                                             ),
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(CircleShape)
                                                 .background(pillBg)
-                                                .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                .padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
                                     }
                                 }

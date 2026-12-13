@@ -177,7 +177,7 @@ fun AdaptiveSynthesizedFeaturesCard(
                             }
                         )
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(50),
                             color = accent.copy(alpha = if (tpColors.isDark) 0.22f else 0.11f)
                         ) {
                             Text(

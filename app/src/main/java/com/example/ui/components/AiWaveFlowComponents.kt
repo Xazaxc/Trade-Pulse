@@ -744,7 +744,7 @@ private fun ProcessingDetailRow(
             modifier = Modifier
                 .padding(top = 1.dp)
                 .size(20.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(50))
                 .background(iconTint.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center
         ) {

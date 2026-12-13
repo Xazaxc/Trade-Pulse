@@ -322,9 +322,9 @@ internal fun CandlestickRsiLayer(
                     ),
                     color = activeRsiColor,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(50))
                         .background(activeRsiColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                        .padding(horizontal = 6.dp, vertical = 1.5.dp)
                         .testTag("candlestick_chart_rsi_zone_badge")
                 )
             }

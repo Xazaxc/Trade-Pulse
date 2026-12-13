@@ -194,9 +194,9 @@ fun LiveTickerTape(
                             Spacer(Modifier.width(6.dp))
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(50))
                                     .background(if (isPositive) tpColors.greenSoft else tpColors.redSoft)
-                                    .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                                    .padding(horizontal = 8.dp, vertical = 2.5.dp)
                             ) {
                                 Text(
                                     text = pctText,

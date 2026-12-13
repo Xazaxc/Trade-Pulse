@@ -532,8 +532,8 @@ fun PortfolioQuantRiskCard(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(26.dp)
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .height(28.dp)
+                                        .clip(RoundedCornerShape(12.dp))
                                         .background(cellColor),
                                     contentAlignment = Alignment.Center
                                 ) {

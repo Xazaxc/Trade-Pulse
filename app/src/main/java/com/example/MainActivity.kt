@@ -320,12 +320,13 @@ fun TradePulseApp(
         AssetLogoPrewarmer.prewarm(context, SymbolResolver.POPULAR_ASSETS_INDEX)
         runCatching {
             val credentialManager = androidx.credentials.CredentialManager.create(context)
+            val activityScope = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycleScope ?: this
             com.example.data.GoogleAuthHelper.attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
                 onAuthSuccess = { tradePulseVm.onGoogleSignInSuccess() },
                 onUnauthenticated = {},
-                scope = this
+                scope = activityScope
             )
         }
     }
@@ -333,7 +334,8 @@ fun TradePulseApp(
     TradePulseTheme(
         darkTheme = isDarkTheme,
         liquidGlassMode = uiState.liquidGlassMode,
-        liquidGlassRefraction = uiState.liquidGlassRefraction
+        liquidGlassRefraction = uiState.liquidGlassRefraction,
+        reduceTransparency = uiState.reduceTransparency
     ) {
         CompositionLocalProvider(LocalRuntimeErrorBoundary provides GlobalRuntimeErrorBoundary) {
         val tpColors = TradePulseTheme.colors
@@ -536,6 +538,7 @@ fun TradePulseApp(
                                         onSelectThemeMode = { tradePulseVm.setThemeMode(it) },
                                         onSelectLiquidGlassMode = { tradePulseVm.setLiquidGlassMode(it) },
                                         onToggleLiquidGlassRefraction = { tradePulseVm.setLiquidGlassRefraction(it) },
+                                        onToggleReduceTransparency = { tradePulseVm.setReduceTransparency(it) },
                                         onRefresh = { tradePulseVm.refreshAllMarkets(silent = false) },
                                         onSearchQueryChange = { q ->
                                             if (q.length == 2) {
@@ -588,6 +591,7 @@ fun TradePulseApp(
                                         processLogsFlow = tradePulseVm.processLogsFlow,
                                         selfHealReportFlow = tradePulseVm.selfHealReportFlow,
                                         onOpenSettings = { tradePulseVm.refreshSettingsDiagnostics() },
+                                        onStartGoogleSignIn = { ctx -> tradePulseVm.startGoogleSignIn(ctx) },
                                         onGoogleSignInSuccess = { tradePulseVm.onGoogleSignInSuccess() },
                                         onGoogleSignInError = { tradePulseVm.onGoogleSignInError(it) },
                                         onBackupToCloud = { tradePulseVm.backupDataToCloud() },

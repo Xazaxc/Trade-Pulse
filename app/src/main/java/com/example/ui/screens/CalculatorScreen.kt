@@ -1680,9 +1680,9 @@ private fun TactileSliderControl(
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(tpColors.blueSoft)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                    .padding(horizontal = 9.dp, vertical = 2.5.dp)
             ) {
                 Text(
                     text = valueDisplay,

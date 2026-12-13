@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="dark" data-glass="regular" data-reduce-transparency="false">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -35,7 +35,7 @@
   -->
   <style>
     /* =========================================================================
-       1. EXACT Color.kt & Theme.kt TOKENS — LIGHT MODE
+       1. EXACT Color.kt & Theme.kt TOKENS — LIGHT MODE (NEUTRAL TITANIUM HIG 2026)
        ========================================================================= */
     :root {
       --apple-blue: #007AFF;
@@ -64,40 +64,46 @@
       --gold-card-bg: #FFFCF3;
       --gold-card-border: #EED07D;
 
-      /* Neutral Grouped Apple Canvas */
-      --canvas-bg: #F2F2F7;
+      /* Neutral Titanium Apple HIG 2026 Canvas */
+      --canvas-bg: #F5F5F7;
       --card-bg: #FFFFFF;
       --card-border: #E5E5EA;
-      --subtle-surface: #F2F2F7;
+      --subtle-surface: #EFEFF4;
       --pill-bg: #E5E5EA;
       --hairline: #E5E5EA;
-      --glass-chrome-bg: rgba(255, 255, 255, 0.88);
-      --glass-chrome-border: rgba(0, 0, 0, 0.08);
-      --dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(242, 242, 247, 0.94));
-      --dock-inactive: #3C3C43;
+      --sheet-bg: #F5F5F7;
 
-      --text-primary: #000000;
-      --text-secondary: #3C3C43;
-      --text-muted: #636366;
+      /* Liquid Glass Optical Chrome (Default: Regular) */
+      --glass-chrome-bg: rgba(255, 255, 255, 0.34);
+      --glass-chrome-border: rgba(255, 255, 255, 0.68);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.78), inset 0 -1px 0 rgba(29, 29, 31, 0.08);
+      --glass-blur: 14px;
+      --dock-active: #1D1D1F;
+      --dock-inactive: #424245;
+      --switch-off-bg: #E5E5EA;
+
+      --text-primary: #1D1D1F;
+      --text-secondary: #424245;
+      --text-muted: #6E6E73;
       --text-subtle: #8E8E93;
 
       /* Hero Blue Gradient */
       --hero-grad: linear-gradient(135deg, #007AFF 0%, #0058D6 54%, #0040A8 100%);
       /* Frosted White Inner Bento Well (PersistentHoldingsSummaryWidget.kt) */
-      --frosted-well-bg: rgba(255, 255, 255, 0.95);
+      --frosted-well-bg: rgba(255, 255, 255, 0.96);
       --frosted-subtile-bg: #F5F5F7;
-      --frosted-ink: #111113;
-      --frosted-sub-ink: #48484A;
+      --frosted-ink: #1D1D1F;
+      --frosted-sub-ink: #424245;
 
-      /* Filled TimesFM Risk/Target Cards */
-      --downside-card-bg: #FDECEB;
+      /* Translucent Semantic TimesFM Risk/Target Cards */
+      --downside-card-bg: rgba(255, 59, 48, 0.12);
       --downside-card-border: rgba(255, 59, 48, 0.28);
-      --downside-title: #AD1A1A;
-      --downside-val: #111113;
-      --upside-card-bg: #E6F7EC;
+      --downside-title: #C92A22;
+      --downside-val: #1D1D1F;
+      --upside-card-bg: rgba(52, 199, 89, 0.14);
       --upside-card-border: rgba(52, 199, 89, 0.30);
       --upside-title: #1F7A36;
-      --upside-val: #111113;
+      --upside-val: #1D1D1F;
 
       /* Institutional Pro Candlestick Chart (Always Obsidian) */
       --chart-bg: #0A0A0C;
@@ -116,11 +122,11 @@
       --r-well: 14px;
       --r-pill: 999px;
       --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.06);
-      --shadow-dock: 0 14px 32px rgba(0, 0, 0, 0.16);
+      --shadow-dock: 0 14px 32px rgba(0, 0, 0, 0.14);
     }
 
     /* =========================================================================
-       2. EXACT Color.kt & Theme.kt TOKENS — PURE AMOLED DARK MODE
+       2. EXACT Color.kt & Theme.kt TOKENS — STEPPED OLED DARK MODE (HIG 2026)
        ========================================================================= */
     [data-theme="dark"] {
       --apple-blue: #0A84FF;
@@ -135,7 +141,7 @@
 
       --apple-red: #FF453A;
       --apple-red-soft: rgba(255, 69, 58, 0.22);
-      --apple-red-text: #FF6E66;
+      --apple-red-text: #FF6961;
 
       --apple-amber: #FF9F0A;
       --apple-amber-soft: rgba(255, 159, 10, 0.22);
@@ -145,36 +151,97 @@
       --gold-card-bg: #1C1910;
       --gold-card-border: #6B5018;
 
+      /* Stepped OLED Elevation: L0 #000000, L1 #1C1C1E, L2 #2C2C2E, L3 #3A3A3C, Sheet #121214 */
       --canvas-bg: #000000;
-      --card-bg: #141416;
-      --card-border: #2C2C2E;
-      --subtle-surface: #1E1E21;
+      --card-bg: #1C1C1E;
+      --card-border: #3A3A3C;
+      --subtle-surface: #2C2C2E;
       --pill-bg: #2C2C2E;
-      --hairline: #38383A;
-      --glass-chrome-bg: rgba(28, 28, 30, 0.86);
-      --glass-chrome-border: rgba(255, 255, 255, 0.12);
-      --dock-bg: linear-gradient(180deg, rgba(28, 28, 30, 0.92), rgba(18, 18, 20, 0.95));
-      --dock-inactive: #EBEBF5;
+      --hairline: #3A3A3C;
+      --sheet-bg: #121214;
 
-      --text-primary: #FFFFFF;
-      --text-secondary: #EBEBF5;
-      --text-muted: #AEAEB2;
-      --text-subtle: #8E8E93;
+      --glass-chrome-bg: rgba(34, 34, 38, 0.34);
+      --glass-chrome-border: rgba(255, 255, 255, 0.24);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.36);
+      --glass-blur: 14px;
+      --dock-active: #FFFFFF;
+      --dock-inactive: #D1D1D6;
+      --switch-off-bg: #39393D;
+
+      --text-primary: #F5F5F7;
+      --text-secondary: #D1D1D6;
+      --text-muted: #8E8E93;
+      --text-subtle: #6E6E73;
 
       --hero-grad: linear-gradient(135deg, #0A58CA 0%, #0047B3 54%, #00358C 100%);
 
-      /* Exact Deep Crimson & Deep Emerald Filled Cards from Real App Screenshot */
-      --downside-card-bg: #581D1A;
-      --downside-card-border: rgba(255, 110, 102, 0.28);
-      --downside-title: #FF8A80;
-      --downside-val: #FFFFFF;
-      --upside-card-bg: #1E5D35;
+      /* Translucent Semantic Tint Cards for TimesFM (HIG 2026) */
+      --downside-card-bg: rgba(255, 69, 58, 0.15);
+      --downside-card-border: rgba(255, 105, 97, 0.28);
+      --downside-title: #FF6961;
+      --downside-val: #F5F5F7;
+      --upside-card-bg: rgba(48, 209, 88, 0.15);
       --upside-card-border: rgba(48, 209, 88, 0.30);
-      --upside-title: #6EE79A;
-      --upside-val: #FFFFFF;
+      --upside-title: #30D158;
+      --upside-val: #F5F5F7;
 
       --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.48);
-      --shadow-dock: 0 18px 38px rgba(0, 0, 0, 0.78);
+      --shadow-dock: 0 18px 38px rgba(0, 0, 0, 0.72);
+    }
+
+    /* =========================================================================
+       2B. DYNAMIC APPLE iOS 26 LIQUID GLASS MODES & ACCESSIBILITY FALLBACK
+       ========================================================================= */
+    [data-glass="clear"] {
+      --glass-chrome-bg: rgba(255, 255, 255, 0.18);
+      --glass-chrome-border: rgba(255, 255, 255, 0.72);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(29, 29, 31, 0.08);
+      --glass-blur: 10px;
+    }
+    [data-theme="dark"][data-glass="clear"] {
+      --glass-chrome-bg: rgba(255, 255, 255, 0.08);
+      --glass-chrome-border: rgba(255, 255, 255, 0.30);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(0, 0, 0, 0.30);
+      --glass-blur: 10px;
+    }
+
+    [data-glass="regular"] {
+      --glass-chrome-bg: rgba(255, 255, 255, 0.34);
+      --glass-chrome-border: rgba(255, 255, 255, 0.68);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.78), inset 0 -1px 0 rgba(29, 29, 31, 0.08);
+      --glass-blur: 14px;
+    }
+    [data-theme="dark"][data-glass="regular"] {
+      --glass-chrome-bg: rgba(34, 34, 38, 0.34);
+      --glass-chrome-border: rgba(255, 255, 255, 0.24);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.36);
+      --glass-blur: 14px;
+    }
+
+    [data-glass="tinted"] {
+      --glass-chrome-bg: rgba(245, 245, 247, 0.54);
+      --glass-chrome-border: rgba(29, 29, 31, 0.14);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.68), inset 0 -1px 0 rgba(29, 29, 31, 0.10);
+      --glass-blur: 18px;
+    }
+    [data-theme="dark"][data-glass="tinted"] {
+      --glass-chrome-bg: rgba(44, 44, 46, 0.56);
+      --glass-chrome-border: rgba(255, 255, 255, 0.18);
+      --glass-chrome-inset: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.44);
+      --glass-blur: 18px;
+    }
+
+    [data-reduce-transparency="true"] {
+      --glass-chrome-bg: #FFFFFF;
+      --glass-chrome-border: #D1D1D6;
+      --glass-chrome-inset: none;
+      --glass-blur: 0px;
+    }
+    [data-theme="dark"][data-reduce-transparency="true"] {
+      --glass-chrome-bg: #1C1C1E;
+      --glass-chrome-border: #3A3A3C;
+      --glass-chrome-inset: none;
+      --glass-blur: 0px;
     }
 
     /* =========================================================================
@@ -238,26 +305,29 @@
       border-radius: 999px;
       background: var(--glass-chrome-bg);
       border: 1px solid var(--glass-chrome-border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
       color: var(--text-primary);
       display: grid;
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), var(--glass-chrome-inset);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
     }
+    .glass-circle:active { transform: scale(0.95); }
 
     .glass-capsule {
       display: inline-flex;
       align-items: center;
       background: var(--glass-chrome-bg);
       border: 1px solid var(--glass-chrome-border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
       border-radius: 999px;
       padding: 4px 6px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), var(--glass-chrome-inset);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
     }
     .capsule-btn {
       width: 38px;
@@ -265,13 +335,38 @@
       border-radius: 999px;
       border: none;
       background: transparent;
-      color: var(--text-muted);
+      color: var(--text-secondary);
       display: grid;
       place-items: center;
       cursor: pointer;
       font-size: 16px;
+      transition: transform 0.14s ease, color 0.15s ease;
     }
+    .capsule-btn:active { transform: scale(0.9); }
+    .capsule-btn.bookmarked { color: var(--apple-amber); }
     .capsule-divider { width: 1px; height: 18px; background: var(--hairline); }
+
+    /* Quick Inline Search Bar (Markets) */
+    .search-bar-wrap {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 8px 12px;
+    }
+    .search-bar-wrap.open { display: flex; }
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .search-input::placeholder { color: var(--text-muted); }
 
     /* Screen Area */
     .viewport {
@@ -453,13 +548,13 @@
       background: var(--apple-blue);
     }
 
-    /* Segmented Track */
+    /* Segmented Track (Apple Concentric Capsule) */
     .seg-track {
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: 1fr;
       background: var(--subtle-surface);
-      border-radius: 12px;
+      border-radius: 999px;
       padding: 3px;
       gap: 4px;
     }
@@ -470,13 +565,99 @@
       font-size: 12px;
       font-weight: 700;
       padding: 9px 6px;
-      border-radius: 9px;
+      border-radius: 999px;
       cursor: pointer;
     }
     .seg-btn.active {
       background: var(--card-bg);
       color: var(--apple-blue);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20);
+    }
+
+    /* Apple HIG 2026 Macro & Catalyst Analysis Card */
+    .macro-card {
+      background: var(--card-bg);
+      border: 0.5px solid var(--card-border);
+      border-radius: 26px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .macro-digest {
+      font-size: 15px;
+      line-height: 22px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin: 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .macro-bento {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .macro-well {
+      border-radius: 16px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      border: 0.5px solid transparent;
+    }
+    .macro-well.green { background: rgba(48, 209, 88, 0.13); border-color: rgba(48, 209, 88, 0.24); }
+    .macro-well.blue { background: rgba(10, 132, 255, 0.13); border-color: rgba(10, 132, 255, 0.24); }
+    .macro-well.amber { background: rgba(255, 159, 10, 0.13); border-color: rgba(255, 159, 10, 0.24); }
+    .catalyst-list {
+      background: var(--subtle-surface);
+      border: 0.5px solid var(--card-border);
+      border-radius: 16px;
+      padding: 4px 14px;
+    }
+    .catalyst-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--card-border);
+    }
+    .catalyst-row:last-child { border-bottom: none; }
+    .catalyst-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+    .macro-disclosure {
+      background: var(--subtle-surface);
+      border: 0.5px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .macro-disclosure summary {
+      list-style: none;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .macro-disclosure summary::-webkit-details-marker { display: none; }
+    .macro-disclosure-body {
+      padding: 0 14px 12px;
+      border-top: 0.5px solid var(--card-border);
+      padding-top: 10px;
+      font-size: 12px;
+      line-height: 18px;
+      color: var(--text-secondary);
     }
 
     /* Horizontal Chips */
@@ -614,7 +795,7 @@
     /* Heatmap Treemap */
     .heatmap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .heat-tile {
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 11px 10px;
       color: #FFFFFF;
       min-height: 76px;
@@ -626,12 +807,12 @@
     .heat-tile.span-2 { grid-column: span 2; }
 
     /* =========================================================================
-       7. EXACT FloatingLiquidGlassNavBar (3 REAL TABS + SLIDING BLUE LENS!)
+       7. FLOATING OPTICAL LIQUID GLASS BOTTOM DOCK (REAL-TIME CANVAS REFRACTOR)
        ========================================================================= */
     .floating-dock-wrap {
       position: absolute;
-      left: 18px;
-      right: 18px;
+      left: 16px;
+      right: 16px;
       bottom: 14px;
       z-index: 30;
       transition: transform 0.25s ease, opacity 0.25s ease;
@@ -642,28 +823,28 @@
       pointer-events: none;
     }
     .floating-dock {
-      height: 60px;
+      height: 62px;
       border-radius: 999px;
-      background: var(--dock-bg);
-      border: 1px solid var(--glass-chrome-border);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
+      background: transparent;
       box-shadow: var(--shadow-dock);
-      padding: 4.5px;
+      padding: 4px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       position: relative;
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
     }
-    .dock-sliding-lens {
+    .floating-dock.dragging { cursor: grabbing; }
+    .dock-optic-canvas {
       position: absolute;
-      top: 4.5px;
-      bottom: 4.5px;
-      left: 4.5px;
-      width: calc((100% - 9px) / 3);
+      inset: 0;
+      width: 100%;
+      height: 100%;
       border-radius: 999px;
-      background: linear-gradient(180deg, #0A84FF 0%, #0058CC 100%);
-      box-shadow: 0 6px 16px rgba(10, 132, 255, 0.42), inset 0 1px 0 rgba(255,255,255,0.35);
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
       z-index: 1;
     }
     .dock-tab {
@@ -678,19 +859,59 @@
       justify-content: center;
       gap: 2px;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
+      transition: color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), font-weight 0.15s ease;
+      pointer-events: auto;
     }
-    .dock-tab.active { color: #FFFFFF; }
+    .dock-tab.active {
+      color: var(--dock-active);
+      font-weight: 800;
+      transform: scale(1.03);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.22);
+    }
+    [data-theme="light"] .dock-tab.active {
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    /* Floating Liquid Glass Toast */
+    .glass-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 88px;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 95;
+      max-width: calc(100% - 36px);
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: var(--glass-chrome-bg);
+      border: 1px solid var(--glass-chrome-border);
+      backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32), var(--glass-chrome-inset);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
 
     /* =========================================================================
-       8. AUTHENTIC iOS BOTTOM SHEETS (Settings, Onboarding, Alert, News)
+       8. AUTHENTIC iOS BOTTOM SHEETS & APPLE GREEN SPRING TOGGLES
        ========================================================================= */
     .sheet-backdrop {
       position: absolute;
       inset: 0;
       z-index: 60;
-      background: rgba(0, 0, 0, 0.52);
+      background: rgba(0, 0, 0, 0.56);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -699,7 +920,7 @@
     .ios-sheet {
       width: 100%;
       max-height: 91%;
-      background: var(--canvas-bg);
+      background: var(--sheet-bg);
       border-radius: 30px 30px 0 0;
       border-top: 1px solid var(--card-border);
       display: flex;
@@ -730,24 +951,77 @@
       flex-direction: column;
       gap: 12px;
     }
+
+    /* Apple Green Spring Toggle (50x30px, 26px thumb -> 32px press-squish) */
     .switch {
-      width: 46px;
-      height: 27px;
+      width: 50px;
+      height: 30px;
       border-radius: 999px;
-      background: var(--apple-green);
+      border: none;
+      background: var(--switch-off-bg);
       position: relative;
       flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch.on {
+      background: var(--apple-green);
     }
     .switch::after {
       content: "";
-      width: 23px;
-      height: 23px;
-      border-radius: 50%;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
       background: #FFFFFF;
       position: absolute;
       top: 2px;
-      right: 2px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.28);
+      left: 2px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.26);
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch.on::after {
+      left: 22px;
+    }
+    .switch:active::after {
+      width: 32px;
+    }
+    .switch.on:active::after {
+      left: 16px;
+    }
+
+    /* Interactive Settings Optical Refraction Testbed */
+    .optic-testbed-wrap {
+      position: relative;
+      width: 100%;
+      height: 124px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      background: var(--subtle-surface);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+    }
+    .optic-testbed-wrap:active { cursor: grabbing; }
+    .optic-testbed-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .optic-badge-overlay {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      color: #F5F5F7;
+      pointer-events: none;
+      letter-spacing: 0.3px;
     }
     .divider { height: 1px; background: var(--hairline); }
   </style>
@@ -806,18 +1080,25 @@
             </svg>
             <div class="col">
               <div style="font-size:18px;font-weight:800;letter-spacing:-0.4px;">Trade Pulse</div>
-              <div style="font-size:11px;color:var(--apple-green-text);font-weight:700;">● Live • IDR</div>
+              <div id="headerLiveCurrency" style="font-size:11px;color:var(--apple-green-text);font-weight:700;">● Live • IDR</div>
             </div>
           </div>
 
           <!-- Right Floating Liquid Glass Action Capsule -->
           <div class="glass-capsule">
-            <button class="capsule-btn" title="Cari Aset">🔍</button>
+            <button class="capsule-btn" onclick="toggleMarketSearch()" title="Cari Aset">🔍</button>
             <div class="capsule-divider"></div>
-            <button class="capsule-btn mono" style="width:auto;padding:0 9px;font-size:11px;font-weight:800;color:var(--apple-blue);">IDR</button>
+            <button class="capsule-btn mono" id="headerCurrencyBtn" onclick="toggleCurrency()" style="width:auto;padding:0 9px;font-size:11px;font-weight:800;color:var(--apple-blue);">IDR</button>
             <div class="capsule-divider"></div>
             <button class="capsule-btn" onclick="openSheet('sheet-settings')" title="Pengaturan">⚙️</button>
           </div>
+        </div>
+
+        <!-- Inline Quick Search Bar -->
+        <div class="search-bar-wrap" id="marketSearchBar">
+          <span>🔍</span>
+          <input id="marketSearchInput" class="search-input" type="text" placeholder="Cari NDX, NVDA, BBCA, Emas..." oninput="filterMarketsByQuery(this.value)" />
+          <button class="capsule-btn" style="width:28px;height:28px;font-size:12px;" onclick="toggleMarketSearch(true)" title="Tutup Pencarian">✕</button>
         </div>
 
         <!-- EXACT LiveTickerTape.kt -->
@@ -892,37 +1173,42 @@
         </div>
 
         <!-- Category Filter Chips -->
-        <div class="chip-strip">
-          <button class="chip active">Semua</button>
-          <button class="chip">Saham AS</button>
-          <button class="chip">Saham IDX</button>
-          <button class="chip">Kripto</button>
-          <button class="chip">Emas &amp; Komoditas</button>
-          <button class="chip">Makro</button>
+        <div class="chip-strip" id="marketCategoryChips">
+          <button class="chip active" onclick="filterMarketCategory('all', this)">Semua</button>
+          <button class="chip" onclick="filterMarketCategory('us', this)">Saham AS</button>
+          <button class="chip" onclick="filterMarketCategory('idx', this)">Saham IDX</button>
+          <button class="chip" onclick="filterMarketCategory('crypto', this)">Kripto</button>
+          <button class="chip" onclick="filterMarketCategory('gold', this)">Emas &amp; Komoditas</button>
+          <button class="chip" onclick="filterMarketCategory('macro', this)">Makro</button>
         </div>
 
         <!-- Grouped Market Assets -->
         <span class="section-kicker">SAHAM GLOBAL (AS) &amp; INDEKS</span>
-        <div class="col" style="gap:8px;">
-          <div class="asset-row" onclick="switchMainScreen('detail')">
+        <div class="col" style="gap:8px;" id="marketAssetList">
+          <div class="asset-row" data-cat="us macro" data-symbol="NDX Nasdaq 100 Index" onclick="switchMainScreen('detail')">
             <div class="asset-avatar" style="background:#0EA5E9;">100</div>
             <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">NDX</strong><span style="font-size:11.5px;color:var(--text-muted);">Nasdaq 100 Index</span></div>
             <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">26,242.63</div><span class="pill pill-green mono">+1.24%</span></div>
           </div>
-          <div class="asset-row" onclick="switchMainScreen('detail')">
+          <div class="asset-row" data-cat="us" data-symbol="NVDA NVIDIA Corporation" onclick="switchMainScreen('detail')">
             <div class="asset-avatar" style="background:#16A34A;">NV</div>
             <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">NVDA</strong><span style="font-size:11.5px;color:var(--text-muted);">NVIDIA Corporation</span></div>
             <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">$142.85</div><span class="pill pill-green mono">+3.18%</span></div>
           </div>
-          <div class="asset-row" onclick="switchMainScreen('detail')">
+          <div class="asset-row" data-cat="idx" data-symbol="BBCA.JK Bank Central Asia Tbk" onclick="switchMainScreen('detail')">
             <div class="asset-avatar" style="background:#0055D4;">BB</div>
             <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">BBCA.JK</strong><span style="font-size:11.5px;color:var(--text-muted);">Bank Central Asia Tbk</span></div>
             <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">Rp 10.275</div><span class="pill pill-green mono">+0.98%</span></div>
           </div>
-          <div class="asset-row" onclick="switchMainScreen('detail')">
+          <div class="asset-row" data-cat="gold macro" data-symbol="XAU/USD Gold Spot Antam" onclick="switchMainScreen('detail')">
             <div class="asset-avatar" style="background:#D97706;">AU</div>
             <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">XAU/USD</strong><span style="font-size:11.5px;color:var(--text-muted);">Gold Spot / Antam</span></div>
             <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">$2,748.40</div><span class="pill pill-red mono">-0.41%</span></div>
+          </div>
+          <div class="asset-row" data-cat="crypto" data-symbol="BTC/USD Bitcoin Crypto" onclick="switchMainScreen('detail')">
+            <div class="asset-avatar" style="background:#F59E0B;">₿</div>
+            <div class="col" style="flex:1;min-width:0;"><strong style="font-size:14.5px;">BTC/USD</strong><span style="font-size:11.5px;color:var(--text-muted);">Bitcoin Spot</span></div>
+            <div style="text-align:right;"><div class="mono" style="font-size:14px;font-weight:800;">$98,420.00</div><span class="pill pill-green mono">+2.95%</span></div>
           </div>
         </div>
 
@@ -952,11 +1238,11 @@
           </div>
           <!-- Unified Liquid Glass Action Capsule: Bookmark | Bell | Blue + -->
           <div class="glass-capsule">
-            <button class="capsule-btn" title="Watchlist">🔖</button>
+            <button class="capsule-btn" id="detailBookmarkBtn" onclick="toggleBookmark(this)" title="Watchlist">🔖</button>
             <div class="capsule-divider"></div>
             <button class="capsule-btn" onclick="openSheet('sheet-alert')" title="Alert Harga">🔔</button>
             <div class="capsule-divider"></div>
-            <button class="capsule-btn" style="color:var(--apple-blue);font-weight:900;font-size:18px;" onclick="switchMainScreen('portfolio')" title="Tambah">⊕</button>
+            <button class="capsule-btn" style="color:var(--apple-blue);font-weight:900;font-size:18px;" onclick="switchMainScreen('portfolio');showToast('Beralih ke Portofolio untuk mencatat posisi')" title="Tambah">⊕</button>
           </div>
         </div>
 
@@ -1003,7 +1289,12 @@
             <svg viewBox="0 0 340 26" width="100%" height="26"><polyline points="4,20 50,16 105,13 160,17 220,10 280,12 332,9" fill="none" stroke="#C084FC" stroke-width="1.8"/></svg>
           </div>
           <div class="seg-track" style="background:#1C1C1E;">
-            <button class="seg-btn">15m</button><button class="seg-btn">1H</button><button class="seg-btn active">1D</button><button class="seg-btn">1W</button><button class="seg-btn">1M</button><button class="seg-btn">1Y</button>
+            <button class="seg-btn" onclick="selectTimeframe('15m', this)">15m</button>
+            <button class="seg-btn" onclick="selectTimeframe('1H', this)">1H</button>
+            <button class="seg-btn active" onclick="selectTimeframe('1D', this)">1D</button>
+            <button class="seg-btn" onclick="selectTimeframe('1W', this)">1W</button>
+            <button class="seg-btn" onclick="selectTimeframe('1M', this)">1M</button>
+            <button class="seg-btn" onclick="selectTimeframe('1Y', this)">1Y</button>
           </div>
         </div>
 
@@ -1047,10 +1338,10 @@
           <div class="card" data-component="timesfm_quantile_forecast_card">
             <div class="row-between">
               <div class="row" style="flex:1;min-width:0;">
-                <div style="width:40px;height:40px;border-radius:12px;background:var(--apple-blue-soft);color:var(--apple-blue-on-soft);display:grid;place-items:center;font-size:18px;flex-shrink:0;">📈</div>
+                <div style="width:40px;height:40px;border-radius:999px;background:var(--apple-blue-soft);color:var(--apple-blue-on-soft);display:grid;place-items:center;font-size:18px;flex-shrink:0;">📈</div>
                 <div class="col" style="min-width:0;">
                   <strong style="font-size:15px;">Prediksi Harga TimesFM</strong>
-                  <span style="font-size:11px;color:var(--text-muted);">Proyeksi 14 hari ke depan (30 hari data)</span>
+                  <span id="timesfmSubtitle" style="font-size:11px;color:var(--text-muted);">Proyeksi 14 hari ke depan (30 hari data)</span>
                 </div>
               </div>
               <span class="pill pill-red">↘ BEARISH</span>
@@ -1058,9 +1349,9 @@
 
             <!-- 3 Hari / 7 Hari / 14 Hari Selector -->
             <div class="seg-track">
-              <button class="seg-btn">3 Hari</button>
-              <button class="seg-btn">7 Hari</button>
-              <button class="seg-btn active">14 Hari</button>
+              <button class="seg-btn" onclick="selectTimesFmHorizon(3, this)">3 Hari</button>
+              <button class="seg-btn" onclick="selectTimesFmHorizon(7, this)">7 Hari</button>
+              <button class="seg-btn active" onclick="selectTimesFmHorizon(14, this)">14 Hari</button>
             </div>
 
             <!-- Dark Inner Quantile Fan Container (Collision-Free Labels!) -->
@@ -1091,21 +1382,21 @@
 
             <!-- 3 Metric Cards -->
             <div class="grid-3">
-              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Target (q50)</div><strong class="mono" style="font-size:12.5px;">26,242.63</strong></div>
-              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Exp. Return</div><strong class="mono down" style="font-size:12.5px;">-0.27%</strong></div>
-              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Volatilitas</div><strong class="mono" style="font-size:12.5px;color:var(--apple-amber-text);">2.59%</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Target (q50)</div><strong id="timesfmQ50Val" class="mono" style="font-size:12.5px;">26,242.63</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Exp. Return</div><strong id="timesfmRetVal" class="mono down" style="font-size:12.5px;">-0.27%</strong></div>
+              <div class="well"><div style="font-size:10px;color:var(--text-muted);">Volatilitas</div><strong id="timesfmVolVal" class="mono" style="font-size:12.5px;color:var(--apple-amber-text);">2.59%</strong></div>
             </div>
 
-            <!-- 2 Filled Risk / Target Cards (Exact Deep Crimson & Deep Emerald from Screenshot!) -->
+            <!-- 2 Translucent Semantic Risk / Target Cards (HIG 2026) -->
             <div class="grid-2">
               <div class="timesfm-downside">
                 <span style="font-size:11px;font-weight:700;color:var(--downside-title);">Downside Risk (q10)</span>
-                <strong class="mono" style="font-size:16px;color:var(--downside-val);">25,123.94</strong>
+                <strong id="timesfmQ10Val" class="mono" style="font-size:16px;color:var(--downside-val);">25,123.94</strong>
                 <span style="font-size:10px;color:var(--text-muted);line-height:1.3;">Referensi Support / Stop-Loss</span>
               </div>
               <div class="timesfm-upside">
                 <span style="font-size:11px;font-weight:700;color:var(--upside-title);">Upside Target (q90)</span>
-                <strong class="mono" style="font-size:16px;color:var(--upside-val);">27,361.32</strong>
+                <strong id="timesfmQ90Val" class="mono" style="font-size:16px;color:var(--upside-val);">27,361.32</strong>
                 <span style="font-size:10px;color:var(--text-muted);line-height:1.3;">Referensi Resistance / Take-Profit</span>
               </div>
             </div>
@@ -1114,13 +1405,64 @@
             <div class="well" style="display:flex;flex-direction:column;gap:8px;">
               <div class="row-between">
                 <strong style="font-size:12.5px;">✨ Analisis Risiko &amp; Skenario AI</strong>
-                <button class="btn-soft" style="border:1px solid var(--apple-blue);background:transparent;">Analisis</button>
+                <button class="btn-soft" onclick="runAiRiskScenario()" style="border:1px solid var(--apple-blue);background:transparent;">Analisis</button>
               </div>
-              <span style="font-size:11px;color:var(--text-muted);line-height:1.4;">Skenario dasar memperkirakan konsolidasi di dekat 26,242 dengan batas risiko utama di 25,123.</span>
+              <span id="aiScenarioCopy" style="font-size:11px;color:var(--text-muted);line-height:1.4;">Skenario dasar memperkirakan konsolidasi di dekat 26,242 dengan batas risiko utama di 25,123.</span>
             </div>
 
             <div style="font-size:10.5px;color:var(--text-muted);">ⓘ Probabilistic AI Forecast — Not Financial Advice</div>
           </div>
+        </div>
+
+        <!-- Apple HIG 2026 Macro & Catalyst Analysis (Asset Detail) -->
+        <div class="macro-card" data-component="detail_macro_catalyst_card">
+          <div class="row-between">
+            <div class="row" style="gap:10px;min-width:0;">
+              <div style="width:36px;height:36px;border-radius:999px;background:rgba(48,209,88,0.14);color:var(--apple-green-text);display:grid;place-items:center;font-size:16px;flex-shrink:0;">✦</div>
+              <div class="col" style="gap:3px;min-width:0;">
+                <strong style="font-size:15px;">Macro &amp; Catalyst Analysis</strong>
+                <div class="row" style="gap:7px;">
+                  <span class="pill pill-green" style="font-size:10px;">• Bullish Catalyst</span>
+                  <span class="mono" style="font-size:10px;color:var(--text-muted);">Sinkron 09:42</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="macro-digest">Permintaan semikonduktor AI dan stabilnya imbal hasil obligasi AS menopang sentimen bullish pada Nasdaq 100 dengan tekanan makro terjaga.</p>
+          <div class="macro-bento">
+            <div class="macro-well green"><span style="font-size:10px;color:var(--text-secondary);">Risiko Makro</span><strong class="mono up" style="font-size:14px;">32%</strong></div>
+            <div class="macro-well green"><span style="font-size:10px;color:var(--text-secondary);">Sentimen Berita</span><strong class="mono up" style="font-size:14px;">Bullish</strong></div>
+            <div class="macro-well blue"><span style="font-size:10px;color:var(--text-secondary);">Dampak Katalis</span><strong class="mono" style="font-size:14px;color:var(--apple-blue);">Tinggi</strong></div>
+          </div>
+          <div class="catalyst-list">
+            <div class="catalyst-row">
+              <span class="catalyst-dot" style="background:var(--apple-green-badge);"></span>
+              <div class="col" style="gap:2px;">
+                <span style="font-size:12.5px;font-weight:600;color:var(--text-primary);">Reli saham semikonduktor mendorong arus dana institusi AS</span>
+                <span class="mono" style="font-size:10px;color:var(--text-muted);">Reuters • 12m lalu</span>
+              </div>
+            </div>
+            <div class="catalyst-row">
+              <span class="catalyst-dot" style="background:var(--apple-blue);"></span>
+              <div class="col" style="gap:2px;">
+                <span style="font-size:12.5px;font-weight:600;color:var(--text-primary);">Ekspektasi suku bunga The Fed bertahan stabil kuartal ini</span>
+                <span class="mono" style="font-size:10px;color:var(--text-muted);">Bloomberg • 38m lalu</span>
+              </div>
+            </div>
+            <div class="catalyst-row">
+              <span class="catalyst-dot" style="background:var(--apple-amber-text);"></span>
+              <div class="col" style="gap:2px;">
+                <span style="font-size:12.5px;font-weight:600;color:var(--text-primary);">Rilis data inflasi CPI akhir pekan berpotensi memicu volatilitas</span>
+                <span class="mono" style="font-size:10px;color:var(--text-muted);">Macro Desk • 1j lalu</span>
+              </div>
+            </div>
+          </div>
+          <details class="macro-disclosure">
+            <summary><span>Detail Lengkap Katalis &amp; Sumber</span><span>▾</span></summary>
+            <div class="macro-disclosure-body">
+              Analisis ini menggabungkan sentimen berita real-time, rezim volatilitas makro, dan kalibrasi batas risiko tanpa menggandakan sinyal teknikal utama.
+            </div>
+          </details>
         </div>
 
         <!-- Bottom Action CTA (Exact Screenshot Match!) -->
@@ -1137,7 +1479,7 @@
             <span style="font-size:12px;color:var(--text-muted);font-weight:500;">6 posisi aktif • 12 pantauan</span>
           </div>
           <div class="row" style="gap:6px;">
-            <span class="glass-capsule mono" style="padding:7px 11px;font-size:11.5px;font-weight:800;color:var(--apple-blue);">IDR</span>
+            <button class="glass-capsule mono" id="portfolioCurrencyBtn" onclick="toggleCurrency()" style="padding:7px 11px;font-size:11.5px;font-weight:800;color:var(--apple-blue);cursor:pointer;">IDR</button>
             <button class="glass-capsule" onclick="openSheet('sheet-onboarding')" style="padding:7px 11px;font-size:11.5px;font-weight:700;color:var(--apple-blue-on-soft);cursor:pointer;">? Cara Pakai ⌄</button>
           </div>
         </div>
@@ -1205,8 +1547,8 @@
 
         <!-- 3.4 Jurnal -->
         <div class="subpanel" id="ptab-jurnal">
-          <div class="card">
-            <div class="row-between"><strong>Jurnal Trading</strong><button class="btn-primary" style="padding:7px 12px;font-size:11px;">+ Catat</button></div>
+          <div class="card" id="jurnalCardList">
+            <div class="row-between"><strong>Jurnal Trading</strong><button class="btn-primary" onclick="addSampleJournalEntry()" style="padding:7px 12px;font-size:11px;">+ Catat</button></div>
             <div class="well row-between"><div class="col"><strong>LONG NVDA • Disiplin</strong><span style="font-size:11px;color:var(--text-muted);">$134.00 → $142.85</span></div><span class="pill pill-green mono">+$354</span></div>
           </div>
         </div>
@@ -1276,21 +1618,24 @@
       </section>
     </div>
 
-    <!-- EXACT FloatingLiquidGlassNavBar (3 REAL TABS + SLIDING BLUE LENS!) -->
+    <!-- FLOATING LIQUID GLASS NAV BAR (REAL-TIME OPTICAL CANVAS REFRACTION + DRAG MORPH) -->
     <div class="floating-dock-wrap" id="floatingDockWrap" data-component="floating_bottom_liquid_nav">
-      <div class="floating-dock">
-        <div class="dock-sliding-lens" id="dockLens"></div>
-        <button class="dock-tab active" data-dock-idx="0" onclick="switchMainScreen('markets')">
+      <div class="floating-dock" id="floatingDock">
+        <canvas id="dockOpticCanvas" class="dock-optic-canvas" aria-hidden="true"></canvas>
+        <button class="dock-tab active" data-dock-idx="0" onclick="handleDockTabClick(0, 'markets')">
           <span style="font-size:16px;line-height:1;">📈</span><span>Pasar</span>
         </button>
-        <button class="dock-tab" data-dock-idx="1" onclick="switchMainScreen('portfolio')">
+        <button class="dock-tab" data-dock-idx="1" onclick="handleDockTabClick(1, 'portfolio')">
           <span style="font-size:16px;line-height:1;">💼</span><span>Portofolio</span>
         </button>
-        <button class="dock-tab" data-dock-idx="2" onclick="switchMainScreen('calculator')">
+        <button class="dock-tab" data-dock-idx="2" onclick="handleDockTabClick(2, 'calculator')">
           <span style="font-size:16px;line-height:1;">🧮</span><span>Kalkulator</span>
         </button>
       </div>
     </div>
+
+    <!-- Floating Liquid Glass Toast -->
+    <div id="glassToast" class="glass-toast" role="status" aria-live="polite"></div>
 
     <!-- ==================== SHEET 1: SETTINGS (SettingsAndLogsDialog.kt) ==================== -->
     <div class="sheet-backdrop" id="sheet-settings" data-modal="settings_sheet">
@@ -1306,12 +1651,48 @@
         <div class="sheet-body">
           <span class="section-kicker">PREFERENSI PASAR</span>
           <div class="card">
-            <div class="row-between"><div class="col"><strong style="font-size:13.5px;">Live Refresh</strong><span style="font-size:11px;color:var(--apple-green-text);">Aktif • menyegarkan dalam 12d</span></div><div class="switch"></div></div>
+            <div class="row-between">
+              <div class="col">
+                <strong style="font-size:13.5px;">Live Refresh</strong>
+                <span id="liveRefreshStatus" style="font-size:11px;color:var(--apple-green-text);">Aktif • menyegarkan dalam 12d</span>
+              </div>
+              <button type="button" class="switch on" id="switchLiveRefresh" role="switch" aria-checked="true" aria-label="Live Refresh" onclick="toggleLiveRefresh(this)"></button>
+            </div>
             <div class="divider"></div>
-            <div class="seg-track">
-              <button class="seg-btn">Sistem</button>
-              <button class="seg-btn" onclick="setTheme('light')">Terang</button>
-              <button class="seg-btn active" onclick="setTheme('dark')">Gelap</button>
+            <div class="seg-track" id="themeSegTrack">
+              <button class="seg-btn" data-theme-choice="system" onclick="setTheme('system', this)">Sistem</button>
+              <button class="seg-btn" data-theme-choice="light" onclick="setTheme('light', this)">Terang</button>
+              <button class="seg-btn active" data-theme-choice="dark" onclick="setTheme('dark', this)">Gelap</button>
+            </div>
+          </div>
+
+          <span class="section-kicker">APPLE LIQUID GLASS &amp; REFRAKTOR OPTIK</span>
+          <div class="card" data-component="settings_liquid_glass_card">
+            <div class="seg-track" id="glassModeTrack">
+              <button class="seg-btn" data-glass-choice="clear" onclick="setGlassMode('clear', this)">Clear</button>
+              <button class="seg-btn active" data-glass-choice="regular" onclick="setGlassMode('regular', this)">Regular</button>
+              <button class="seg-btn" data-glass-choice="tinted" onclick="setGlassMode('tinted', this)">Tinted</button>
+            </div>
+
+            <div class="optic-testbed-wrap" id="settingsOpticWrap" title="Geser lensa squircle untuk menguji pembiasan Snell-Descartes">
+              <canvas id="settingsOpticCanvas" class="optic-testbed-canvas"></canvas>
+              <span class="optic-badge-overlay mono" id="settingsOpticBadge">IOR 1.50 • REGULAR • GESER LENSA</span>
+            </div>
+
+            <div class="row-between">
+              <div class="col">
+                <strong style="font-size:13.5px;">Refraksi Tepi Optik</strong>
+                <span id="refractionStatusCopy" style="font-size:11px;color:var(--text-muted);">Snell–Descartes + dispersi RGB bezel aktif</span>
+              </div>
+              <button type="button" class="switch on" id="switchOpticalRefraction" role="switch" aria-checked="true" aria-label="Refraksi Tepi Optik" onclick="toggleOpticalRefraction(this)"></button>
+            </div>
+            <div class="divider"></div>
+            <div class="row-between">
+              <div class="col">
+                <strong style="font-size:13.5px;">Kurangi Transparansi</strong>
+                <span id="reduceTransparencyCopy" style="font-size:11px;color:var(--text-muted);">Fallback permukaan solid kontras tinggi (A11y)</span>
+              </div>
+              <button type="button" class="switch" id="switchReduceTransparency" role="switch" aria-checked="false" aria-label="Kurangi Transparansi" onclick="toggleReduceTransparency(this)"></button>
             </div>
           </div>
 
@@ -1320,29 +1701,73 @@
             <div class="row-between">
               <div class="row" style="flex:1;min-width:0;">
                 <div style="width:38px;height:38px;border-radius:999px;background:var(--apple-blue-soft);display:grid;place-items:center;flex-shrink:0;">☁️</div>
-                <div class="col" style="min-width:0;"><strong style="font-size:13.5px;">Belum Terhubung ke Cloud</strong><span style="font-size:11px;color:var(--text-muted);">Sinkronisasi otomatis Portofolio, Watchlist &amp; Jurnal</span></div>
+                <div class="col" style="min-width:0;">
+                  <strong id="cloudStatusTitle" style="font-size:13.5px;">Belum Terhubung ke Cloud</strong>
+                  <span id="cloudStatusSub" style="font-size:11px;color:var(--text-muted);">Sinkronisasi otomatis Portofolio, Watchlist &amp; Jurnal</span>
+                </div>
               </div>
-              <button class="btn-primary" style="padding:9px 13px;font-size:11.5px;">Masuk Google</button>
+              <button class="btn-primary" id="cloudSignInBtn" onclick="toggleCloudSignIn(this)" style="padding:9px 13px;font-size:11.5px;">Masuk Google</button>
             </div>
           </div>
 
           <span class="section-kicker">PEMBARUAN APLIKASI (GITHUB)</span>
           <div class="card" data-component="settings_app_update_card">
             <div class="row-between">
-              <div class="col"><strong style="font-size:14px;">TradePulse v2.1.0</strong><span style="font-size:11px;color:var(--text-muted);">Tersinkron dengan GitHub Releases</span></div>
-              <button class="btn-soft">Check Update</button>
+              <div class="col"><strong style="font-size:14px;">TradePulse v2.1.0</strong><span id="updateStatusSub" style="font-size:11px;color:var(--text-muted);">Tersinkron dengan GitHub Releases</span></div>
+              <button class="btn-soft" onclick="checkGithubUpdate(this)">Check Update</button>
             </div>
+            <span class="pill pill-green" style="width:fit-content;font-size:10.5px;">✓ Update Langsung (Data Aman)</span>
             <div class="well" style="font-size:11px;color:var(--text-secondary);line-height:1.5;">
               <strong>Yang Diperbarui:</strong><br/>
-              • Palet hijau chart saham klasik (#34C759 / #30D158)<br/>
-              • Perbaikan login Google Cadangan Cloud<br/>
-              • Prediksi TimesFM anti-overlap &amp; analisis risiko AI cepat
+              • Geometri membulat konsentris Apple HIG 2026 di seluruh kartu &amp; chart<br/>
+              • Sign-In Google Cloud Backup reaktif &amp; redesain Macro &amp; Catalyst Analysis<br/>
+              • Verifikasi sertifikat SHA-1 permanen untuk in-place update tanpa uninstall
             </div>
           </div>
 
-          <span class="section-kicker">ASISTEN MAKRO &amp; KATALIS (HYBRID AI)</span>
-          <div class="card">
-            <div class="row-between"><div class="col"><strong style="font-size:13.5px;">Asisten Makro Hybrid AI</strong><span class="pill pill-green" style="width:fit-content;font-size:10px;">Terverifikasi • 14 siklus • 3 ms</span></div><div class="switch"></div></div>
+          <span class="section-kicker">MACRO &amp; CATALYST ANALYSIS • HYBRID AI</span>
+          <div class="macro-card" data-component="settings_macro_catalyst_card">
+            <div class="row-between">
+              <div class="row" style="gap:10px;min-width:0;flex:1;">
+                <div style="width:38px;height:38px;border-radius:999px;background:rgba(48,209,88,0.14);color:var(--apple-green-text);display:grid;place-items:center;font-size:16px;flex-shrink:0;">✦</div>
+                <div class="col" style="gap:3px;min-width:0;">
+                  <strong style="font-size:15px;">Macro &amp; Catalyst Analysis</strong>
+                  <div class="row" style="gap:7px;">
+                    <span id="hybridAiPill" class="pill pill-green" style="width:fit-content;font-size:10px;">• Bullish Catalyst</span>
+                    <span class="mono" style="font-size:10px;color:var(--text-muted);">Sinkron 09:42</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="switch on" id="switchHybridAi" role="switch" aria-checked="true" aria-label="Macro & Catalyst Analysis" onclick="toggleHybridAi(this)"></button>
+            </div>
+            <p class="macro-digest">Arus katalis positif pada saham teknologi &amp; emas terjaga, sementara tekanan risiko makro berada di zona aman.</p>
+            <div class="macro-bento">
+              <div class="macro-well green"><span style="font-size:10px;color:var(--text-secondary);">Risiko Makro</span><strong class="mono up" style="font-size:14px;">32%</strong></div>
+              <div class="macro-well green"><span style="font-size:10px;color:var(--text-secondary);">Sentimen Berita</span><strong class="mono up" style="font-size:14px;">Positif</strong></div>
+              <div class="macro-well blue"><span style="font-size:10px;color:var(--text-secondary);">Dampak Katalis</span><strong class="mono" style="font-size:14px;color:var(--apple-blue);">+14</strong></div>
+            </div>
+            <div class="catalyst-list">
+              <div class="catalyst-row">
+                <span class="catalyst-dot" style="background:var(--apple-green-badge);"></span>
+                <div class="col" style="gap:2px;">
+                  <span style="font-size:12px;font-weight:600;color:var(--text-primary);">NVDA (+6%) — Momentum katalis positif</span>
+                  <span class="mono" style="font-size:10px;color:var(--text-muted);">Hybrid AI • 3 ms</span>
+                </div>
+              </div>
+              <div class="catalyst-row">
+                <span class="catalyst-dot" style="background:var(--apple-green-badge);"></span>
+                <div class="col" style="gap:2px;">
+                  <span style="font-size:12px;font-weight:600;color:var(--text-primary);">XAUUSD (+4%) — Lindung nilai makro menguat</span>
+                  <span class="mono" style="font-size:10px;color:var(--text-muted);">Hybrid AI • 3 ms</span>
+                </div>
+              </div>
+            </div>
+            <details class="macro-disclosure">
+              <summary><span>Apa guna Asisten Makro &amp; Katalis?</span><span>▾</span></summary>
+              <div class="macro-disclosure-body">
+                Menyaring katalis berita (&lt;5 ms lokal + Cloud Gemini), menjaga guardrail risiko makro, dan menyelaraskan batas Kelly tanpa menggandakan sinyal Swarm.<br/><span class="mono" style="font-size:10px;color:var(--text-muted);">Log Siklus: 14 siklus • Latensi 3 ms • Status Terverifikasi</span>
+              </div>
+            </details>
           </div>
 
           <span class="section-kicker">LOG &amp; PEMULIHAN OTOMATIS</span>
@@ -1380,7 +1805,7 @@
         <div class="sheet-body">
           <div class="well row-between"><span style="font-size:12px;color:var(--text-muted);">Target Naik</span><strong class="mono up">27,000.00</strong></div>
           <div class="well row-between"><span style="font-size:12px;color:var(--text-muted);">Target Turun</span><strong class="mono down">25,500.00</strong></div>
-          <button class="btn-primary" style="width:100%;" onclick="closeSheets()">Simpan Alert</button>
+          <button class="btn-primary" style="width:100%;" onclick="closeSheets();showToast('Alert harga NDX (27,000 / 25,500) tersimpan')">Simpan Alert</button>
         </div>
       </div>
     </div>
@@ -1393,32 +1818,678 @@
         <div class="sheet-body">
           <strong style="font-size:16px;line-height:1.35;">Saham Teknologi &amp; Semikonduktor Menguat Menjelang Rilis Data Inflasi AS</strong>
           <p style="font-size:12.5px;color:var(--text-secondary);line-height:1.55;">Indeks Nasdaq 100 mencatat penguatan solid dipimpin oleh reli saham semikonduktor dan komputasi AI seiring stabilnya ekspektasi suku bunga.</p>
-          <button class="btn-primary" style="width:100%;" onclick="closeSheets()">Buka Sumber Artikel</button>
+          <button class="btn-primary" style="width:100%;" onclick="closeSheets();showToast('Membuka sumber berita NDX di pratinjau eksternal')">Buka Sumber Artikel</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
+    /* =========================================================================
+       1. APP STATE & FLOATING LIQUID GLASS TOAST
+       ========================================================================= */
+    const dockScreens = ['markets', 'portfolio', 'calculator'];
     const dockIndexMap = { markets: 0, portfolio: 1, calculator: 2 };
 
-    function switchMainScreen(name) {
+    const appState = {
+      theme: 'dark',
+      glassMode: 'regular',
+      refractionEnabled: true,
+      reduceTransparency: false,
+      currency: 'IDR',
+      activeCategory: 'all',
+      activeScreen: 'markets',
+      activeDockIdx: 0,
+      lensPos: 0,           // Continuous 0..2 slot position
+      targetLensPos: 0,
+      isDraggingDock: false,
+      dockDragMoved: false,
+      morphScaleX: 1.0,
+      morphScaleY: 1.0,
+      scrollOffset: 0,
+      settingsLensX: 0.50,  // Normalized 0..1 position inside settings testbed
+      settingsLensY: 0.52,
+      isDraggingSettingsLens: false,
+      cloudConnected: false
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('glassToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function isDarkTheme() {
+      return document.documentElement.getAttribute('data-theme') !== 'light';
+    }
+
+    /* =========================================================================
+       2. MANDATORY REAL-TIME BILINEAR SNELL–DESCARTES OPTICAL REFRACTION ENGINE
+       ========================================================================= */
+    function getOpticalParams(mode, refractionEnabled, isDragging, reduceTransparency) {
+      if (!refractionEnabled || reduceTransparency) {
+        return {
+          refractPx: 0,
+          bezelPx: 18,
+          magnification: 1.0,
+          dispersionPx: 0,
+          rimStrength: 0,
+          enabled: false
+        };
+      }
+      const dragBoost = isDragging ? 1.22 : 1.0;
+      if (mode === 'clear') {
+        return {
+          refractPx: 28 * dragBoost,
+          bezelPx: 30,
+          magnification: isDragging ? 1.065 : 1.045,
+          dispersionPx: 2.4 * dragBoost,
+          rimStrength: 0.95,
+          enabled: true
+        };
+      }
+      if (mode === 'tinted') {
+        return {
+          refractPx: 11 * dragBoost,
+          bezelPx: 20,
+          magnification: isDragging ? 1.025 : 1.015,
+          dispersionPx: 0.85 * dragBoost,
+          rimStrength: 0.62,
+          enabled: true
+        };
+      }
+      return {
+        refractPx: 20 * dragBoost,
+        bezelPx: 26,
+        magnification: isDragging ? 1.05 : 1.032,
+        dispersionPx: 1.6 * dragBoost,
+        rimStrength: 0.82,
+        enabled: true
+      };
+    }
+
+    function clampNum(v, lo, hi) {
+      return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    function roundedBoxSdf(px, py, bx, by, r) {
+      const qx = Math.abs(px) - bx + r;
+      const qy = Math.abs(py) - by + r;
+      const ox = Math.max(qx, 0);
+      const oy = Math.max(qy, 0);
+      return Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r;
+    }
+
+    function sampleBilinear(src, w, h, fx, fy, ch) {
+      const cx = clampNum(fx, 0, w - 1);
+      const cy = clampNum(fy, 0, h - 1);
+      const x0 = Math.floor(cx);
+      const y0 = Math.floor(cy);
+      const x1 = Math.min(x0 + 1, w - 1);
+      const y1 = Math.min(y0 + 1, h - 1);
+      const tx = cx - x0;
+      const ty = cy - y0;
+
+      const i00 = (y0 * w + x0) * 4 + ch;
+      const i10 = (y0 * w + x1) * 4 + ch;
+      const i01 = (y1 * w + x0) * 4 + ch;
+      const i11 = (y1 * w + x1) * 4 + ch;
+
+      const top = src[i00] + (src[i10] - src[i00]) * tx;
+      const bot = src[i01] + (src[i11] - src[i01]) * tx;
+      return top + (bot - top) * ty;
+    }
+
+    function renderOpticalLensPatch(dstData, srcData, w, h, rect, opts) {
+      const { cx, cy, halfW, halfH, radius } = rect;
+      const {
+        mode,
+        isDark,
+        refractionEnabled,
+        reduceTransparency,
+        isDragging,
+        isShell,
+        dpr
+      } = opts;
+
+      const p = getOpticalParams(mode, refractionEnabled, isDragging, reduceTransparency);
+      const scaleFactor = isShell ? 0.48 : 1.0;
+      const refractPx = p.refractPx * scaleFactor * dpr;
+      const bezelPx = Math.max(4, p.bezelPx * (isShell ? 0.78 : 1.0) * dpr);
+      const mag = isShell ? (1.0 + (p.magnification - 1.0) * 0.35) : p.magnification;
+      const invMag = 1.0 / mag;
+      const dispPx = p.dispersionPx * scaleFactor * dpr;
+      const rimStrength = p.rimStrength * (isShell ? 0.72 : 1.0);
+
+      // Neutral material tint calibrated per mode & theme (zero opaque plastic unless Reduce Transparency)
+      let tintR, tintG, tintB, tintA;
+      if (reduceTransparency) {
+        if (isDark) {
+          tintR = isShell ? 28 : 58;
+          tintG = isShell ? 28 : 58;
+          tintB = isShell ? 30 : 60;
+          tintA = 1.0;
+        } else {
+          tintR = isShell ? 255 : 235;
+          tintG = isShell ? 255 : 235;
+          tintB = isShell ? 255 : 240;
+          tintA = 1.0;
+        }
+      } else if (isDark) {
+        tintR = isShell ? 28 : 245;
+        tintG = isShell ? 28 : 247;
+        tintB = isShell ? 32 : 252;
+        if (mode === 'clear') tintA = isShell ? 0.14 : 0.11;
+        else if (mode === 'tinted') tintA = isShell ? 0.48 : 0.28;
+        else tintA = isShell ? 0.28 : 0.17;
+      } else {
+        tintR = 255;
+        tintG = 255;
+        tintB = 255;
+        if (mode === 'clear') tintA = isShell ? 0.20 : 0.18;
+        else if (mode === 'tinted') tintA = isShell ? 0.56 : 0.42;
+        else tintA = isShell ? 0.34 : 0.28;
+      }
+
+      const xMin = Math.max(0, Math.floor(cx - halfW - 2));
+      const xMax = Math.min(w - 1, Math.ceil(cx + halfW + 2));
+      const yMin = Math.max(0, Math.floor(cy - halfH - 2));
+      const yMax = Math.min(h - 1, Math.ceil(cy + halfH + 2));
+      const eps = 1.0;
+
+      for (let y = yMin; y <= yMax; y++) {
+        const dy = y - cy;
+        for (let x = xMin; x <= xMax; x++) {
+          const dx = x - cx;
+          const sdf = roundedBoxSdf(dx, dy, halfW, halfH, radius);
+          if (sdf > 1.2) continue;
+
+          const cov = clampNum((0.6 - sdf) / 1.4, 0, 1);
+          const inset = Math.max(0, -sdf);
+          const outIdx = (y * w + x) * 4;
+
+          let r, g, b;
+          if (!p.enabled) {
+            const bgR = srcData[outIdx];
+            const bgG = srcData[outIdx + 1];
+            const bgB = srcData[outIdx + 2];
+            r = bgR * (1 - tintA) + tintR * tintA;
+            g = bgG * (1 - tintA) + tintG * tintA;
+            b = bgB * (1 - tintA) + tintB * tintA;
+            // Subtle crisp border for non-refractive / accessibility mode
+            if (inset <= 1.2 * dpr) {
+              const borderA = isDark ? 0.26 : 0.18;
+              const bc = isDark ? 255 : 29;
+              r = r * (1 - borderA) + bc * borderA;
+              g = g * (1 - borderA) + bc * borderA;
+              b = b * (1 - borderA) + bc * borderA;
+            }
+          } else {
+            // Convex squircle bezel profile + Snell-Descartes normal bend
+            const u = clampNum(inset / bezelPx, 0.001, 1.0);
+            const t = 1.0 - u;
+            const t2 = t * t;
+            const t3 = t2 * t;
+            const t4 = t2 * t2;
+            const slope = Math.min(2.2, t3 / Math.pow(Math.max(0.04, 1.0 - t4), 0.72));
+            const bend = slope * refractPx * 0.58;
+
+            // Outward unit normal via SDF gradient
+            const gx = roundedBoxSdf(dx + eps, dy, halfW, halfH, radius) - roundedBoxSdf(dx - eps, dy, halfW, halfH, radius);
+            const gy = roundedBoxSdf(dx, dy + eps, halfW, halfH, radius) - roundedBoxSdf(dx, dy - eps, halfW, halfH, radius);
+            const gLen = Math.hypot(gx, gy) || 1.0;
+            const nx = gx / gLen;
+            const ny = gy / gLen;
+
+            // Center magnification + bezel Snell refraction inward
+            const sx = cx + dx * invMag - nx * bend;
+            const sy = cy + dy * invMag - ny * bend;
+
+            // RGB Chromatic dispersion along bezel rim
+            const edgeFactor = Math.pow(t, 1.35);
+            const edgeDisp = dispPx * edgeFactor;
+
+            r = sampleBilinear(srcData, w, h, sx - edgeDisp, sy - edgeDisp * 0.35, 0);
+            g = sampleBilinear(srcData, w, h, sx, sy, 1);
+            b = sampleBilinear(srcData, w, h, sx + edgeDisp, sy + edgeDisp * 0.35, 2);
+
+            // Blend subtle optical glass tint veil
+            r = r * (1 - tintA) + tintR * tintA;
+            g = g * (1 - tintA) + tintG * tintA;
+            b = b * (1 - tintA) + tintB * tintA;
+
+            // Dual Fresnel Specular Rim (top-left key light + bottom-right caustic)
+            const rimMask = Math.exp(-inset / Math.max(1.4 * dpr, bezelPx * 0.16));
+            const topLight = Math.max(0, -(nx * 0.68 + ny * 0.73));
+            const botLight = Math.max(0, (nx * 0.65 + ny * 0.76)) * 0.52;
+            const fresnel = (topLight * 0.88 + botLight * 0.65 + 0.16) * rimMask * rimStrength;
+
+            // Subtle top glass sheen inside crystal lens
+            const sheenY = clampNum(1.0 - (dy + halfH) / Math.max(1, halfH * 1.15), 0, 1);
+            const sheen = sheenY * sheenY * (isShell ? 0.05 : 0.12) * (isDark ? 0.75 : 1.0);
+
+            const specAdd = (fresnel * (isDark ? 165 : 210)) + (sheen * 255);
+            r = Math.min(255, r + specAdd);
+            g = Math.min(255, g + specAdd);
+            b = Math.min(255, b + specAdd * 1.04);
+          }
+
+          if (cov < 1) {
+            dstData[outIdx]     = dstData[outIdx] * (1 - cov) + r * cov;
+            dstData[outIdx + 1] = dstData[outIdx + 1] * (1 - cov) + g * cov;
+            dstData[outIdx + 2] = dstData[outIdx + 2] * (1 - cov) + b * cov;
+            dstData[outIdx + 3] = Math.max(dstData[outIdx + 3], Math.round(cov * 255));
+          } else {
+            dstData[outIdx]     = r;
+            dstData[outIdx + 1] = g;
+            dstData[outIdx + 2] = b;
+            dstData[outIdx + 3] = 255;
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       3. FLOATING BOTTOM DOCK OPTICAL RENDERER + POINTER/TOUCH DRAG + SNAP
+       ========================================================================= */
+    const dockBgCanvas = document.createElement('canvas');
+    const dockBgCtx = dockBgCanvas.getContext('2d', { willReadFrequently: true });
+
+    function synthesizeDockBackdrop(ctx, w, h, dpr) {
+      const dark = isDarkTheme();
+      const scrollY = appState.scrollOffset;
+
+      ctx.fillStyle = dark ? '#000000' : '#F5F5F7';
+      ctx.fillRect(0, 0, w, h);
+
+      // Render crisp underlying market card strips & tickers that shift with scroll
+      const shift = -((scrollY * 0.45) % 44) * dpr;
+
+      // Underlying elevated cards behind the floating dock
+      ctx.fillStyle = dark ? '#1C1C1E' : '#FFFFFF';
+      for (let i = 0; i < 3; i++) {
+        const rx = (10 + i * 116) * dpr;
+        const ry = (8 * dpr) + shift * 0.35;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, 108 * dpr, 46 * dpr, 12 * dpr);
+        ctx.fill();
+      }
+
+      // Crisp semantic accent ribbons & numeric ticker markers that refract across the bevel
+      ctx.fillStyle = dark ? 'rgba(10, 132, 255, 0.44)' : 'rgba(0, 122, 255, 0.30)';
+      ctx.fillRect(16 * dpr, 14 * dpr + shift * 0.2, 68 * dpr, 6 * dpr);
+
+      ctx.fillStyle = dark ? 'rgba(48, 209, 88, 0.50)' : 'rgba(52, 199, 89, 0.36)';
+      ctx.fillRect(142 * dpr, 38 * dpr - shift * 0.2, 74 * dpr, 7 * dpr);
+
+      ctx.fillStyle = dark ? 'rgba(255, 69, 58, 0.42)' : 'rgba(255, 59, 48, 0.28)';
+      ctx.fillRect(268 * dpr, 16 * dpr + shift * 0.25, 62 * dpr, 6 * dpr);
+
+      // Subtle crisp grid & ticker glyphs so bezel bending & RGB edge dispersion are immediately legible
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(29,29,31,0.14)';
+      ctx.lineWidth = Math.max(1, dpr);
+      for (let gx = 20 * dpr; gx < w; gx += 32 * dpr) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+
+      ctx.font = `700 ${Math.round(10 * dpr)}px "SF Mono", ui-monospace, monospace`;
+      ctx.fillStyle = dark ? 'rgba(245,245,247,0.42)' : 'rgba(29,29,31,0.36)';
+      ctx.fillText('NDX 26,242 +1.24%', 18 * dpr, 42 * dpr);
+      ctx.fillText('NVDA $142.85 +3.18%', 136 * dpr, 24 * dpr);
+      ctx.fillText('BBCA 10,275 +0.98%', 254 * dpr, 44 * dpr);
+    }
+
+    function renderDockOptics() {
+      const canvas = document.getElementById('dockOpticCanvas');
+      const dockEl = document.getElementById('floatingDock');
+      if (!canvas || !dockEl) return;
+
+      const rect = dockEl.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        dockBgCanvas.width = w;
+        dockBgCanvas.height = h;
+      }
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      synthesizeDockBackdrop(dockBgCtx, w, h, dpr);
+
+      const srcImg = dockBgCtx.getImageData(0, 0, w, h);
+      const outImg = ctx.createImageData(w, h);
+      const dark = isDarkTheme();
+
+      // Pass 1: Floating Dock Glass Shell
+      renderOpticalLensPatch(
+        outImg.data,
+        srcImg.data,
+        w,
+        h,
+        {
+          cx: w * 0.5,
+          cy: h * 0.5,
+          halfW: w * 0.5 - dpr,
+          halfH: h * 0.5 - dpr,
+          radius: h * 0.5 - dpr
+        },
+        {
+          mode: appState.glassMode,
+          isDark: dark,
+          refractionEnabled: appState.refractionEnabled,
+          reduceTransparency: appState.reduceTransparency,
+          isDragging: false,
+          isShell: true,
+          dpr
+        }
+      );
+
+      // Copy shell output as refraction input for Pass 2 crystal sliding lens
+      const midSrc = new Uint8ClampedArray(outImg.data);
+
+      // Pass 2: Sliding Crystal Lens with Droplet Morph (1.04x x 1.07x while dragging)
+      const pad = 4 * dpr;
+      const innerW = w - pad * 2;
+      const slotW = innerW / 3;
+      const baseHalfW = slotW * 0.49;
+      const baseHalfH = (h - pad * 2) * 0.49;
+
+      const lensHalfW = Math.min(slotW * 0.54, baseHalfW * appState.morphScaleX);
+      const lensHalfH = Math.min((h * 0.5) - dpr, baseHalfH * appState.morphScaleY);
+      const minCx = pad + lensHalfW;
+      const maxCx = w - pad - lensHalfW;
+      const rawCx = pad + slotW * (appState.lensPos + 0.5);
+      const lensCx = clampNum(rawCx, minCx, maxCx);
+
+      renderOpticalLensPatch(
+        outImg.data,
+        midSrc,
+        w,
+        h,
+        {
+          cx: lensCx,
+          cy: h * 0.5,
+          halfW: lensHalfW,
+          halfH: lensHalfH,
+          radius: lensHalfH
+        },
+        {
+          mode: appState.glassMode,
+          isDark: dark,
+          refractionEnabled: appState.refractionEnabled,
+          reduceTransparency: appState.reduceTransparency,
+          isDragging: appState.isDraggingDock,
+          isShell: false,
+          dpr
+        }
+      );
+
+      ctx.putImageData(outImg, 0, 0);
+    }
+
+    let dockAnimRaf = null;
+    function scheduleDockAnimation() {
+      if (dockAnimRaf) return;
+      const tick = () => {
+        const targetSX = appState.isDraggingDock ? 1.04 : 1.0;
+        const targetSY = appState.isDraggingDock ? 1.07 : 1.0;
+
+        const dPos = appState.targetLensPos - appState.lensPos;
+        const dSX = targetSX - appState.morphScaleX;
+        const dSY = targetSY - appState.morphScaleY;
+
+        if (!appState.isDraggingDock) {
+          appState.lensPos += dPos * 0.24;
+        }
+        appState.morphScaleX += dSX * 0.25;
+        appState.morphScaleY += dSY * 0.25;
+
+        const nearestIdx = clampNum(Math.round(appState.lensPos), 0, 2);
+        document.querySelectorAll('.dock-tab').forEach(t => {
+          t.classList.toggle('active', Number(t.dataset.dockIdx) === nearestIdx);
+        });
+
+        renderDockOptics();
+
+        const settled = !appState.isDraggingDock
+          && Math.abs(dPos) < 0.002
+          && Math.abs(dSX) < 0.002
+          && Math.abs(dSY) < 0.002;
+
+        if (!settled) {
+          dockAnimRaf = requestAnimationFrame(tick);
+        } else {
+          appState.lensPos = appState.targetLensPos;
+          appState.morphScaleX = targetSX;
+          appState.morphScaleY = targetSY;
+          renderDockOptics();
+          dockAnimRaf = null;
+        }
+      };
+      dockAnimRaf = requestAnimationFrame(tick);
+    }
+
+    function initFloatingDockDrag() {
+      const dockEl = document.getElementById('floatingDock');
+      if (!dockEl) return;
+      let startX = 0;
+
+      const pointerToSlot = (clientX) => {
+        const rect = dockEl.getBoundingClientRect();
+        const pad = 4;
+        const innerW = Math.max(1, rect.width - pad * 2);
+        const rel = clampNum((clientX - rect.left - pad) / innerW, 0, 1);
+        return clampNum(rel * 3 - 0.5, 0, 2);
+      };
+
+      dockEl.addEventListener('pointerdown', (e) => {
+        appState.isDraggingDock = true;
+        appState.dockDragMoved = false;
+        startX = e.clientX;
+        dockEl.classList.add('dragging');
+        dockEl.setPointerCapture?.(e.pointerId);
+        scheduleDockAnimation();
+      });
+
+      dockEl.addEventListener('pointermove', (e) => {
+        if (!appState.isDraggingDock) return;
+        if (Math.abs(e.clientX - startX) > 6) {
+          appState.dockDragMoved = true;
+        }
+        appState.lensPos = pointerToSlot(e.clientX);
+        appState.targetLensPos = appState.lensPos;
+        scheduleDockAnimation();
+      });
+
+      const endDrag = (e) => {
+        if (!appState.isDraggingDock) return;
+        appState.isDraggingDock = false;
+        dockEl.classList.remove('dragging');
+        const snapIdx = clampNum(Math.round(appState.lensPos), 0, 2);
+        appState.targetLensPos = snapIdx;
+        if (appState.dockDragMoved) {
+          switchMainScreen(dockScreens[snapIdx], true);
+        }
+        scheduleDockAnimation();
+      };
+
+      dockEl.addEventListener('pointerup', endDrag);
+      dockEl.addEventListener('pointercancel', endDrag);
+    }
+
+    function handleDockTabClick(idx, screenName) {
+      if (appState.dockDragMoved) {
+        appState.dockDragMoved = false;
+        return;
+      }
+      switchMainScreen(screenName);
+    }
+
+    /* =========================================================================
+       4. SETTINGS INTERACTIVE SQUIRCLE OPTICAL TESTBED (IOR 1.50)
+       ========================================================================= */
+    const settingsBgCanvas = document.createElement('canvas');
+    const settingsBgCtx = settingsBgCanvas.getContext('2d', { willReadFrequently: true });
+
+    function synthesizeSettingsBackdrop(ctx, w, h, dpr) {
+      const dark = isDarkTheme();
+      ctx.fillStyle = dark ? '#0B0B0D' : '#F5F5F7';
+      ctx.fillRect(0, 0, w, h);
+
+      // Crisp geometric grid for instant Snell-Descartes bending verification
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.14)' : 'rgba(29,29,31,0.12)';
+      ctx.lineWidth = Math.max(1, dpr);
+      const step = 18 * dpr;
+      for (let x = step; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = step; y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // High-contrast semantic market bars (Green / Blue / Red)
+      ctx.fillStyle = dark ? '#30D158' : '#34C759';
+      ctx.beginPath(); ctx.roundRect(14 * dpr, 22 * dpr, 76 * dpr, 14 * dpr, 7 * dpr); ctx.fill();
+
+      ctx.fillStyle = dark ? '#0A84FF' : '#007AFF';
+      ctx.beginPath(); ctx.roundRect(14 * dpr, 86 * dpr, 98 * dpr, 12 * dpr, 6 * dpr); ctx.fill();
+
+      ctx.fillStyle = dark ? '#FF453A' : '#FF3B30';
+      ctx.beginPath(); ctx.roundRect(w - 86 * dpr, 84 * dpr, 72 * dpr, 14 * dpr, 7 * dpr); ctx.fill();
+
+      // Sharp typography underneath lens
+      ctx.fillStyle = dark ? '#F5F5F7' : '#1D1D1F';
+      ctx.font = `800 ${Math.round(17 * dpr)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillText('TradePulse Liquid Glass', 16 * dpr, 58 * dpr);
+
+      ctx.font = `700 ${Math.round(11 * dpr)}px "SF Mono", ui-monospace, monospace`;
+      ctx.fillStyle = dark ? '#30D158' : '#1F7A36';
+      ctx.fillText('NDX 26,242.63  +1.24%  •  IOR 1.50', 16 * dpr, 75 * dpr);
+    }
+
+    function renderSettingsOpticTestbed() {
+      const canvas = document.getElementById('settingsOpticCanvas');
+      const wrap = document.getElementById('settingsOpticWrap');
+      if (!canvas || !wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width < 20 || rect.height < 20) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        settingsBgCanvas.width = w;
+        settingsBgCanvas.height = h;
+      }
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      synthesizeSettingsBackdrop(settingsBgCtx, w, h, dpr);
+      const srcImg = settingsBgCtx.getImageData(0, 0, w, h);
+      const outImg = new ImageData(new Uint8ClampedArray(srcImg.data), w, h);
+
+      const halfW = (appState.isDraggingSettingsLens ? 56 : 52) * dpr;
+      const halfH = (appState.isDraggingSettingsLens ? 38 : 35) * dpr;
+      const cx = clampNum(appState.settingsLensX * w, halfW + 4 * dpr, w - halfW - 4 * dpr);
+      const cy = clampNum(appState.settingsLensY * h, halfH + 4 * dpr, h - halfH - 4 * dpr);
+
+      renderOpticalLensPatch(
+        outImg.data,
+        srcImg.data,
+        w,
+        h,
+        {
+          cx,
+          cy,
+          halfW,
+          halfH,
+          radius: 18 * dpr
+        },
+        {
+          mode: appState.glassMode,
+          isDark: isDarkTheme(),
+          refractionEnabled: appState.refractionEnabled,
+          reduceTransparency: appState.reduceTransparency,
+          isDragging: appState.isDraggingSettingsLens,
+          isShell: false,
+          dpr
+        }
+      );
+
+      ctx.putImageData(outImg, 0, 0);
+
+      const badge = document.getElementById('settingsOpticBadge');
+      if (badge) {
+        const modeLabel = appState.glassMode.toUpperCase();
+        const stateLabel = appState.reduceTransparency
+          ? 'SOLID A11Y'
+          : (appState.refractionEnabled ? `IOR 1.50 • ${modeLabel}` : `NO REFRACT • ${modeLabel}`);
+        badge.textContent = `${stateLabel} • GESER LENSA`;
+      }
+    }
+
+    function initSettingsOpticDrag() {
+      const wrap = document.getElementById('settingsOpticWrap');
+      if (!wrap) return;
+
+      const updateLensPos = (e) => {
+        const rect = wrap.getBoundingClientRect();
+        appState.settingsLensX = clampNum((e.clientX - rect.left) / Math.max(1, rect.width), 0.12, 0.88);
+        appState.settingsLensY = clampNum((e.clientY - rect.top) / Math.max(1, rect.height), 0.22, 0.78);
+        renderSettingsOpticTestbed();
+      };
+
+      wrap.addEventListener('pointerdown', (e) => {
+        appState.isDraggingSettingsLens = true;
+        wrap.setPointerCapture?.(e.pointerId);
+        updateLensPos(e);
+      });
+      wrap.addEventListener('pointermove', (e) => {
+        if (!appState.isDraggingSettingsLens) return;
+        updateLensPos(e);
+      });
+      const stop = () => {
+        if (!appState.isDraggingSettingsLens) return;
+        appState.isDraggingSettingsLens = false;
+        renderSettingsOpticTestbed();
+      };
+      wrap.addEventListener('pointerup', stop);
+      wrap.addEventListener('pointercancel', stop);
+    }
+
+    /* =========================================================================
+       5. NAVIGATION, SHEETS, SETTINGS & ALL INTERACTIVE HANDLERS
+       ========================================================================= */
+    function switchMainScreen(name, fromDrag = false) {
       closeSheets();
+      appState.activeScreen = name;
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       const target = document.getElementById('screen-' + name);
       if (target) target.classList.add('active');
 
-      // Hide floating bottom dock on AssetDetailScreen (just like real Android app!)
       const dockWrap = document.getElementById('floatingDockWrap');
       if (name === 'detail') {
         dockWrap.classList.add('hidden');
       } else {
         dockWrap.classList.remove('hidden');
         const idx = dockIndexMap[name] ?? 0;
-        document.getElementById('dockLens').style.transform = `translateX(${idx * 100}%)`;
-        document.querySelectorAll('.dock-tab').forEach(t => {
-          t.classList.toggle('active', Number(t.dataset.dockIdx) === idx);
-        });
+        appState.activeDockIdx = idx;
+        appState.targetLensPos = idx;
+        if (!fromDrag) scheduleDockAnimation();
       }
     }
 
@@ -1445,14 +2516,242 @@
 
     function openSheet(id) {
       closeSheets();
-      document.getElementById(id)?.classList.add('open');
+      const sheet = document.getElementById(id);
+      if (sheet) {
+        sheet.classList.add('open');
+        if (id === 'sheet-settings') {
+          requestAnimationFrame(() => renderSettingsOpticTestbed());
+        }
+      }
     }
+
     function closeSheets() {
       document.querySelectorAll('.sheet-backdrop').forEach(s => s.classList.remove('open'));
     }
-    function setTheme(mode) {
-      document.documentElement.setAttribute('data-theme', mode);
+
+    function setTheme(mode, btn) {
+      const resolved = mode === 'system'
+        ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+        : mode;
+      appState.theme = resolved;
+      document.documentElement.setAttribute('data-theme', resolved);
+
+      const track = document.getElementById('themeSegTrack');
+      if (track) {
+        track.querySelectorAll('.seg-btn').forEach(b => {
+          b.classList.toggle('active', b === btn || (!btn && b.dataset.themeChoice === mode));
+        });
+      }
+      renderDockOptics();
+      renderSettingsOpticTestbed();
+      showToast(`Tema diubah ke ${mode === 'system' ? 'Sistem' : (resolved === 'dark' ? 'Gelap OLED' : 'Terang Titanium')}`);
     }
+
+    function setGlassMode(mode, btn) {
+      appState.glassMode = mode;
+      document.documentElement.setAttribute('data-glass', mode);
+      const track = document.getElementById('glassModeTrack');
+      if (track) {
+        track.querySelectorAll('.seg-btn').forEach(b => {
+          b.classList.toggle('active', b === btn || b.dataset.glassChoice === mode);
+        });
+      }
+      renderDockOptics();
+      renderSettingsOpticTestbed();
+      const labelMap = { clear: 'Clear (Bening Optik)', regular: 'Regular (Standar HIG)', tinted: 'Tinted (Adaptif)' };
+      showToast(`Liquid Glass: ${labelMap[mode] || mode}`);
+    }
+
+    function toggleOpticalRefraction(btn) {
+      appState.refractionEnabled = !appState.refractionEnabled;
+      btn.classList.toggle('on', appState.refractionEnabled);
+      btn.setAttribute('aria-checked', String(appState.refractionEnabled));
+      const copy = document.getElementById('refractionStatusCopy');
+      if (copy) {
+        copy.textContent = appState.refractionEnabled
+          ? 'Snell–Descartes + dispersi RGB bezel aktif'
+          : 'Refraksi tepi optik dinonaktifkan';
+      }
+      renderDockOptics();
+      renderSettingsOpticTestbed();
+      showToast(appState.refractionEnabled ? 'Refraksi Tepi Optik aktif' : 'Refraksi Tepi Optik mati');
+    }
+
+    function toggleReduceTransparency(btn) {
+      appState.reduceTransparency = !appState.reduceTransparency;
+      btn.classList.toggle('on', appState.reduceTransparency);
+      btn.setAttribute('aria-checked', String(appState.reduceTransparency));
+      document.documentElement.setAttribute('data-reduce-transparency', String(appState.reduceTransparency));
+      const copy = document.getElementById('reduceTransparencyCopy');
+      if (copy) {
+        copy.textContent = appState.reduceTransparency
+          ? 'Aktif • permukaan solid kontras tinggi dipakai'
+          : 'Fallback permukaan solid kontras tinggi (A11y)';
+      }
+      renderDockOptics();
+      renderSettingsOpticTestbed();
+      showToast(appState.reduceTransparency ? 'Kurangi Transparansi aktif (A11y)' : 'Transparansi Liquid Glass dipulihkan');
+    }
+
+    function toggleMarketSearch(forceClose = false) {
+      const bar = document.getElementById('marketSearchBar');
+      const input = document.getElementById('marketSearchInput');
+      if (!bar) return;
+      const shouldOpen = forceClose ? false : !bar.classList.contains('open');
+      bar.classList.toggle('open', shouldOpen);
+      if (shouldOpen) {
+        input?.focus();
+        showToast('Mode pencarian aset aktif');
+      } else if (input) {
+        input.value = '';
+        filterMarketsByQuery('');
+      }
+    }
+
+    function filterMarketsByQuery(q) {
+      const term = (q || '').trim().toLowerCase();
+      document.querySelectorAll('#marketAssetList .asset-row').forEach(row => {
+        const sym = (row.dataset.symbol || '').toLowerCase();
+        const cats = (row.dataset.cat || '').split(' ');
+        const catOk = appState.activeCategory === 'all' || cats.includes(appState.activeCategory);
+        row.style.display = (catOk && (!term || sym.includes(term))) ? 'flex' : 'none';
+      });
+    }
+
+    function filterMarketCategory(cat, btn) {
+      appState.activeCategory = cat;
+      document.querySelectorAll('#marketCategoryChips .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      filterMarketsByQuery(document.getElementById('marketSearchInput')?.value || '');
+      showToast(`Filter pasar: ${btn.textContent}`);
+    }
+
+    function toggleCurrency() {
+      appState.currency = appState.currency === 'IDR' ? 'USD' : 'IDR';
+      const hBtn = document.getElementById('headerCurrencyBtn');
+      const pBtn = document.getElementById('portfolioCurrencyBtn');
+      const liveLbl = document.getElementById('headerLiveCurrency');
+      if (hBtn) hBtn.textContent = appState.currency;
+      if (pBtn) pBtn.textContent = appState.currency;
+      if (liveLbl) liveLbl.textContent = `● Live • ${appState.currency}`;
+      showToast(`Mata uang tampilan diganti ke ${appState.currency}`);
+    }
+
+    function toggleBookmark(btn) {
+      const saved = btn.classList.toggle('bookmarked');
+      showToast(saved ? 'NDX ditambahkan ke Watchlist' : 'NDX dihapus dari Watchlist');
+    }
+
+    function selectTimeframe(tf, btn) {
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      showToast(`Chart candlestick disetel ke timeframe ${tf}`);
+    }
+
+    function selectTimesFmHorizon(days, btn) {
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const presets = {
+        3:  { q50: '26,318.10', ret: '+0.29%', vol: '1.14%', q10: '25,840.20', q90: '26,796.00', sub: 'Proyeksi 3 hari ke depan (30 hari data)' },
+        7:  { q50: '26,284.45', ret: '+0.16%', vol: '1.82%', q10: '25,512.70', q90: '27,056.20', sub: 'Proyeksi 7 hari ke depan (30 hari data)' },
+        14: { q50: '26,242.63', ret: '-0.27%', vol: '2.59%', q10: '25,123.94', q90: '27,361.32', sub: 'Proyeksi 14 hari ke depan (30 hari data)' }
+      };
+      const d = presets[days] || presets[14];
+      document.getElementById('timesfmSubtitle').textContent = d.sub;
+      document.getElementById('timesfmQ50Val').textContent = d.q50;
+      const retEl = document.getElementById('timesfmRetVal');
+      retEl.textContent = d.ret;
+      retEl.className = `mono ${d.ret.startsWith('+') ? 'up' : 'down'}`;
+      document.getElementById('timesfmVolVal').textContent = d.vol;
+      document.getElementById('timesfmQ10Val').textContent = d.q10;
+      document.getElementById('timesfmQ90Val').textContent = d.q90;
+      showToast(`Horizon TimesFM diperbarui: ${days} Hari`);
+    }
+
+    function runAiRiskScenario() {
+      const el = document.getElementById('aiScenarioCopy');
+      if (el) {
+        el.textContent = 'Analisis diperbarui: Rasio Risk/Reward 1:2.14, pantau support q10 (25,123) sebagai batas disiplin stop-loss sebelum breakout q90.';
+      }
+      showToast('Skenario risiko AI berhasil dianalisis ulang');
+    }
+
+    function addSampleJournalEntry() {
+      const card = document.getElementById('jurnalCardList');
+      if (!card) return;
+      const entry = document.createElement('div');
+      entry.className = 'well row-between';
+      entry.innerHTML = '<div class="col"><strong>LONG NDX • Rencana Disiplin</strong><span style="font-size:11px;color:var(--text-muted);">Entry 26,242 • SL 25,123 • TP 27,361</span></div><span class="pill pill-blue mono">AKTIF</span>';
+      card.appendChild(entry);
+      showToast('Setup baru tercatat ke Jurnal Trading');
+    }
+
+    function toggleLiveRefresh(btn) {
+      const on = btn.classList.toggle('on');
+      btn.setAttribute('aria-checked', String(on));
+      const status = document.getElementById('liveRefreshStatus');
+      if (status) {
+        status.textContent = on ? 'Aktif • menyegarkan dalam 12d' : 'Dijeda • penyegaran manual';
+        status.style.color = on ? 'var(--apple-green-text)' : 'var(--text-muted)';
+      }
+      showToast(on ? 'Live Refresh diaktifkan' : 'Live Refresh dijeda');
+    }
+
+    function toggleCloudSignIn(btn) {
+      appState.cloudConnected = !appState.cloudConnected;
+      const title = document.getElementById('cloudStatusTitle');
+      const sub = document.getElementById('cloudStatusSub');
+      if (appState.cloudConnected) {
+        if (title) title.textContent = 'Terhubung ke Cloud Google';
+        if (sub) sub.textContent = 'Sinkronisasi terakhir baru saja • Firebase Aktif';
+        btn.textContent = 'Sinkron';
+        showToast('Cadangan Cloud Google tersinkron');
+      } else {
+        if (title) title.textContent = 'Belum Terhubung ke Cloud';
+        if (sub) sub.textContent = 'Sinkronisasi otomatis Portofolio, Watchlist & Jurnal';
+        btn.textContent = 'Masuk Google';
+        showToast('Koneksi Cloud dilepas');
+      }
+    }
+
+    function checkGithubUpdate(btn) {
+      const sub = document.getElementById('updateStatusSub');
+      if (sub) sub.textContent = 'Versi terbaru v2.1.0 sudah terpasang • Barusan dicek';
+      btn.textContent = 'Terbaru ✓';
+      showToast('TradePulse v2.1.0 adalah versi terbaru di GitHub');
+    }
+
+    function toggleHybridAi(btn) {
+      const on = btn.classList.toggle('on');
+      btn.setAttribute('aria-checked', String(on));
+      const pill = document.getElementById('hybridAiPill');
+      if (pill) {
+        pill.textContent = on ? 'Terverifikasi • 14 siklus • 3 ms' : 'Nonaktif • mode lokal saja';
+        pill.className = on ? 'pill pill-green' : 'pill pill-amber';
+      }
+      showToast(on ? 'Asisten Makro Hybrid AI aktif' : 'Asisten Makro Hybrid AI dinonaktifkan');
+    }
+
+    /* =========================================================================
+       6. BOOTSTRAP OPTICAL ENGINES & LISTENERS
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      initFloatingDockDrag();
+      initSettingsOpticDrag();
+
+      const viewport = document.querySelector('.viewport');
+      viewport?.addEventListener('scroll', () => {
+        appState.scrollOffset = viewport.scrollTop;
+        renderDockOptics();
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        renderDockOptics();
+        renderSettingsOpticTestbed();
+      });
+
+      renderDockOptics();
+    });
   </script>
 </body>
 </html>

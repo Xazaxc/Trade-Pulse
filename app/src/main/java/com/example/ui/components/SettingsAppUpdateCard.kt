@@ -30,6 +30,8 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.domain.AppUpdateCheckerEngine
 import com.example.domain.AppUpdateState
 import com.example.domain.AppUpdateStatus
+import com.example.domain.SigningCompatibility
 import com.example.ui.theme.AppleSystemBlue
 import com.example.ui.theme.ConcentricTokens
 import com.example.ui.theme.TabularMonoTextStyle
@@ -105,36 +109,38 @@ fun SettingsAppUpdateSection(
 }
 
 @Composable
-private fun SettingsAppUpdateCard(
+internal fun SettingsAppUpdateCard(
     state: AppUpdateState,
     isId: Boolean,
-    onCheckForUpdates: () -> Unit
+    onCheckForUpdates: () -> Unit,
+    installedSigningSha1Override: String? = null
 ) {
     val tpColors = TradePulseTheme.colors
     val haptics = rememberTactileHaptics()
     val context = LocalContext.current
     val isChecking = state.status == AppUpdateStatus.CHECKING
     val hasUpdate = state.status == AppUpdateStatus.UPDATE_AVAILABLE
+    val installedSha1 = installedSigningSha1Override
+        ?: remember(context) { AppUpdateCheckerEngine.getInstalledSigningSha1(context) }
+    val signingCompat = remember(installedSha1, state.latestRelease?.signingSha1) {
+        AppUpdateCheckerEngine.evaluateSigningCompatibility(
+            installedSha1 = installedSha1,
+            remoteSha1 = state.latestRelease?.signingSha1
+        )
+    }
 
     val isDark = tpColors.isDark
-    val cardWash = Brush.linearGradient(
-        colors = if (isDark) {
-            listOf(Color(0xFF1C1C1E), Color(0xFF141416))
-        } else {
-            listOf(Color(0xFFFFFFFF), Color(0xFFF7F7FA))
-        }
-    )
 
     AppleInsetGroupedCard(
         cornerRadius = ConcentricTokens.HeroRadius,
-        elevation = 5.dp,
+        elevation = 4.dp,
         ambientTint = if (hasUpdate) tpColors.blueAccent else tpColors.blueAccent.copy(alpha = 0.75f),
         modifier = Modifier.testTag("settings_ota_update_card")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(cardWash)
+                .background(tpColors.cardBg)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -262,6 +268,78 @@ private fun SettingsAppUpdateCard(
                         maxLines = 1
                     )
                 }
+            }
+
+            // Signing Certificate Compatibility Badge (In-Place Update vs One-Time Migration)
+            when (signingCompat) {
+                SigningCompatibility.COMPATIBLE -> {
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(tpColors.greenSoft)
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                            .testTag("settings_ota_signing_badge"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VerifiedUser,
+                            contentDescription = null,
+                            tint = tpColors.greenText,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = if (isId) {
+                                "Update Langsung (Data Aman)"
+                            } else {
+                                "Direct Update (Data Safe)"
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.greenText
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                SigningCompatibility.MISMATCH_MIGRATION_NEEDED -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(tpColors.amberSoft)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("settings_ota_signing_badge"),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            tint = tpColors.amberText,
+                            modifier = Modifier
+                                .padding(top = 1.dp)
+                                .size(16.dp)
+                        )
+                        Text(
+                            text = if (isId) {
+                                "Migrasi sertifikat 1x: sinkronkan Cloud Backup dulu, lalu install APK rilis permanen ini agar semua update berikutnya bisa menimpa langsung tanpa uninstall."
+                            } else {
+                                "One-time signing migration: sync Cloud Backup first, then install this permanent-key APK so all future updates install in-place without uninstalling."
+                            },
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 15.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = tpColors.amberText
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                SigningCompatibility.UNKNOWN -> Unit
             }
 
             // Rounded Highlight Card when a newer GitHub Release is available

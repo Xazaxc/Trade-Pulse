@@ -29,7 +29,8 @@ data class PersistedAppPreferences(
     val gemmaBgRolesMask: Int = GemmaBackgroundRole.DEFAULT_ROLES_MASK,
     val gemmaBgSnapshotJson: String = "",
     val liquidGlassMode: LiquidGlassMode = LiquidGlassMode.REGULAR,
-    val liquidGlassRefraction: Boolean = true
+    val liquidGlassRefraction: Boolean = true,
+    val reduceTransparency: Boolean = false
 )
 
 /**
@@ -68,6 +69,7 @@ class AppPreferencesStore(context: Context) {
         val gemmaBgSnapshotJson = prefs.getString(KEY_GEMMA_BG_SNAPSHOT, "").orEmpty()
         val liquidGlassMode = enumValueOrDefault(prefs.getString(KEY_LIQUID_GLASS_MODE, null), LiquidGlassMode.REGULAR)
         val liquidGlassRefraction = prefs.getBoolean(KEY_LIQUID_GLASS_REFRACTION, true)
+        val reduceTransparency = prefs.getBoolean(KEY_REDUCE_TRANSPARENCY, false)
 
         return PersistedAppPreferences(
             themeMode = themeMode,
@@ -84,7 +86,8 @@ class AppPreferencesStore(context: Context) {
             gemmaBgRolesMask = gemmaBgRolesMask,
             gemmaBgSnapshotJson = gemmaBgSnapshotJson,
             liquidGlassMode = liquidGlassMode,
-            liquidGlassRefraction = liquidGlassRefraction
+            liquidGlassRefraction = liquidGlassRefraction,
+            reduceTransparency = reduceTransparency
         )
     }
 
@@ -101,6 +104,11 @@ class AppPreferencesStore(context: Context) {
     @SuppressLint("ApplySharedPref")
     fun saveLiquidGlassRefraction(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_LIQUID_GLASS_REFRACTION, enabled).commit()
+    }
+
+    @SuppressLint("ApplySharedPref")
+    fun saveReduceTransparency(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_REDUCE_TRANSPARENCY, enabled).commit()
     }
 
     @SuppressLint("ApplySharedPref")
@@ -214,5 +222,6 @@ class AppPreferencesStore(context: Context) {
         private const val KEY_GEMMA_BG_SNAPSHOT = "gemma_bg_snapshot_v1"
         private const val KEY_LIQUID_GLASS_MODE = "liquid_glass_mode_v1"
         private const val KEY_LIQUID_GLASS_REFRACTION = "liquid_glass_refraction_v1"
+        private const val KEY_REDUCE_TRANSPARENCY = "reduce_transparency_v1"
     }
 }

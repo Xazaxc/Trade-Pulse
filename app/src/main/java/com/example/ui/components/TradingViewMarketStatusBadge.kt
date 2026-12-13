@@ -1655,14 +1655,14 @@ private fun LiveFedAndExchangeScheduleSection(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(tpColors.cardBg.copy(alpha = 0.72f))
                                 .then(
                                     if (!us235.matchedHeadlineUrl.isNullOrBlank() && us235.matchedHeadlineUrl.startsWith("http")) {
                                         Modifier.clickable { onOpenUrl(us235.matchedHeadlineUrl) }
                                     } else Modifier
                                 )
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {

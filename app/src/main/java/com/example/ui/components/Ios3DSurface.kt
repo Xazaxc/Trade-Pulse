@@ -425,7 +425,7 @@ fun LiquidGlassChromeSurface(
     refractionEnabled: Boolean = TradePulseTheme.liquidGlassRefraction,
     contentAlignment: Alignment = Alignment.TopStart,
     onClick: (() -> Unit)? = null,
-    reduceTransparency: Boolean = false,
+    reduceTransparency: Boolean = TradePulseTheme.reduceTransparency,
     content: @Composable BoxScope.() -> Unit
 ) {
     val isDark = TradePulseTheme.colors.isDark
@@ -433,6 +433,8 @@ fun LiquidGlassChromeSurface(
     val targetSpec = remember(isDark, glassMode) { liquidGlassSpec(isDark = isDark, mode = glassMode) }
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val density = LocalDensity.current
+    val cornerRadiusPx = if (shape == CircleShape) 999f else with(density) { cornerRadius.toPx() }
 
     val pressScale by animateFloatAsState(
         targetValue = if (onClick != null && isPressed && !prefersReducedMotion) 0.975f else 1f,
@@ -487,6 +489,14 @@ fun LiquidGlassChromeSurface(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .liquidGlassOpticalRefraction(
+                glassMode = glassMode,
+                refractionEnabled = refractionEnabled,
+                isDark = isDark,
+                cornerRadiusPx = cornerRadiusPx,
+                isDragging = isPressed,
+                reduceTransparency = reduceTransparency
+            )
             .shadow(
                 elevation = shadowElev,
                 shape = shape,

@@ -1259,7 +1259,7 @@ private fun CommodityInsetListRow(
             Box(
                 modifier = Modifier
                     .widthIn(min = 64.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(
                         when {
                             snapshot == null -> tpColors.pillBg

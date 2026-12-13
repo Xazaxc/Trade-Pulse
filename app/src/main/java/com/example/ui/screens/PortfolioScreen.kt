@@ -1688,9 +1688,9 @@ fun PortfolioScreen(
                                                             )
                                                             Box(
                                                                 modifier = Modifier
-                                                                    .clip(RoundedCornerShape(6.dp))
+                                                                    .clip(CircleShape)
                                                                     .background(tpColors.subtleSurface)
-                                                                    .padding(horizontal = 6.dp, vertical = 1.5.dp)
+                                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
                                                             ) {
                                                                 Text(
                                                                     text = resolved.exchange,
@@ -2403,9 +2403,9 @@ fun HoldingFormDialog(
                                     Spacer(Modifier.width(6.dp))
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
+                                            .clip(CircleShape)
                                             .background(tpColors.blueSoft)
-                                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                                            .padding(horizontal = 7.dp, vertical = 1.5.dp)
                                     ) {
                                         Text(
                                             text = resolvedAsset.exchange,
@@ -2804,7 +2804,7 @@ fun HoldingFormDialog(
                                     color = tpColors.blueAccent
                                 ),
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(CircleShape)
                                     .clickable {
                                         haptics.selectionTick()
                                         val perUnitInCur = PortfolioHoldingMathEngine.nativeToInputCurrency(
@@ -3332,9 +3332,9 @@ private fun RegisteredHoldingsBottomSheet(
                                                             )
                                                             Box(
                                                                 modifier = Modifier
-                                                                    .clip(RoundedCornerShape(6.dp))
+                                                                    .clip(CircleShape)
                                                                     .background(tpColors.subtleSurface)
-                                                                    .padding(horizontal = 5.dp, vertical = 1.dp)
+                                                                    .padding(horizontal = 7.dp, vertical = 1.5.dp)
                                                             ) {
                                                                 Text(
                                                                     text = resolved.exchange,
@@ -3384,9 +3384,9 @@ private fun RegisteredHoldingsBottomSheet(
                                                     Spacer(Modifier.height(4.dp))
                                                     Box(
                                                         modifier = Modifier
-                                                            .clip(RoundedCornerShape(8.dp))
+                                                            .clip(CircleShape)
                                                             .background(if (posUp) tpColors.greenSoft else tpColors.redSoft)
-                                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                                            .padding(horizontal = 8.dp, vertical = 3.dp)
                                                     ) {
                                                         Text(
                                                             text = "$pnlSign${formatMoney(pnlUsd)} (${PriceFormatter.formatPercent(pnlPct)})",

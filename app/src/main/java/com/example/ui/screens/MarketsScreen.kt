@@ -177,6 +177,7 @@ fun MarketsScreen(
     processLogsFlow: StateFlow<List<AppProcessLogEntry>> = remember { MutableStateFlow(emptyList()) },
     selfHealReportFlow: StateFlow<MetaSelfHealReport?> = remember { MutableStateFlow(null) },
     onOpenSettings: () -> Unit = {},
+    onStartGoogleSignIn: ((android.content.Context) -> Unit)? = null,
     onGoogleSignInSuccess: () -> Unit = {},
     onGoogleSignInError: (String) -> Unit = {},
     onBackupToCloud: () -> Unit = {},
@@ -204,7 +205,8 @@ fun MarketsScreen(
     onToggleGemmaBackgroundRole: (com.example.domain.GemmaBackgroundRole, Boolean) -> Unit = { _, _ -> },
     onRunGemmaBackgroundNow: () -> Unit = {},
     onSelectLiquidGlassMode: (com.example.ui.theme.LiquidGlassMode) -> Unit = {},
-    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {}
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {},
+    onToggleReduceTransparency: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -818,6 +820,7 @@ fun MarketsScreen(
                         isSettingsOpen = isSettingsOpen,
                         onSettingsOpenChange = { isSettingsOpen = it },
                         onOpenSettings = onOpenSettings,
+                        onStartGoogleSignIn = onStartGoogleSignIn,
                         onGoogleSignInSuccess = onGoogleSignInSuccess,
                         onGoogleSignInError = onGoogleSignInError,
                         onBackupToCloud = onBackupToCloud,
@@ -835,8 +838,10 @@ fun MarketsScreen(
                         onRunGemmaBackgroundNow = onRunGemmaBackgroundNow,
                         liquidGlassMode = state.liquidGlassMode,
                         liquidGlassRefraction = state.liquidGlassRefraction,
+                        reduceTransparency = state.reduceTransparency,
                         onSelectLiquidGlassMode = onSelectLiquidGlassMode,
-                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
+                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction,
+                        onToggleReduceTransparency = onToggleReduceTransparency
                     )
 
                     AnimatedVisibility(
@@ -1002,9 +1007,9 @@ fun MarketsScreen(
                                                             Spacer(Modifier.width(6.dp))
                                                             Box(
                                                                 modifier = Modifier
-                                                                    .clip(RoundedCornerShape(6.dp))
+                                                                    .clip(CircleShape)
                                                                     .background(tpColors.blueSoft)
-                                                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
                                                             ) {
                                                                 Text(
                                                                     text = item.exchange,
@@ -1613,9 +1618,9 @@ private fun CleanHeadlinesCard(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
+                                            .clip(CircleShape)
                                             .background(topicAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.12f))
-                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
                                     ) {
                                         Text(
                                             text = if (isId) item.topic.labelId else item.topic.labelEn,
@@ -1629,9 +1634,9 @@ private fun CleanHeadlinesCard(
                                     }
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
+                                            .clip(CircleShape)
                                             .background(sentBg)
-                                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                                            .padding(horizontal = 7.dp, vertical = 2.dp)
                                     ) {
                                         Text(
                                             text = sentLabel,

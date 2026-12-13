@@ -1,10 +1,12 @@
 package com.example
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.data.AssetCategory
@@ -314,42 +316,54 @@ class GemmaBackgroundEngineTest {
 
         composeRule.setContent {
             TradePulseTheme(darkTheme = false) {
-                SettingsGemmaBackgroundSection(
-                    gemmaStateFlow = flow,
-                    isId = true,
-                    onToggleEnabled = { enabled ->
-                        flow.value = flow.value.copy(enabled = enabled)
-                    },
-                    onToggleRole = { role, isEnabled ->
-                        val next = if (isEnabled) flow.value.enabledRoles + role else flow.value.enabledRoles - role
-                        flow.value = flow.value.copy(enabledRoles = next)
-                    },
-                    onRunNow = {
-                        runClickedCount++
-                        flow.value = flow.value.copy(
-                            cyclesCompleted = flow.value.cyclesCompleted + 1,
-                            lastMacroDigestId = "Risiko makro 42% • Analisis selesai",
-                            symbolBiasPct = mapOf("NVDA" to 7)
-                        )
-                    }
-                )
+                androidx.compose.foundation.layout.Column(
+                    modifier = androidx.compose.ui.Modifier.verticalScroll(
+                        androidx.compose.foundation.rememberScrollState()
+                    )
+                ) {
+                    SettingsGemmaBackgroundSection(
+                        gemmaStateFlow = flow,
+                        isId = true,
+                        onToggleEnabled = { enabled ->
+                            flow.value = flow.value.copy(enabled = enabled)
+                        },
+                        onToggleRole = { role, isEnabled ->
+                            val next = if (isEnabled) flow.value.enabledRoles + role else flow.value.enabledRoles - role
+                            flow.value = flow.value.copy(enabledRoles = next)
+                        },
+                        onRunNow = {
+                            runClickedCount++
+                            flow.value = flow.value.copy(
+                                cyclesCompleted = flow.value.cyclesCompleted + 1,
+                                lastMacroDigestId = "Risiko makro 42% • Analisis selesai",
+                                symbolBiasPct = mapOf("NVDA" to 7)
+                            )
+                        }
+                    )
+                }
             }
         }
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings_gemma_background_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("gemma_role_switch_PROBABILITY_CALIBRATION").performClick()
+        composeRule.onNodeWithTag("gemma_status_pill").assertIsDisplayed()
+        composeRule.onNodeWithTag("gemma_role_switch_PROBABILITY_CALIBRATION")
+            .performScrollTo()
+            .performClick()
         composeRule.waitForIdle()
         assertFalse(GemmaBackgroundRole.PROBABILITY_CALIBRATION in flow.value.enabledRoles)
 
-        composeRule.onNodeWithTag("gemma_tab_pipeline").performClick()
+        composeRule.onNodeWithTag("gemma_tab_pipeline").performScrollTo().performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("settings_gemma_run_now_btn").performClick()
+        composeRule.onNodeWithTag("settings_gemma_run_now_btn").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals(1, runClickedCount)
         assertEquals(1, flow.value.cyclesCompleted)
 
-        composeRule.onNodeWithTag("settings_gemma_master_switch").performClick()
+        composeRule.onNodeWithTag("gemma_explainer_disclosure").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("settings_gemma_master_switch").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertFalse(flow.value.enabled)
     }

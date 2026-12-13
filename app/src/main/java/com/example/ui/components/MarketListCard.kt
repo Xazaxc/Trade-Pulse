@@ -159,10 +159,10 @@ fun MarketAssetRowContent(
                     Spacer(Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(CircleShape)
                             .background(tpColors.blueSoft)
-                            .border(0.6.dp, tpColors.blueAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 5.5.dp, vertical = 1.5.dp)
+                            .border(0.6.dp, tpColors.blueAccent.copy(alpha = 0.25f), CircleShape)
+                            .padding(horizontal = 6.5.dp, vertical = 1.5.dp)
                     ) {
                         Text(
                             text = asset.exchange,
@@ -257,7 +257,7 @@ fun MarketAssetRowContent(
                 Box(
                     modifier = Modifier
                         .widthIn(min = 66.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(CircleShape)
                         .background(if (isUp) tpColors.greenSoft else tpColors.redSoft)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                     contentAlignment = Alignment.Center

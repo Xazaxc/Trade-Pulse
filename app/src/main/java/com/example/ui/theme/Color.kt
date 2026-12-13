@@ -102,8 +102,10 @@ val DarkGoldCardBorder = Color(0xFF6B5522)
 
 // TimesFM Semantic Tinted Risk / Target Cards (Apple HIG Translucent Tints)
 val TimesFmDownsideBg = Color(0x26FF453A)
+val TimesFmDownsideBorder = Color(0x47FF6961)
 val TimesFmDownsideTitle = Color(0xFFFF6961)
 val TimesFmUpsideBg = Color(0x2630D158)
+val TimesFmUpsideBorder = Color(0x4D30D158)
 val TimesFmUpsideTitle = Color(0xFF30D158)
 
 // Backwards-compatible aliases

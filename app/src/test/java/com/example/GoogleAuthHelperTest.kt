@@ -102,4 +102,48 @@ class GoogleAuthHelperTest {
         )
         assertTrue(providerErrMsg.contains("Google Play Services", ignoreCase = true))
     }
+
+    @Test
+    fun extractGoogleIdTokenSupportsCustomCredentialAndRejectsUnknownTypes() {
+        val fakeToken = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTYifQ.sig"
+        val bundle = android.os.Bundle().apply {
+            putString(
+                "com.google.android.libraries.identity.googleid.BUNDLE_KEY_ID",
+                "trader@example.com"
+            )
+            putString(
+                "com.google.android.libraries.identity.googleid.BUNDLE_KEY_ID_TOKEN",
+                fakeToken
+            )
+        }
+        val customCred = androidx.credentials.CustomCredential(
+            type = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL,
+            data = bundle
+        )
+        val extracted = GoogleAuthHelper.extractGoogleIdToken(customCred)
+        org.junit.Assert.assertEquals(fakeToken, extracted)
+
+        val unknownCred = androidx.credentials.CustomCredential(
+            type = "com.example.UNKNOWN_CREDENTIAL",
+            data = android.os.Bundle()
+        )
+        assertNull(GoogleAuthHelper.extractGoogleIdToken(unknownCred))
+    }
+
+    @Test
+    fun cloudBackupStatusSnapshotCarriesSigningInAndErrorStateCleanly() {
+        val loadingSnap = com.example.data.CloudBackupStatusSnapshot(
+            isSigningIn = true,
+            statusMessage = "Menghubungkan akun Google..."
+        )
+        assertTrue(loadingSnap.isSigningIn)
+        assertNull(loadingSnap.account)
+
+        val errorSnap = com.example.data.CloudBackupStatusSnapshot(
+            isSigningIn = false,
+            errorMessage = "OAuth SHA-1 tidak cocok (kode 10)"
+        )
+        assertFalse(errorSnap.isSigningIn)
+        assertTrue(errorSnap.errorMessage?.contains("SHA-1") == true)
+    }
 }

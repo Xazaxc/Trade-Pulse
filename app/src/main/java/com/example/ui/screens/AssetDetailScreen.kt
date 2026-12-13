@@ -3,11 +3,16 @@ package com.example.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -83,6 +88,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -2234,9 +2240,9 @@ private fun AssetNewsCompactRow(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
+                        .clip(CircleShape)
                         .background(tpColors.blueSoft)
-                        .padding(horizontal = 5.dp, vertical = 1.5.dp)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = if (isId) headline.topic.labelId else headline.topic.labelEn,
@@ -2249,9 +2255,9 @@ private fun AssetNewsCompactRow(
                 }
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
+                        .clip(CircleShape)
                         .background(sentBg as Color)
-                        .padding(horizontal = 5.dp, vertical = 1.5.dp),
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -2585,9 +2591,9 @@ private fun UnifiedAssetSummaryCard(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(CircleShape)
                                         .background(decisionBg)
-                                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
                                         text = analysis.decisionLabel,
@@ -2615,9 +2621,9 @@ private fun UnifiedAssetSummaryCard(
 
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(CircleShape)
                                     .background(fgBg)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
@@ -2894,20 +2900,37 @@ private fun UnifiedAssetSummaryCard(
                                         .testTag("smart_summary_insight_pager")
                                 ) { pageIdx ->
                                     val spec = insightPages[pageIdx]
-                                    SmartSummaryInsightTile(
-                                        title = spec.title,
-                                        body = spec.body,
-                                        icon = spec.icon,
-                                        accentColor = spec.accentColor,
-                                        accentBg = spec.accentBg,
-                                        pageNumber = pageIdx + 1,
-                                        totalPages = insightPages.size,
-                                        engineBadge = if (s.usedCloudAi) {
-                                            s.engineLabel.ifBlank { "Gemini AI" }
-                                        } else {
-                                            if (isId) "Kuantitatif 7-Tahap" else "7-Stage Quant"
-                                        }
-                                    )
+                                    val isCatalystTab = spec.icon == Icons.Rounded.Public
+                                    if (isCatalystTab) {
+                                        MacroCatalystInsightCard(
+                                            body = spec.body,
+                                            analysis = analysis,
+                                            isId = isId,
+                                            updatedAt = aiUpdatedAt,
+                                            pageNumber = pageIdx + 1,
+                                            totalPages = insightPages.size,
+                                            engineBadge = if (s.usedCloudAi) {
+                                                s.engineLabel.ifBlank { "Gemini AI" }
+                                            } else {
+                                                if (isId) "Kuantitatif 7-Tahap" else "7-Stage Quant"
+                                            }
+                                        )
+                                    } else {
+                                        SmartSummaryInsightTile(
+                                            title = spec.title,
+                                            body = spec.body,
+                                            icon = spec.icon,
+                                            accentColor = spec.accentColor,
+                                            accentBg = spec.accentBg,
+                                            pageNumber = pageIdx + 1,
+                                            totalPages = insightPages.size,
+                                            engineBadge = if (s.usedCloudAi) {
+                                                s.engineLabel.ifBlank { "Gemini AI" }
+                                            } else {
+                                                if (isId) "Kuantitatif 7-Tahap" else "7-Stage Quant"
+                                            }
+                                        )
+                                    }
                                 }
 
                                 GoogleStylePagerProgressTrack(
@@ -3212,6 +3235,327 @@ private fun SmartSummaryInsightTile(
 }
 
 @Composable
+private fun MacroCatalystInsightCard(
+    body: String,
+    analysis: TechnicalAnalysisResult,
+    isId: Boolean,
+    updatedAt: String,
+    pageNumber: Int,
+    totalPages: Int,
+    engineBadge: String
+) {
+    if (body.isBlank()) return
+    val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
+    val haptics = rememberTactileHaptics()
+    var isDetailsExpanded by rememberSaveable(analysis.symbol) { mutableStateOf(false) }
+
+    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val nestedBg = if (isDark) Color(0xFF2C2C2E) else Color(0xFFF5F5F7)
+    val digestInk = if (isDark) Color(0xFFF5F5F7) else Color(0xFF1D1D1F)
+
+    val fgScore = analysis.assetFearAndGreed.score
+    val isBullish = analysis.decision == TradeDecision.STRONG_BUY || fgScore >= 58
+    val isRiskOff = analysis.decision == TradeDecision.AVOID || fgScore <= 38
+    val (statusLabel, statusColor) = when {
+        isRiskOff -> "• Risk-Off" to (if (isDark) Color(0xFFFF453A) else AppleRed)
+        isBullish -> "• Bullish Catalyst" to (if (isDark) Color(0xFF30D158) else AppleGreen)
+        else -> "• Neutral" to tpColors.textSecondary
+    }
+    val macroRiskPct = (100 - fgScore).coerceIn(15, 92)
+    val macroRiskColor = when {
+        macroRiskPct >= 65 -> if (isDark) Color(0xFFFF453A) else AppleRed
+        macroRiskPct >= 48 -> AppleAmber
+        else -> if (isDark) Color(0xFF30D158) else AppleGreen
+    }
+    val sentimentLabel = when {
+        fgScore >= 58 -> if (isId) "Bullish" else "Bullish"
+        fgScore <= 40 -> if (isId) "Bearish" else "Bearish"
+        else -> if (isId) "Netral" else "Neutral"
+    }
+    val sentimentColor = when {
+        fgScore >= 58 -> if (isDark) Color(0xFF30D158) else AppleGreen
+        fgScore <= 40 -> if (isDark) Color(0xFFFF453A) else AppleRed
+        else -> tpColors.blueAccent
+    }
+    val impactLabel = when {
+        analysis.totalScore >= 72 -> if (isId) "Tinggi" else "High"
+        analysis.totalScore >= 48 -> if (isId) "Moderat" else "Moderate"
+        else -> if (isId) "Defensif" else "Defensive"
+    }
+
+    val sentences = remember(body) {
+        body.split(Regex("(?<=[.!?])\\s+"))
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+    }
+    val headlineDigest = sentences.firstOrNull() ?: body.trim()
+    val catalystBullets = remember(sentences, body) {
+        val list = if (sentences.size > 1) sentences.take(3) else listOf(body.trim())
+        list.take(3)
+    }
+    val syncMeta = updatedAt.ifBlank { if (isId) "Live" else "Live" }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(cardBg)
+            .border(0.5.dp, tpColors.hairline, RoundedCornerShape(26.dp))
+            .testTag("detail_macro_catalyst_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 1. Compact Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(statusColor.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Public,
+                            contentDescription = "Macro & Catalyst Analysis",
+                            tint = statusColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "Macro & Catalyst Analysis",
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.textPrimary
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(statusColor.copy(alpha = 0.14f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = statusLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = statusColor
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+                            Text(
+                                text = "$syncMeta • $pageNumber/$totalPages",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 10.sp,
+                                    color = tpColors.textMuted
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. Headline Digest (2 lines, high contrast)
+            Text(
+                text = headlineDigest,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 15.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = digestInk
+                ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            // 3. Bento Metric Row (3 Sub-Wells 16.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    Triple(if (isId) "Risiko Makro" else "Macro Stress", "$macroRiskPct%", macroRiskColor),
+                    Triple(if (isId) "Sentimen Berita" else "News Sentiment", sentimentLabel, sentimentColor),
+                    Triple(if (isId) "Dampak Katalis" else "Catalyst Impact", impactLabel, tpColors.blueAccent)
+                ).forEach { (metricLabel, metricVal, metricTint) ->
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(metricTint.copy(alpha = if (isDark) 0.15f else 0.12f))
+                            .border(0.5.dp, metricTint.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = metricLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                color = tpColors.textSecondary
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = metricVal,
+                            style = TabularMonoTextStyle.copy(
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = metricTint
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // 4. Inset Grouped Catalyst List (Max 3 key points)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(nestedBg)
+                    .border(0.5.dp, tpColors.hairline, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                catalystBullets.forEachIndexed { idx, bullet ->
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 16.dp),
+                            thickness = 0.5.dp,
+                            color = tpColors.hairline
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 5.dp)
+                                .size(6.5.dp)
+                                .clip(CircleShape)
+                                .background(statusColor)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = bullet,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 17.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${engineBadge.ifBlank { "TradePulse AI" }} • $syncMeta",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 9.5.sp,
+                                    color = tpColors.textMuted
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 5. Expandable Disclosure (Smooth AnimatedVisibility + spring)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(nestedBg)
+                    .border(0.5.dp, tpColors.hairline, RoundedCornerShape(16.dp))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .clickable {
+                            haptics.selectionTick()
+                            isDetailsExpanded = !isDetailsExpanded
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("detail_macro_catalyst_disclosure"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = if (isId) "Detail Lengkap Katalis & Sumber" else "Full Catalyst Breakdown & Context",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = tpColors.textPrimary
+                        )
+                    )
+                    Icon(
+                        imageVector = if (isDetailsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = tpColors.textMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                AnimatedVisibility(
+                    visible = isDetailsExpanded,
+                    enter = expandVertically(animationSpec = spring(stiffness = 380f)) + fadeIn(),
+                    exit = shrinkVertically(animationSpec = spring(stiffness = 380f)) + fadeOut()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        HorizontalDivider(thickness = 0.5.dp, color = tpColors.hairline)
+                        Text(
+                            text = body,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                color = tpColors.textSecondary
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TradingPlanCard(
     analysis: TechnicalAnalysisResult,
     strategyMode: StrategyMode,
@@ -3268,13 +3612,13 @@ private fun TradingPlanCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(CircleShape)
                             .background(tpColors.pillBg)
                             .clickable {
                                 haptics.selectionTick()
                                 onToggleStrategyMode()
                             }
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = if (strategyMode == StrategyMode.INVESTING) "Investing" else "Trading",
@@ -3287,10 +3631,10 @@ private fun TradingPlanCard(
                     }
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(CircleShape)
                             .background(tpColors.blueSoft)
-                            .border(BorderStroke(0.75.dp, tpColors.blueAccent.copy(alpha = 0.35f)), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                            .border(BorderStroke(0.75.dp, tpColors.blueAccent.copy(alpha = 0.35f)), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
                             text = "RRR 1 : ${plan.rrr}",

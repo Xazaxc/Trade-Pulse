@@ -129,6 +129,7 @@ fun FloatingLiquidGlassNavBar(
 
     val glassMode = TradePulseTheme.liquidGlassMode
     val refractionEnabled = TradePulseTheme.liquidGlassRefraction
+    val reduceTransparency = TradePulseTheme.reduceTransparency
     val glassSpec = remember(isDark, glassMode) { liquidGlassSpec(isDark = isDark, mode = glassMode) }
     val lensSpec = remember(isDark, glassMode) { liquidGlassLensSpec(isDark = isDark, mode = glassMode) }
     val fillTop by animateColorAsState(glassSpec.fillTop, tween(220), label = "navFillTop")
@@ -141,7 +142,7 @@ fun FloatingLiquidGlassNavBar(
     val dockDispWarm by animateColorAsState(glassSpec.dispersionWarm, tween(220), label = "navDispWarm")
     val dockShadowElev by animateDpAsState(glassSpec.shadowElevation, tween(220), label = "navShadow")
     val refractionScale by animateFloatAsState(
-        targetValue = if (refractionEnabled) glassMode.refractionIntensity else 0f,
+        targetValue = if (refractionEnabled && !reduceTransparency) glassMode.refractionIntensity else 0f,
         animationSpec = tween(240),
         label = "navRefraction"
     )
@@ -149,12 +150,26 @@ fun FloatingLiquidGlassNavBar(
     val dockFresnelStroke by animateDpAsState(glassMode.fresnelStrokeDp, tween(240), label = "navFresnelStroke")
 
     val activeInk by animateColorAsState(lensSpec.activeInk, tween(180), label = "navActiveInk")
+    val dockBackground = if (reduceTransparency) {
+        val solidBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+        Brush.verticalGradient(listOf(solidBg, solidBg))
+    } else {
+        Brush.verticalGradient(listOf(fillTop, fillBottom))
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(dockHeight)
             .testTag("floating_bottom_liquid_nav")
+            .liquidGlassOpticalRefraction(
+                glassMode = glassMode,
+                refractionEnabled = refractionEnabled,
+                isDark = isDark,
+                cornerRadiusPx = 999f,
+                isDragging = isDragging,
+                reduceTransparency = reduceTransparency
+            )
             .shadow(
                 elevation = dockShadowElev,
                 shape = dockShape,
@@ -162,7 +177,7 @@ fun FloatingLiquidGlassNavBar(
                 spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
             )
             .clip(dockShape)
-            .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
+            .background(dockBackground)
     ) {
         // Apple HIG Neutral-First Liquid Glass optical refraction sheen, restrained chromatic bezel dispersion & Fresnel rim
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -369,6 +384,7 @@ fun FloatingLiquidGlassNavBar(
                 isDragging = isDragging,
                 refractionEnabled = refractionEnabled,
                 shape = lensShape,
+                reduceTransparency = reduceTransparency,
                 modifier = Modifier
                     .offset {
                         IntOffset(
@@ -538,6 +554,7 @@ fun FloatingLiquidGlassSideRail(
     val prefersReducedMotion = rememberPrefersReducedMotion()
     val railGlassMode = TradePulseTheme.liquidGlassMode
     val railRefractionEnabled = TradePulseTheme.liquidGlassRefraction
+    val railReduceTransparency = TradePulseTheme.reduceTransparency
     val railGlassSpec = remember(isDark, railGlassMode) { liquidGlassSpec(isDark = isDark, mode = railGlassMode) }
     val railLensSpec = remember(isDark, railGlassMode) { liquidGlassLensSpec(isDark = isDark, mode = railGlassMode) }
     val activeInk by animateColorAsState(railLensSpec.activeInk, tween(180), label = "railActiveInk")
@@ -582,12 +599,18 @@ fun FloatingLiquidGlassSideRail(
     val railDispWarm by animateColorAsState(railGlassSpec.dispersionWarm, tween(220), label = "railDispWarm")
     val railShadowElev by animateDpAsState(railGlassSpec.shadowElevation, tween(220), label = "railShadow")
     val railRefractionScale by animateFloatAsState(
-        targetValue = if (railRefractionEnabled) railGlassMode.refractionIntensity else 0f,
+        targetValue = if (railRefractionEnabled && !railReduceTransparency) railGlassMode.refractionIntensity else 0f,
         animationSpec = tween(240),
         label = "railRefraction"
     )
     val railDispStroke by animateDpAsState(railGlassMode.dispersionStrokeDp, tween(240), label = "railDispStroke")
     val railFresnelStroke by animateDpAsState(railGlassMode.fresnelStrokeDp, tween(240), label = "railFresnelStroke")
+    val railBackground = if (railReduceTransparency) {
+        val solidBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+        Brush.verticalGradient(listOf(solidBg, solidBg))
+    } else {
+        Brush.verticalGradient(listOf(railFillTop, railFillBottom))
+    }
 
     Column(
         modifier = modifier
@@ -599,6 +622,14 @@ fun FloatingLiquidGlassSideRail(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidGlassOpticalRefraction(
+                    glassMode = railGlassMode,
+                    refractionEnabled = railRefractionEnabled,
+                    isDark = isDark,
+                    cornerRadiusPx = 999f,
+                    isDragging = isDragging,
+                    reduceTransparency = railReduceTransparency
+                )
                 .shadow(
                     elevation = railShadowElev,
                     shape = railShape,
@@ -606,7 +637,7 @@ fun FloatingLiquidGlassSideRail(
                     spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
                 )
                 .clip(railShape)
-                .background(Brush.verticalGradient(listOf(railFillTop, railFillBottom)))
+                .background(railBackground)
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
                 val r = size.minDimension * 0.5f
@@ -802,6 +833,7 @@ fun FloatingLiquidGlassSideRail(
                     isDragging = isDragging,
                     refractionEnabled = railRefractionEnabled,
                     shape = lensShape,
+                    reduceTransparency = railReduceTransparency,
                     modifier = Modifier
                         .offset {
                             IntOffset(
@@ -899,7 +931,7 @@ internal fun LiquidGlassSlidingLens(
     refractionEnabled: Boolean,
     shape: androidx.compose.ui.graphics.Shape,
     modifier: Modifier = Modifier,
-    reduceTransparency: Boolean = false
+    reduceTransparency: Boolean = TradePulseTheme.reduceTransparency
 ) {
     val prefersReducedMotion = rememberPrefersReducedMotion()
     val fillTop by animateColorAsState(lensSpec.fillTop, tween(220), label = "lensFillTop")
@@ -953,6 +985,14 @@ internal fun LiquidGlassSlidingLens(
                 scaleX = dragScaleX
                 scaleY = dragScaleY
             }
+            .liquidGlassOpticalRefraction(
+                glassMode = glassMode,
+                refractionEnabled = refractionEnabled,
+                isDark = TradePulseTheme.colors.isDark,
+                cornerRadiusPx = 999f,
+                isDragging = isDragging,
+                reduceTransparency = reduceTransparency
+            )
             .shadow(
                 elevation = lensElevation,
                 shape = shape,

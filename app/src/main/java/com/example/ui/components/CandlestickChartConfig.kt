@@ -254,7 +254,7 @@ private fun ThemeSegmentPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val pillShape = RoundedCornerShape(9.dp)
+    val pillShape = RoundedCornerShape(50)
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)

@@ -23,12 +23,15 @@ import com.example.ui.components.AppleNavigationBarMode
 import com.example.ui.components.AppleSymbol
 import com.example.ui.components.AppleSymbolName
 import com.example.ui.components.AppleSymbolRenderingMode
+import com.example.ui.components.liquidGlassOpticalParams
 import com.example.ui.theme.DarkAppleSemanticPalette
 import com.example.ui.theme.DefaultAppleSpacing
 import com.example.ui.theme.DefaultAppleTypography
 import com.example.ui.theme.LightAppleSemanticPalette
+import com.example.ui.theme.LiquidGlassMode
 import com.example.ui.theme.TradePulseTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -136,5 +139,68 @@ class AppleHigDesignSystemTest {
 
         assertEquals(1, backClicks)
         assertEquals(1, filledClicks)
+    }
+
+    @Test
+    fun liquidGlassOpticalRefractor_calibratesAllModesAndAccessibilityFallback() {
+        val clear = liquidGlassOpticalParams(
+            mode = LiquidGlassMode.CLEAR,
+            refractionEnabled = true,
+            isDragging = false,
+            reduceTransparency = false
+        )
+        val regular = liquidGlassOpticalParams(
+            mode = LiquidGlassMode.REGULAR,
+            refractionEnabled = true,
+            isDragging = false,
+            reduceTransparency = false
+        )
+        val tinted = liquidGlassOpticalParams(
+            mode = LiquidGlassMode.TINTED,
+            refractionEnabled = true,
+            isDragging = false,
+            reduceTransparency = false
+        )
+
+        assertTrue(clear.enabled)
+        assertTrue(regular.enabled)
+        assertTrue(tinted.enabled)
+
+        assertTrue(clear.refractPx > regular.refractPx)
+        assertTrue(regular.refractPx > tinted.refractPx)
+
+        assertTrue(clear.dispersionPx > regular.dispersionPx)
+        assertTrue(regular.dispersionPx > tinted.dispersionPx)
+
+        val clearDragging = liquidGlassOpticalParams(
+            mode = LiquidGlassMode.CLEAR,
+            refractionEnabled = true,
+            isDragging = true,
+            reduceTransparency = false
+        )
+        assertTrue(clearDragging.refractPx > clear.refractPx)
+        assertTrue(clearDragging.magnification > clear.magnification)
+
+        val accessibilityFallback = liquidGlassOpticalParams(
+            mode = LiquidGlassMode.CLEAR,
+            refractionEnabled = true,
+            isDragging = true,
+            reduceTransparency = true
+        )
+        assertFalse(accessibilityFallback.enabled)
+        assertEquals(0f, accessibilityFallback.refractPx, 0.0001f)
+        assertEquals(1.0f, accessibilityFallback.magnification, 0.0001f)
+        assertEquals(0f, accessibilityFallback.dispersionPx, 0.0001f)
+        assertEquals(0f, accessibilityFallback.rimStrength, 0.0001f)
+
+        val disabledRefraction = liquidGlassOpticalParams(
+            mode = LiquidGlassMode.REGULAR,
+            refractionEnabled = false,
+            isDragging = false,
+            reduceTransparency = false
+        )
+        assertFalse(disabledRefraction.enabled)
+        assertEquals(0f, disabledRefraction.refractPx, 0.0001f)
+        assertEquals(1.0f, disabledRefraction.magnification, 0.0001f)
     }
 }

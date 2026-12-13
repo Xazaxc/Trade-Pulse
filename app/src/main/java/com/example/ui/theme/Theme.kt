@@ -454,6 +454,7 @@ val LocalAdaptiveMetrics = staticCompositionLocalOf { AdaptiveViewportMetrics.De
 val LocalPrefersReducedMotion = staticCompositionLocalOf { false }
 val LocalLiquidGlassMode = staticCompositionLocalOf { LiquidGlassMode.REGULAR }
 val LocalLiquidGlassRefraction = staticCompositionLocalOf { true }
+val LocalReduceTransparency = staticCompositionLocalOf { false }
 val LocalUiSelfHealProfile = staticCompositionLocalOf {
     com.example.domain.UiSelfHealedDesignProfile.Default
 }
@@ -569,6 +570,11 @@ object TradePulseTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalLiquidGlassRefraction.current
+
+    val reduceTransparency: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalReduceTransparency.current
 }
 
 private fun scaleTextStyleSafely(
@@ -595,6 +601,7 @@ fun TradePulseTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     liquidGlassMode: LiquidGlassMode = LiquidGlassMode.REGULAR,
     liquidGlassRefraction: Boolean = true,
+    reduceTransparency: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) AmoledDarkColorScheme else LightColorScheme
@@ -693,7 +700,8 @@ fun TradePulseTheme(
         LocalPrefersReducedMotion provides prefersReducedMotion,
         LocalUiSelfHealProfile provides uiSelfHealProfile,
         LocalLiquidGlassMode provides liquidGlassMode,
-        LocalLiquidGlassRefraction provides liquidGlassRefraction
+        LocalLiquidGlassRefraction provides liquidGlassRefraction,
+        LocalReduceTransparency provides reduceTransparency
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

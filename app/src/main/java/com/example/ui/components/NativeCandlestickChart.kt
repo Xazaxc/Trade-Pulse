@@ -312,10 +312,10 @@ fun NativeCandlestickChart(
                         Box(
                             modifier = Modifier
                                 .weight(1f, fill = false)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(CircleShape)
                                 .background(tpColors.blueSoft)
-                                .border(0.75.dp, tpColors.blueAccent.copy(alpha = 0.24f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .border(0.75.dp, tpColors.blueAccent.copy(alpha = 0.24f), CircleShape)
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = asset.tvSymbol,
@@ -387,14 +387,14 @@ fun NativeCandlestickChart(
 
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(9.dp))
+                                .clip(CircleShape)
                                 .background(if (isUp) tpColors.greenSoft else tpColors.redSoft)
                                 .border(
                                     width = 0.7.dp,
                                     color = accentColor.copy(alpha = 0.28f),
-                                    shape = RoundedCornerShape(9.dp)
+                                    shape = CircleShape
                                 )
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
@@ -435,10 +435,10 @@ fun NativeCandlestickChart(
                                 modifier = Modifier
                                     .weight(1f, fill = false)
                                     .height(28.dp)
-                                    .clip(RoundedCornerShape(9.dp))
+                                    .clip(CircleShape)
                                     .background(tpColors.blueSoft)
-                                    .border(0.8.dp, tpColors.blueAccent.copy(alpha = 0.24f), RoundedCornerShape(9.dp))
-                                    .padding(horizontal = 8.dp),
+                                    .border(0.8.dp, tpColors.blueAccent.copy(alpha = 0.24f), CircleShape)
+                                    .padding(horizontal = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -457,9 +457,9 @@ fun NativeCandlestickChart(
                                 Box(
                                     modifier = Modifier
                                         .height(28.dp)
-                                        .clip(RoundedCornerShape(8.dp))
+                                        .clip(CircleShape)
                                         .background(tpColors.subtleSurface)
-                                        .padding(horizontal = 7.dp),
+                                        .padding(horizontal = 9.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(

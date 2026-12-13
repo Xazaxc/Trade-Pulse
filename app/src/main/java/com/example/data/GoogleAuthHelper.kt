@@ -28,20 +28,42 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import java.util.concurrent.atomic.AtomicBoolean
 
 object GoogleAuthHelper {
     private const val TAG = "Auth"
     private const val WEB_CLIENT_ID_RES_NAME = "default_web_client_id"
+    internal const val FIREBASE_SIGN_IN_TIMEOUT_MS = 15_000L
     private val signInInProgress = AtomicBoolean(false)
 
     internal tailrec fun Context?.findActivity(): Activity? = when (this) {
         is Activity -> this
         is ContextWrapper -> baseContext.findActivity()
         else -> null
+    }
+
+    /**
+     * Extracts the Google ID token from either a direct [GoogleIdTokenCredential]
+     * or a [CustomCredential] carrying [TYPE_GOOGLE_ID_TOKEN_CREDENTIAL].
+     */
+    internal fun extractGoogleIdToken(credential: Credential): String? {
+        return when {
+            credential is GoogleIdTokenCredential -> {
+                credential.idToken.trim().takeIf { it.isNotBlank() }
+            }
+            credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL -> {
+                runCatching { GoogleIdTokenCredential.createFrom(credential.data).idToken }
+                    .getOrNull()
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+            }
+            else -> null
+        }
     }
 
     /**
@@ -96,8 +118,11 @@ object GoogleAuthHelper {
         }.lowercase()
 
         return when {
+            err is TimeoutCancellationException || primary is TimeoutCancellationException -> {
+                "Waktu koneksi ke server Google/Firebase habis (timeout 15 detik). Periksa koneksi internet Anda lalu coba lagi."
+            }
             err is FirebaseNetworkException || primary is FirebaseNetworkException ||
-                raw.contains("network error") || raw.contains("timeout") -> {
+                raw.contains("network error") || raw.contains("timeout") || raw.contains("timed out") -> {
                 "Gagal terhubung ke server Google/Firebase. Periksa koneksi internet Anda lalu coba lagi."
             }
             err is GetCredentialProviderConfigurationException ||
@@ -144,6 +169,8 @@ object GoogleAuthHelper {
             onUnauthenticated()
             return
         }
+        val activeCredentialManager = runCatching { CredentialManager.create(activity) }
+            .getOrDefault(credentialManager)
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(true)
             .setServerClientId(clientId)
@@ -154,22 +181,26 @@ object GoogleAuthHelper {
             .build()
         scope.launch {
             try {
-                val cred = credentialManager.getCredential(activity, request).credential
-                if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                    withContext(NonCancellable) {
-                        firebaseAuth.signInWithCredential(
-                            GoogleAuthProvider.getCredential(token, null)
-                        ).await()
+                val cred = activeCredentialManager.getCredential(activity, request).credential
+                val token = extractGoogleIdToken(cred)
+                if (token != null) {
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        withTimeout(FIREBASE_SIGN_IN_TIMEOUT_MS) {
+                            firebaseAuth.signInWithCredential(
+                                GoogleAuthProvider.getCredential(token, null)
+                            ).await()
+                        }
                     }
-                    onAuthSuccess()
+                    withContext(Dispatchers.Main.immediate) { onAuthSuccess() }
                 } else {
-                    onUnauthenticated()
+                    withContext(Dispatchers.Main.immediate) { onUnauthenticated() }
                 }
+            } catch (_: TimeoutCancellationException) {
+                withContext(Dispatchers.Main.immediate) { onUnauthenticated() }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (_: Exception) {
-                onUnauthenticated()
+                withContext(Dispatchers.Main.immediate) { onUnauthenticated() }
             }
         }
     }
@@ -259,13 +290,15 @@ object GoogleAuthHelper {
                     }
                 }
 
-                // Phase 2: Parse Google ID token & complete Firebase Auth handshake non-cancellably.
-                if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    withContext(NonCancellable) {
-                        firebaseAuth.signInWithCredential(
-                            GoogleAuthProvider.getCredential(idToken, null)
-                        ).await()
+                // Phase 2: Parse Google ID token (direct or CustomCredential) & complete Firebase Auth handshake on IO with 15s timeout.
+                val idToken = extractGoogleIdToken(credential)
+                if (idToken != null) {
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        withTimeout(FIREBASE_SIGN_IN_TIMEOUT_MS) {
+                            firebaseAuth.signInWithCredential(
+                                GoogleAuthProvider.getCredential(idToken, null)
+                            ).await()
+                        }
                     }
                     withContext(Dispatchers.Main.immediate) { onAuthSuccess() }
                 } else {
@@ -274,11 +307,16 @@ object GoogleAuthHelper {
                         onAuthError("Tipe kredensial Google tidak dikenali (${credential.type}). Silakan coba lagi.")
                     }
                 }
+            } catch (timeoutErr: TimeoutCancellationException) {
+                Log.e(TAG, "Firebase Google Sign-In handshake timed out after ${FIREBASE_SIGN_IN_TIMEOUT_MS}ms", timeoutErr)
+                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                    onAuthError(formatFriendlySignInError(timeoutErr))
+                }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (authErr: Exception) {
                 Log.e(TAG, "Firebase Google Sign-In handshake failed", authErr)
-                withContext(Dispatchers.Main.immediate) {
+                withContext(NonCancellable + Dispatchers.Main.immediate) {
                     onAuthError(formatFriendlySignInError(authErr))
                 }
             } finally {

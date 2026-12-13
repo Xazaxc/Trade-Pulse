@@ -1182,9 +1182,9 @@ private fun CompactGoldPositionRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(9.dp))
-                .background(if (tpColors.isDark) Color(0xFF141A24) else Color(0xFFF6F8FC))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF6F8FC))
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {

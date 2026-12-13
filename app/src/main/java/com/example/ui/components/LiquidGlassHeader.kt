@@ -307,6 +307,7 @@ fun LiquidGlassHeader(
     isSettingsOpen: Boolean? = null,
     onSettingsOpenChange: ((Boolean) -> Unit)? = null,
     onOpenSettings: () -> Unit = {},
+    onStartGoogleSignIn: ((android.content.Context) -> Unit)? = null,
     onGoogleSignInSuccess: () -> Unit = {},
     onGoogleSignInError: (String) -> Unit = {},
     onBackupToCloud: () -> Unit = {},
@@ -326,8 +327,10 @@ fun LiquidGlassHeader(
     onRunGemmaBackgroundNow: () -> Unit = {},
     liquidGlassMode: LiquidGlassMode = TradePulseTheme.liquidGlassMode,
     liquidGlassRefraction: Boolean = TradePulseTheme.liquidGlassRefraction,
+    reduceTransparency: Boolean = TradePulseTheme.reduceTransparency,
     onSelectLiquidGlassMode: (LiquidGlassMode) -> Unit = {},
-    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {}
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {},
+    onToggleReduceTransparency: (Boolean) -> Unit = {}
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
@@ -614,6 +617,7 @@ fun LiquidGlassHeader(
             onToggleLanguage = onToggleLanguage,
             onToggleCurrency = onToggleCurrency,
             onSelectThemeMode = onSelectThemeMode,
+            onStartGoogleSignIn = onStartGoogleSignIn,
             onGoogleSignInSuccess = onGoogleSignInSuccess,
             onGoogleSignInError = onGoogleSignInError,
             onBackupToCloud = onBackupToCloud,
@@ -631,8 +635,10 @@ fun LiquidGlassHeader(
             onRunGemmaBackgroundNow = onRunGemmaBackgroundNow,
             liquidGlassMode = liquidGlassMode,
             liquidGlassRefraction = liquidGlassRefraction,
+            reduceTransparency = reduceTransparency,
             onSelectLiquidGlassMode = onSelectLiquidGlassMode,
-            onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
+            onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction,
+            onToggleReduceTransparency = onToggleReduceTransparency
         )
     }
 }

@@ -52,6 +52,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudOff
@@ -65,6 +66,7 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -104,7 +106,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.example.data.CloudBackupStatusSnapshot
 import com.example.data.GoogleAuthHelper
 import com.example.data.local.AppSystemTelemetrySnapshot
@@ -200,16 +204,22 @@ fun SettingsAndDiagnosticsDialog(
     onCheckForAppUpdates: (() -> Unit)? = null,
     liquidGlassMode: com.example.ui.theme.LiquidGlassMode = TradePulseTheme.liquidGlassMode,
     liquidGlassRefraction: Boolean = TradePulseTheme.liquidGlassRefraction,
+    reduceTransparency: Boolean = TradePulseTheme.reduceTransparency,
     onSelectLiquidGlassMode: (com.example.ui.theme.LiquidGlassMode) -> Unit = {},
-    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {}
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit = {},
+    onToggleReduceTransparency: (Boolean) -> Unit = {},
+    onStartGoogleSignIn: ((android.content.Context) -> Unit)? = null
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
     val tpColors = TradePulseTheme.colors
     val adaptive = TradePulseTheme.adaptive
     val hostContext = LocalContext.current
-    val authScope = rememberCoroutineScope()
     val updateScope = rememberCoroutineScope()
+    // Use Activity lifecycleScope (never Dialog rememberCoroutineScope) so Credential Manager focus shifts never cancel sign-in.
+    val activityAuthScope = remember(hostContext) {
+        hostContext.findSettingsLifecycleOwner()?.lifecycleScope
+    } ?: updateScope
     val triggerCheckForUpdates: () -> Unit = {
         if (onCheckForAppUpdates != null) {
             onCheckForAppUpdates()
@@ -481,21 +491,24 @@ fun SettingsAndDiagnosticsDialog(
                                         themeMode = themeMode,
                                         liquidGlassMode = liquidGlassMode,
                                         liquidGlassRefraction = liquidGlassRefraction,
+                                        reduceTransparency = reduceTransparency,
                                         countdownSecondsFlow = countdownSecondsFlow,
                                         onToggleLive = onToggleLive,
                                         onToggleLanguage = onToggleLanguage,
                                         onToggleCurrency = onToggleCurrency,
                                         onSelectThemeMode = onSelectThemeMode,
                                         onSelectLiquidGlassMode = onSelectLiquidGlassMode,
-                                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
+                                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction,
+                                        onToggleReduceTransparency = onToggleReduceTransparency
                                     )
                                 }
                                 item(key = "cloud_section", contentType = "cloud_card") {
                                     SettingsCloudBackupSection(
                                         hostContext = hostContext,
-                                        authScope = authScope,
+                                        authScope = activityAuthScope,
                                         cloudBackupStatusFlow = cloudBackupStatusFlow,
                                         isId = isId,
+                                        onStartGoogleSignIn = onStartGoogleSignIn,
                                         onGoogleSignInSuccess = onGoogleSignInSuccess,
                                         onGoogleSignInError = onGoogleSignInError,
                                         onBackupToCloud = onBackupToCloud,
@@ -597,20 +610,23 @@ fun SettingsAndDiagnosticsDialog(
                                         themeMode = themeMode,
                                         liquidGlassMode = liquidGlassMode,
                                         liquidGlassRefraction = liquidGlassRefraction,
+                                        reduceTransparency = reduceTransparency,
                                         countdownSecondsFlow = countdownSecondsFlow,
                                         onToggleLive = onToggleLive,
                                         onToggleLanguage = onToggleLanguage,
                                         onToggleCurrency = onToggleCurrency,
                                         onSelectThemeMode = onSelectThemeMode,
                                         onSelectLiquidGlassMode = onSelectLiquidGlassMode,
-                                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction
+                                        onToggleLiquidGlassRefraction = onToggleLiquidGlassRefraction,
+                                        onToggleReduceTransparency = onToggleReduceTransparency
                                     )
 
                                     SettingsCloudBackupSection(
                                         hostContext = hostContext,
-                                        authScope = authScope,
+                                        authScope = activityAuthScope,
                                         cloudBackupStatusFlow = cloudBackupStatusFlow,
                                         isId = isId,
+                                        onStartGoogleSignIn = onStartGoogleSignIn,
                                         onGoogleSignInSuccess = onGoogleSignInSuccess,
                                         onGoogleSignInError = onGoogleSignInError,
                                         onBackupToCloud = onBackupToCloud,
@@ -778,13 +794,15 @@ private fun SettingsMarketPreferencesSection(
     themeMode: AppThemeMode,
     liquidGlassMode: com.example.ui.theme.LiquidGlassMode,
     liquidGlassRefraction: Boolean,
+    reduceTransparency: Boolean,
     countdownSecondsFlow: StateFlow<Int>,
     onToggleLive: () -> Unit,
     onToggleLanguage: () -> Unit,
     onToggleCurrency: () -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
     onSelectLiquidGlassMode: (com.example.ui.theme.LiquidGlassMode) -> Unit,
-    onToggleLiquidGlassRefraction: (Boolean) -> Unit
+    onToggleLiquidGlassRefraction: (Boolean) -> Unit,
+    onToggleReduceTransparency: (Boolean) -> Unit
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
@@ -943,6 +961,7 @@ private fun SettingsMarketPreferencesSection(
                     LiquidGlassChromeSurface(
                         glassMode = liquidGlassMode,
                         refractionEnabled = liquidGlassRefraction,
+                        reduceTransparency = reduceTransparency,
                         shape = CircleShape,
                         cornerRadius = 26.dp,
                         elevation = 8.dp,
@@ -960,6 +979,7 @@ private fun SettingsMarketPreferencesSection(
                                     isDragging = false,
                                     refractionEnabled = liquidGlassRefraction,
                                     shape = CircleShape,
+                                    reduceTransparency = reduceTransparency,
                                     modifier = Modifier.matchParentSize()
                                 )
                                 Row(
@@ -985,10 +1005,10 @@ private fun SettingsMarketPreferencesSection(
                                 }
                             }
                             Text(
-                                text = if (isId) {
-                                    if (liquidGlassRefraction) "Refraksi Aktif" else "Refraksi Minimal"
-                                } else {
-                                    if (liquidGlassRefraction) "Refraction On" else "Minimal Refraction"
+                                text = when {
+                                    reduceTransparency -> if (isId) "Solid Aksesibel" else "Accessible Solid"
+                                    liquidGlassRefraction -> if (isId) "Refraksi Aktif" else "Refraction On"
+                                    else -> if (isId) "Refraksi Minimal" else "Minimal Refraction"
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 11.sp,
@@ -1047,6 +1067,47 @@ private fun SettingsMarketPreferencesSection(
 
             AppleInsetHairlineDivider(startIndent = 14.dp, endIndent = 14.dp)
 
+            // Accessibility Reduce Transparency Toggle (Apple HIG iOS 26.1+)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                    Text(
+                        text = if (isId) "Kurangi Transparansi" else "Reduce Transparency",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = tpColors.textPrimary
+                        )
+                    )
+                    Text(
+                        text = if (isId) {
+                            "Tingkatkan kontras permukaan kaca mengambang untuk aksesibilitas"
+                        } else {
+                            "Increase floating glass contrast for accessibility legibility"
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            color = tpColors.textMuted
+                        )
+                    )
+                }
+                AppleLiquidGlassSwitch(
+                    checked = reduceTransparency,
+                    onCheckedChange = { enabled ->
+                        haptics.toggle(enabled)
+                        onToggleReduceTransparency(enabled)
+                    },
+                    isDark = isDark,
+                    modifier = Modifier.testTag("liquid_glass_reduce_transparency_switch")
+                )
+            }
+
+            AppleInsetHairlineDivider(startIndent = 14.dp, endIndent = 14.dp)
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1099,12 +1160,19 @@ private fun LivePriceUpdatesSubtitle(
     )
 }
 
+private tailrec fun android.content.Context?.findSettingsLifecycleOwner(): LifecycleOwner? = when (this) {
+    is LifecycleOwner -> this
+    is android.content.ContextWrapper -> baseContext.findSettingsLifecycleOwner()
+    else -> null
+}
+
 @Composable
 private fun SettingsCloudBackupSection(
     hostContext: android.content.Context,
     authScope: kotlinx.coroutines.CoroutineScope,
     cloudBackupStatusFlow: StateFlow<CloudBackupStatusSnapshot>,
     isId: Boolean,
+    onStartGoogleSignIn: ((android.content.Context) -> Unit)? = null,
     onGoogleSignInSuccess: () -> Unit,
     onGoogleSignInError: (String) -> Unit,
     onBackupToCloud: () -> Unit,
@@ -1114,7 +1182,16 @@ private fun SettingsCloudBackupSection(
     val credentialManager = remember(hostContext) { CredentialManager.create(hostContext) }
     val haptics = rememberTactileHaptics()
     val status by cloudBackupStatusFlow.collectAsStateWithLifecycle()
-    var isSigningIn by remember { mutableStateOf(false) }
+    var localSigningIn by remember { mutableStateOf(false) }
+
+    // Reset local spinner immediately once Firebase Auth / ViewModel reports a signed-in account or error.
+    LaunchedEffect(status.account?.uid, status.errorMessage, status.isSigningIn) {
+        if (status.account != null || !status.errorMessage.isNullOrBlank()) {
+            localSigningIn = false
+        }
+    }
+
+    val effectiveSigningIn = localSigningIn || status.isSigningIn
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsSectionLabel(
@@ -1122,28 +1199,32 @@ private fun SettingsCloudBackupSection(
         )
         SettingsCloudBackupCard(
             status = status,
-            isSigningIn = isSigningIn,
+            isSigningIn = effectiveSigningIn,
             isId = isId,
             onSignInClick = {
-                if (isSigningIn) return@SettingsCloudBackupCard
+                if (effectiveSigningIn) return@SettingsCloudBackupCard
                 haptics.tap()
-                isSigningIn = true
-                GoogleAuthHelper.onGoogleSignInClicked(
-                    context = hostContext,
-                    credentialManager = credentialManager,
-                    onAuthSuccess = {
-                        isSigningIn = false
-                        onGoogleSignInSuccess()
-                    },
-                    onAuthError = { err ->
-                        isSigningIn = false
-                        onGoogleSignInError(err)
-                    },
-                    onAuthCancelled = {
-                        isSigningIn = false
-                    },
-                    scope = authScope
-                )
+                if (onStartGoogleSignIn != null) {
+                    onStartGoogleSignIn(hostContext)
+                } else {
+                    localSigningIn = true
+                    GoogleAuthHelper.onGoogleSignInClicked(
+                        context = hostContext,
+                        credentialManager = credentialManager,
+                        onAuthSuccess = {
+                            localSigningIn = false
+                            onGoogleSignInSuccess()
+                        },
+                        onAuthError = { err ->
+                            localSigningIn = false
+                            onGoogleSignInError(err)
+                        },
+                        onAuthCancelled = {
+                            localSigningIn = false
+                        },
+                        scope = authScope
+                    )
+                }
             },
             onBackupClick = {
                 haptics.tap()
@@ -1286,17 +1367,8 @@ private fun SettingsCloudBackupCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        colors = if (isDark) {
-                            listOf(Color(0xFF1C1C1E), Color(0xFF141416))
-                        } else {
-                            if (account != null) listOf(Color(0xFFD9F5E6), Color(0xFFF3FBF7), Color(0xFFFFFFFF))
-                            else listOf(Color(0xFFFFFFFF), Color(0xFFF7F7FA))
-                        }
-                    )
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .background(tpColors.cardBg)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -1306,22 +1378,31 @@ private fun SettingsCloudBackupCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(if (account != null) tpColors.greenSoft else tpColors.blueSoft),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (account != null) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
-                        contentDescription = null,
-                        tint = if (account != null) tpColors.greenAccent else tpColors.blueAccent,
-                        modifier = Modifier.size(19.dp)
-                    )
+                    if (isSigningIn && account == null) {
+                        IosActivityIndicator(
+                            size = 19.dp,
+                            color = tpColors.blueAccent
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (account != null) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+                            contentDescription = null,
+                            tint = if (account != null) tpColors.greenAccent else tpColors.blueAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = if (account != null) {
                             account.displayName
+                        } else if (isSigningIn) {
+                            if (isId) "Menghubungkan akun Google..." else "Connecting Google account..."
                         } else {
                             if (isId) "Belum Terhubung ke Cloud" else "Not Connected to Cloud"
                         },
@@ -1336,6 +1417,8 @@ private fun SettingsCloudBackupCard(
                         text = if (account != null) {
                             val idText = account.email.ifBlank { account.uid.take(12) }
                             if (isId) "$idText • Portofolio, Jurnal & Psikologi Tersinkron" else "$idText • Portfolio, Journal & Mindset Synced"
+                        } else if (isSigningIn) {
+                            if (isId) "Memverifikasi sesi Firebase & Firestore..." else "Verifying Firebase & Firestore session..."
                         } else {
                             if (isId) "Sinkronisasi otomatis Portofolio, Watchlist & Jurnal di Cloud" else "Unified Cloud sync for Portfolio, Watchlist & Journal"
                         },
@@ -1351,7 +1434,7 @@ private fun SettingsCloudBackupCard(
                 if (account == null) {
                     Row(
                         modifier = Modifier
-                            .heightIn(min = 42.dp)
+                            .heightIn(min = 44.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
@@ -1366,9 +1449,8 @@ private fun SettingsCloudBackupCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         if (isSigningIn) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(14.dp),
-                                strokeWidth = 2.dp,
+                            IosActivityIndicator(
+                                size = 14.dp,
                                 color = Color.White
                             )
                         }
@@ -1388,32 +1470,83 @@ private fun SettingsCloudBackupCard(
                 }
             }
 
+            if (isSigningIn && account == null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(tpColors.blueSoft)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag("settings_cloud_signing_in_banner"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    IosActivityIndicator(
+                        size = 16.dp,
+                        color = tpColors.blueAccent
+                    )
+                    Text(
+                        text = if (isId) {
+                            "Menghubungkan akun Google..."
+                        } else {
+                            "Connecting Google account..."
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = tpColors.blueOnSoft
+                        )
+                    )
+                }
+            }
+
             if (account != null) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            Brush.linearGradient(
-                                colors = if (isDark) listOf(Color(0xFF242426), Color(0xFF1C1C1E))
-                                else listOf(Color(0xFFE0F4EA), Color(0xFFF3FBF7))
-                            )
-                        )
-                        .padding(horizontal = 13.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(if (isDark) Color(0xFF2C2C2E) else Color(0xFFF2F2F7))
+                        .border(0.5.dp, tpColors.hairline, RoundedCornerShape(18.dp))
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     val lastText = if (status.lastBackupEpochMs > 0L) {
                         formatSettingsTimestamp(status.lastBackupEpochMs, isId)
                     } else {
                         if (isId) "Menunggu sinkronisasi otomatis..." else "Awaiting automatic sync..."
                     }
-                    Text(
-                        text = if (isId) "Cadangan terakhir: $lastText" else "Last backup: $lastText",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = tpColors.textPrimary
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isId) "Cadangan terakhir: $lastText" else "Last backup: $lastText",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = tpColors.textPrimary
+                            ),
+                            modifier = Modifier.weight(1f)
                         )
-                    )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(tpColors.greenSoft)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (status.isSyncing) {
+                                    if (isId) "Menyinkronkan" else "Syncing"
+                                } else {
+                                    if (isId) "Firestore Aktif" else "Firestore Active"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = tpColors.greenText
+                                )
+                            )
+                        }
+                    }
                     if (status.lastBackupEpochMs > 0L) {
                         Text(
                             text = if (isId) {
@@ -1452,9 +1585,8 @@ private fun SettingsCloudBackupCard(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         if (status.isSyncing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(14.dp),
-                                strokeWidth = 2.dp,
+                            IosActivityIndicator(
+                                size = 14.dp,
                                 color = Color.White
                             )
                         } else {
@@ -1533,23 +1665,62 @@ private fun SettingsCloudBackupCard(
                 }
             }
 
-            status.statusMessage?.takeIf { it.isNotBlank() }?.let { msg ->
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        color = tpColors.greenText
-                    )
-                )
+            if (!isSigningIn) {
+                status.statusMessage?.takeIf { it.isNotBlank() }?.let { msg ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(tpColors.greenSoft)
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = tpColors.greenText,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Medium,
+                                color = tpColors.greenText
+                            )
+                        )
+                    }
+                }
             }
             status.errorMessage?.takeIf { it.isNotBlank() }?.let { err ->
-                Text(
-                    text = err,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        color = tpColors.redText
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(tpColors.redSoft)
+                        .border(0.5.dp, tpColors.redAccent.copy(alpha = 0.28f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag("settings_cloud_error_banner"),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.WarningAmber,
+                        contentDescription = null,
+                        tint = tpColors.redText,
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .size(16.dp)
                     )
-                )
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = tpColors.redText,
+                            lineHeight = 16.sp
+                        )
+                    )
+                }
             }
         }
     }

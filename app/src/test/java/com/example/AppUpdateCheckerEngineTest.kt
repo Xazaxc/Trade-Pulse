@@ -12,7 +12,9 @@ import com.example.domain.AppUpdateCheckerEngine
 import com.example.domain.AppUpdateReleaseInfo
 import com.example.domain.AppUpdateState
 import com.example.domain.AppUpdateStatus
+import com.example.domain.SigningCompatibility
 import com.example.ui.components.OtaUpdateFloatingBanner
+import com.example.ui.components.SettingsAppUpdateCard
 import com.example.ui.components.SettingsAppUpdateSection
 import com.example.ui.theme.TradePulseTheme
 import org.junit.After
@@ -296,5 +298,88 @@ class AppUpdateCheckerEngineTest {
         assertEquals(2, parsed?.newItems?.size)
         assertTrue(parsed?.updatedItems?.first()?.contains("AMOLED") == true)
         assertTrue(parsed?.newItems?.first()?.contains("Check Update") == true)
+    }
+
+    @Test
+    fun signingSha1_parsingAndCompatibilityEvaluation_handleMatchMismatchAndUnknown() {
+        val permanentSha1 = "c1dee7a91f8f1b28d13f3682e13f0d2b403be033"
+        val colonSha1 = "C1:DE:E7:A9:1F:8F:1B:28:D1:3F:36:82:E1:3F:0D:2B:40:3B:E0:33"
+        val otherSha1 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+        assertEquals(permanentSha1, AppUpdateCheckerEngine.normalizeSha1Fingerprint(colonSha1))
+        assertNull(AppUpdateCheckerEngine.normalizeSha1Fingerprint("invalid-sha1"))
+
+        assertEquals(
+            SigningCompatibility.COMPATIBLE,
+            AppUpdateCheckerEngine.evaluateSigningCompatibility(permanentSha1, colonSha1)
+        )
+        assertEquals(
+            SigningCompatibility.MISMATCH_MIGRATION_NEEDED,
+            AppUpdateCheckerEngine.evaluateSigningCompatibility(permanentSha1, otherSha1)
+        )
+        assertEquals(
+            SigningCompatibility.UNKNOWN,
+            AppUpdateCheckerEngine.evaluateSigningCompatibility(permanentSha1, null)
+        )
+
+        val manifestWithSha1 = """
+            {
+              "versionCode": 310,
+              "versionName": "2.1.20",
+              "tagName": "v2.1.20",
+              "signingSha1": "$colonSha1",
+              "changelog": "Consistent signing release"
+            }
+        """.trimIndent()
+        val parsedManifest = AppUpdateCheckerEngine.parseManifestJson(manifestWithSha1)
+        assertEquals(permanentSha1, parsedManifest?.signingSha1)
+
+        val releaseBodyWithSha1 = """
+            {
+              "tag_name": "v2.1.20",
+              "name": "Trade Pulse v2.1.20 (Build #310)",
+              "body": "- **Signing SHA-1:** `$colonSha1`\n#### Yang Baru\n- In-place update aman"
+            }
+        """.trimIndent()
+        val parsedApi = AppUpdateCheckerEngine.parseGitHubReleaseApiJson(releaseBodyWithSha1)
+        assertEquals(permanentSha1, parsedApi?.signingSha1)
+    }
+
+    @Test
+    fun settingsAppUpdateCard_showsDirectUpdateSafeBadgeWhenSigningMatches() {
+        val permanentSha1 = "c1dee7a91f8f1b28d13f3682e13f0d2b403be033"
+        val state = AppUpdateState(
+            currentVersionName = "2.1.10",
+            currentVersionCode = 300,
+            status = AppUpdateStatus.UPDATE_AVAILABLE,
+            latestRelease = AppUpdateReleaseInfo(
+                versionCode = 310,
+                versionName = "2.1.20",
+                tagName = "v2.1.20",
+                changelog = "Perbaikan signing & Cloud Backup",
+                apkDownloadUrl = AppUpdateCheckerEngine.DEFAULT_APK_DOWNLOAD_URL,
+                releasePageUrl = AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL,
+                signingSha1 = permanentSha1
+            )
+        )
+
+        composeRule.setContent {
+            TradePulseTheme(darkTheme = true) {
+                androidx.compose.foundation.layout.Column(
+                    modifier = androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    SettingsAppUpdateCard(
+                        state = state,
+                        isId = true,
+                        onCheckForUpdates = {},
+                        installedSigningSha1Override = permanentSha1
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("settings_ota_signing_badge").assertIsDisplayed()
+        composeRule.onNodeWithText("Update Langsung (Data Aman)").assertIsDisplayed()
     }
 }

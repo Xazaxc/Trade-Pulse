@@ -105,9 +105,8 @@ jobs:
             fi
           fi
           if [ ! -s debug.keystore ]; then
-            keytool -genkey -v -keystore debug.keystore -storepass android \
-              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
-              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "::error::Signing keystore tidak ditemukan! Set GitHub Secret ANDROID_DEBUG_KEYSTORE_BASE64 atau pastikan debug.keystore.base64 ada di repository agar sertifikat APK konsisten dan in-place update tidak memaksa uninstall."
+            exit 1
           fi
 
           # Clone the exact same signing key into my-upload-key.jks (alias=upload) so
@@ -124,6 +123,17 @@ jobs:
             -destalias upload \
             -destkeypass android \
             -noprompt
+
+          KEYSTORE_INFO=$(keytool -list -v -keystore my-upload-key.jks -storepass android -alias upload)
+          SIGNING_SHA1_COLON=$(printf '%s\n' "$KEYSTORE_INFO" | awk -F'SHA1: ' '/SHA1:/ {print $2; exit}' | tr -d '[:space:]')
+          SIGNING_SHA1=$(printf '%s' "$SIGNING_SHA1_COLON" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          if [ -z "$SIGNING_SHA1" ] || [ "${#SIGNING_SHA1}" -ne 40 ]; then
+            echo "::error::Gagal membaca fingerprint SHA-1 dari my-upload-key.jks."
+            exit 1
+          fi
+          echo "Verified Release Signing Certificate SHA-1: ${SIGNING_SHA1_COLON} (${SIGNING_SHA1})"
+          echo "SIGNING_SHA1=${SIGNING_SHA1}" >> "$GITHUB_ENV"
+          echo "SIGNING_SHA1_COLON=${SIGNING_SHA1_COLON}" >> "$GITHUB_ENV"
 
           if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             TRIMMED_GS=$(printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | sed -e 's/^[[:space:]]*//')
@@ -154,20 +164,64 @@ jobs:
           ls -lh debug.keystore my-upload-key.jks .env
           if [ -f app/google-services.json ]; then
             ls -lh app/google-services.json
+            python3 - "$SIGNING_SHA1" <<'PY'
+          import json, sys
+
+          signing_sha1 = sys.argv[1].strip().lower()
+          try:
+              with open("app/google-services.json", "r", encoding="utf-8") as f:
+                  gs = json.load(f)
+              hashes = set()
+              for client in gs.get("client", []):
+                  for oauth in client.get("oauth_client", []):
+                      android_info = oauth.get("android_info") or {}
+                      h = str(android_info.get("certificate_hash", "")).strip().lower()
+                      if h:
+                          hashes.add(h)
+              if hashes:
+                  if signing_sha1 in hashes:
+                      print(f"Signing SHA-1 ({signing_sha1}) matches app/google-services.json certificate_hash.")
+                  else:
+                      print(f"::warning::Signing SHA-1 ({signing_sha1}) TIDAK COCOK dengan certificate_hash di app/google-services.json ({sorted(hashes)}). Google Cloud Backup Sign-In dapat ditolak (kode 10/28444).")
+              else:
+                  print("::notice::Tidak ada android_info.certificate_hash di app/google-services.json.")
+          except Exception as exc:
+              print(f"::warning::Gagal memverifikasi certificate_hash di app/google-services.json: {exc}")
+          PY
           else
             echo "::notice::app/google-services.json not present; building APK cleanly with MissingGoogleServicesStrategy.WARN (offline quant & OTA active; set GOOGLE_SERVICES_JSON_BASE64 secret to enable Google Sign-In/Firebase in CI APKs)."
           fi
 
       - name: Compute strictly monotonic app version (2.1.x)
         id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           COMMIT_COUNT=$(git rev-list --count HEAD 2>/dev/null || echo "1")
           RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
-          VERSION_CODE=$(( 250 + COMMIT_COUNT + RUN_NUM ))
+          BASE_CODE=$(( 250 + COMMIT_COUNT + RUN_NUM ))
+          LAST_RELEASE_CODE=0
+          if LAST_JSON=$(gh release view --json name,body 2>/dev/null); then
+            LAST_RELEASE_CODE=$(python3 -c '
+          import json, re, sys
+          try:
+              data = json.load(sys.stdin)
+              text = (data.get("name") or "") + "\n" + (data.get("body") or "")
+              matches = [int(m.group(1)) for m in re.finditer(r"(?i)(?:Build\s*#|Version\s*Code[:\s`*]+)\s*(\d{1,7})", text)]
+              print(max(matches) if matches else 0)
+          except Exception:
+              print(0)
+          ' <<< "$LAST_JSON")
+          fi
+          if [ "$BASE_CODE" -gt "$LAST_RELEASE_CODE" ]; then
+            VERSION_CODE="$BASE_CODE"
+          else
+            VERSION_CODE=$(( LAST_RELEASE_CODE + 1 ))
+          fi
           VERSION_NAME="2.1.${RUN_NUM}"
           echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "Building Trade Pulse Release v${VERSION_NAME} (versionCode=${VERSION_CODE})"
+          echo "Building Trade Pulse Release v${VERSION_NAME} (versionCode=${VERSION_CODE}, base=${BASE_CODE}, prevRelease=${LAST_RELEASE_CODE})"
 
       - name: Build full signed Release APK
         env:
@@ -225,20 +279,21 @@ jobs:
           ver = os.environ["VER_NAME"]
           repo = os.environ["GH_REPO"]
           sha256 = os.environ["APK_SHA256"].strip()
+          signing_sha1 = os.environ.get("SIGNING_SHA1", "").strip().lower()
           msg = os.environ.get("COMMIT_MSG", "Update").strip() or "Update"
           pub = os.environ["PUBLISHED_AT"]
           tag = f"v{ver}"
 
           updated_items = [
-              "Grafik TimesFM kini proporsional tanpa angka bertumpuk di sumbu kanan dengan pilihan horizon 3, 7, dan 14 Hari.",
-              "Analisis Risiko & Skenario AI memakai jalur cepat Gemini Flash-Lite agar selesai dalam hitungan detik.",
-              "Ukuran Release APK penuh (~26 MB) dengan sertifikat pemasangan konsisten agar langsung menimpa versi lama tanpa konflik.",
-              "Tema AMOLED hitam pekat & terang netral dengan aksen biru klasik Apple serta sinkronisasi Asisten Makro otomatis."
+              "Geometri membulat konsentris Apple HIG 2026 di seluruh kartu, chip, heatmap, dan grafik tanpa sudut kotak tajam.",
+              "Perbaikan alur Sign-In Google Cloud Backup agar akun langsung ter-load dan tersinkronisasi ke Firestore tanpa macet.",
+              "Redesain Macro & Catalyst Analysis bergaya Apple Stocks dengan bento metrik, daftar katalis, dan panel buka-tutup halus.",
+              "Verifikasi sertifikat signing SHA-1 permanen di CI agar update APK langsung menimpa versi lama tanpa uninstall."
           ]
           new_items = [
-              "Label target q50, Batas Risiko (q10), dan Target Atas (q90) lebih mudah dipahami langsung pada detail aset.",
-              "Langsung masuk aplikasi & halaman saham tanpa popup penjelasan awal serta tombol Check Update lebih rapi.",
-              "Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
+              "Deteksi kecocokan sertifikat SHA-1 pada Auto Update GitHub dengan lencana 'Update Langsung (Data Aman)'.",
+              "Indikator loading dan pesan galat OAuth/jaringan yang jelas pada kartu Cloud Backup & Pengaturan.",
+              "Verifikasi integritas SHA-256 & signingSha1 di latest-version.json serta versionCode monoton."
           ]
 
           manifest = {
@@ -247,6 +302,7 @@ jobs:
               "tagName": tag,
               "buildType": "release",
               "apkSha256": sha256,
+              "signingSha1": signing_sha1,
               "changelog": msg,
               "updatedItems": updated_items,
               "newItems": new_items,
@@ -294,23 +350,24 @@ jobs:
             echo "- **Version Code:** \`${VER_CODE}\`"
             echo "- **Build Type:** \`release\` (Full Signed Release APK)"
             echo "- **SHA-256:** \`${APK_SHA256}\`"
+            echo "- **Signing SHA-1:** \`${SIGNING_SHA1_COLON}\`"
             echo "- **Application ID:** \`com.aistudio.tradepulse.kxmzqv\`"
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
             echo "#### Yang Diperbarui"
-            echo "- Grafik TimesFM kini proporsional tanpa angka bertumpuk di sumbu kanan dengan pilihan horizon 3, 7, dan 14 Hari."
-            echo "- Analisis Risiko & Skenario AI memakai jalur cepat Gemini Flash-Lite agar selesai dalam hitungan detik."
-            echo "- Ukuran Release APK penuh (~26 MB) dengan sertifikat pemasangan konsisten agar langsung menimpa versi lama tanpa konflik."
-            echo "- Tema AMOLED hitam pekat & terang netral dengan aksen biru klasik Apple serta sinkronisasi Asisten Makro otomatis."
+            echo "- Geometri membulat konsentris Apple HIG 2026 di seluruh kartu, chip, heatmap, dan grafik tanpa sudut kotak tajam."
+            echo "- Perbaikan alur Sign-In Google Cloud Backup agar akun langsung ter-load dan tersinkronisasi ke Firestore tanpa macet."
+            echo "- Redesain Macro & Catalyst Analysis bergaya Apple Stocks dengan bento metrik, daftar katalis, dan panel buka-tutup halus."
+            echo "- Verifikasi sertifikat signing SHA-1 permanen di CI agar update APK langsung menimpa versi lama tanpa uninstall."
             echo ""
             echo "#### Yang Baru"
-            echo "- Label target q50, Batas Risiko (q10), dan Target Atas (q90) lebih mudah dipahami langsung pada detail aset."
-            echo "- Langsung masuk aplikasi & halaman saham tanpa popup penjelasan awal serta tombol Check Update lebih rapi."
-            echo "- Verifikasi integritas SHA-256 pada rilis GitHub serta pemulihan otomatis anti-crash."
+            echo "- Deteksi kecocokan sertifikat SHA-1 pada Auto Update GitHub dengan lencana 'Update Langsung (Data Aman)'."
+            echo "- Indikator loading dan pesan galat OAuth/jaringan yang jelas pada kartu Cloud Backup & Pengaturan."
+            echo "- Verifikasi integritas SHA-256 & signingSha1 di latest-version.json serta versionCode monoton."
             echo ""
             echo "#### Cara Install / Update di Android"
             echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Auto Update via GitHub** lalu tekan **Check Update → Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."
-            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key konsisten sehingga data lokal & Asisten Makro tetap aman)."
+            echo "2. Buka file APK hasil unduhan lalu tekan **Update / Install** (signing key permanen SHA-1 konsisten sehingga data lokal & Asisten Makro tetap aman)."
           } > release-notes.md
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
@@ -344,5 +401,6 @@ jobs:
             echo "## Trade Pulse Release APK Build Selesai"
             echo "- Versi: \`${TAG}\` (Build #${VER_CODE})"
             echo "- SHA-256: \`${APK_SHA256}\`"
+            echo "- Signing SHA-1: \`${SIGNING_SHA1_COLON}\`"
             echo "- Unduh APK Terbaru: https://github.com/${{ github.repository }}/releases/download/${TAG}/TradePulse-latest.apk"
           } >> "$GITHUB_STEP_SUMMARY"

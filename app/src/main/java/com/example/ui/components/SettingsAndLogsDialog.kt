@@ -200,6 +200,8 @@ fun SettingsAndDiagnosticsDialog(
     val haptics = rememberTactileHaptics()
     val tpColors = TradePulseTheme.colors
     val adaptive = TradePulseTheme.adaptive
+    val hostContext = LocalContext.current
+    val authScope = rememberCoroutineScope()
     val updateScope = rememberCoroutineScope()
     val triggerCheckForUpdates: () -> Unit = {
         if (onCheckForAppUpdates != null) {
@@ -475,6 +477,8 @@ fun SettingsAndDiagnosticsDialog(
                                 }
                                 item(key = "cloud_section", contentType = "cloud_card") {
                                     SettingsCloudBackupSection(
+                                        hostContext = hostContext,
+                                        authScope = authScope,
                                         cloudBackupStatusFlow = cloudBackupStatusFlow,
                                         isId = isId,
                                         onGoogleSignInSuccess = onGoogleSignInSuccess,
@@ -584,6 +588,8 @@ fun SettingsAndDiagnosticsDialog(
                                     )
 
                                     SettingsCloudBackupSection(
+                                        hostContext = hostContext,
+                                        authScope = authScope,
                                         cloudBackupStatusFlow = cloudBackupStatusFlow,
                                         isId = isId,
                                         onGoogleSignInSuccess = onGoogleSignInSuccess,
@@ -871,6 +877,8 @@ private fun LivePriceUpdatesSubtitle(
 
 @Composable
 private fun SettingsCloudBackupSection(
+    hostContext: android.content.Context,
+    authScope: kotlinx.coroutines.CoroutineScope,
     cloudBackupStatusFlow: StateFlow<CloudBackupStatusSnapshot>,
     isId: Boolean,
     onGoogleSignInSuccess: () -> Unit,
@@ -879,11 +887,10 @@ private fun SettingsCloudBackupSection(
     onRestoreFromCloud: () -> Unit,
     onSignOutCloud: () -> Unit
 ) {
-    val context = LocalContext.current
-    val authScope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(hostContext) { CredentialManager.create(hostContext) }
     val haptics = rememberTactileHaptics()
     val status by cloudBackupStatusFlow.collectAsStateWithLifecycle()
+    var isSigningIn by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingsSectionLabel(
@@ -891,14 +898,26 @@ private fun SettingsCloudBackupSection(
         )
         SettingsCloudBackupCard(
             status = status,
+            isSigningIn = isSigningIn,
             isId = isId,
             onSignInClick = {
+                if (isSigningIn) return@SettingsCloudBackupCard
                 haptics.tap()
+                isSigningIn = true
                 GoogleAuthHelper.onGoogleSignInClicked(
-                    context = context,
+                    context = hostContext,
                     credentialManager = credentialManager,
-                    onAuthSuccess = onGoogleSignInSuccess,
-                    onAuthError = onGoogleSignInError,
+                    onAuthSuccess = {
+                        isSigningIn = false
+                        onGoogleSignInSuccess()
+                    },
+                    onAuthError = { err ->
+                        isSigningIn = false
+                        onGoogleSignInError(err)
+                    },
+                    onAuthCancelled = {
+                        isSigningIn = false
+                    },
                     scope = authScope
                 )
             },
@@ -1023,6 +1042,7 @@ private fun SettingsSectionLabel(
 @Composable
 private fun SettingsCloudBackupCard(
     status: CloudBackupStatusSnapshot,
+    isSigningIn: Boolean,
     isId: Boolean,
     onSignInClick: () -> Unit,
     onBackupClick: () -> Unit,
@@ -1105,30 +1125,42 @@ private fun SettingsCloudBackupCard(
                 }
 
                 if (account == null) {
-                    Box(
+                    Row(
                         modifier = Modifier
                             .heightIn(min = 42.dp)
                             .clip(CircleShape)
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                    else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                )
                             )
+                            .clickable(enabled = !status.isSyncing && !isSigningIn, onClick = onSignInClick)
+                            .padding(horizontal = 14.dp, vertical = 9.dp)
+                            .testTag("settings_google_signin_btn"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (isSigningIn) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White
+                            )
+                        }
+                        Text(
+                            text = if (isSigningIn) {
+                                if (isId) "Masuk..." else "Signing in..."
+                            } else {
+                                if (isId) "Masuk Google" else "Google Sign-In"
+                            },
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            ),
+                            maxLines = 1
                         )
-                        .clickable(enabled = !status.isSyncing, onClick = onSignInClick)
-                        .padding(horizontal = 14.dp, vertical = 9.dp)
-                        .testTag("settings_google_signin_btn"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (isId) "Masuk Google" else "Google Sign-In",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        ),
-                        maxLines = 1
-                    )
-                }
+                    }
                 }
             }
 
@@ -2200,8 +2232,8 @@ private fun SettingsDiagnosticsHeaderCard(
         else -> tpColors.redSoft
     }
 
-    val shieldActiveBg = if (isDark) Color(0xFF124D33) else Color(0xFF4BFF94)
-    val shieldActiveInk = if (isDark) Color(0xFF8CFFBE) else Color(0xFF032B17)
+    val shieldActiveBg = tpColors.greenSoft
+    val shieldActiveInk = tpColors.greenText
 
     AppleInsetGroupedCard(
         cornerRadius = ConcentricTokens.HeroRadius,
@@ -2290,7 +2322,7 @@ private fun SettingsDiagnosticsHeaderCard(
                         .background(if (healthPct >= 90) shieldActiveBg else healthBg)
                         .border(
                             0.75.dp,
-                            (if (healthPct >= 90) Color(0xFF4BFF94) else healthAccent).copy(alpha = 0.55f),
+                            (if (healthPct >= 90) tpColors.greenAccent else healthAccent).copy(alpha = 0.55f),
                             CircleShape
                         )
                         .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -2408,7 +2440,7 @@ private fun SettingsDiagnosticsHeaderCard(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isDark) Color(0xFF124231) else Color(0xFFCCFFE1))
+                                    .background(tpColors.greenSoft)
                                     .padding(horizontal = 10.dp, vertical = 7.dp)
                                     .testTag("settings_crash_self_heal_strip")
                             ) {

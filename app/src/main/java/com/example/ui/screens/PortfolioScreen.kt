@@ -783,7 +783,7 @@ fun PortfolioScreen(
                                     .background(
                                         when {
                                             totalCostUsd <= 0.0 -> Color.White.copy(alpha = 0.22f)
-                                            isProfit -> Color(0xFF4BFF94)
+                                            isProfit -> Color(0xFF248A3D)
                                             else -> Color(0xFFFFD8D6)
                                         }
                                     )
@@ -797,7 +797,7 @@ fun PortfolioScreen(
                                         fontWeight = FontWeight.ExtraBold,
                                         color = when {
                                             totalCostUsd <= 0.0 -> heroInk
-                                            isProfit -> Color(0xFF032B17)
+                                            isProfit -> Color.White
                                             else -> Color(0xFF9E1414)
                                         }
                                     ),
@@ -901,7 +901,7 @@ fun PortfolioScreen(
                                     style = TabularMonoTextStyle.copy(
                                         fontSize = adaptive.constrainedBadgeSp(13.5f).sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isProfit) Color(0xFF8CFFBE) else Color(0xFFFFC1BC)
+                                        color = if (isProfit) com.example.ui.theme.AppleGreenDarkMode else Color(0xFFFFC1BC)
                                     ),
                                     minFontSize = 10.sp,
                                     modifier = Modifier.fillMaxWidth(),

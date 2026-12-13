@@ -314,7 +314,7 @@ fun FirstInstallOnboardingShowcaseCard(
                 howToId = "Cara Pakai: Di Tab Portofolio buka 'Jurnal' untuk mencatat transaksi (ketuk tombol biru untuk ringkasan) atau 'Psikologi' untuk Prediksi Live.",
                 howToEn = "How to Use: In Portfolio open 'Journal' to log trades (tap the blue button for insights) or 'Mindset' for Live Predictions.",
                 icon = Icons.Rounded.Psychology,
-                accentColor = Color(0xFF4BFF94),
+                accentColor = com.example.ui.theme.AppleGreen,
                 imageResId = R.drawable.img_ob_mind_brain_1796386544738
             )
         )

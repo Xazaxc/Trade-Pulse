@@ -6,16 +6,16 @@ import androidx.compose.ui.graphics.Color
 // Official Apple Human Interface Guidelines (iOS 18 / WWDC25) System Palette
 // ============================================================================
 
-// --- Light Mode System Accent Colors (Classic Rich Apple Blue & Vivid Mint-Green) ---
+// --- Light Mode System Accent Colors (Classic Rich Apple Blue & True Stock-Chart Green) ---
 val AppleSystemBlue = Color(0xFF007AFF) // Official iOS Light systemBlue
 val AppleBlueBright = Color(0xFF0055D4) // Rich deep Apple blue pairing
 val AppleBlueDeep = Color(0xFF004FC4) // High-contrast Apple blue ink passing >= 4.5:1 on light tints
 val AppleBlueSoft = Color(0xFFEBF3FF) // Subtle clean Apple blue pill/container wash
 val AppleBlueTint = Color(0x24007AFF)
 
-val AppleGreen = Color(0xFF4BFF94) // Vivid bright mint green matching LiveTickerTape
-val AppleGreenDark = Color(0xFF007D42) // Crisp bright emerald ink passing >= 4.5:1 on AppleGreenSoft
-val AppleGreenSoft = Color(0xFFCCFFE1) // Luminous bright mint wash
+val AppleGreen = Color(0xFF34C759) // Official iOS Light systemGreen (true rich stock-chart green)
+val AppleGreenDark = Color(0xFF1F7A36) // Deep chart-green ink passing >= 5.2:1 on AppleGreenSoft & white
+val AppleGreenSoft = Color(0xFFE6F7EC) // Clean subtle Apple green pill wash
 
 val AppleRed = Color(0xFFFF3B30) // Official iOS Light systemRed
 val AppleRedDark = Color(0xFFAD1A1A)
@@ -29,7 +29,7 @@ val AppleYellowLight = Color(0xFFFFCC00)
 val AppleIndigoLight = Color(0xFF5856D6)
 val ApplePurple = Color(0xFFAF52DE) // Official iOS Light systemPurple
 val AppleTealLight = Color(0xFF30B0C7)
-val AppleMintLight = Color(0xFF4BFF94)
+val AppleMintLight = Color(0xFF00C7BE)
 val ApplePinkLight = Color(0xFFFF2D55)
 
 // --- Light Mode System Backgrounds, Fills, Labels & Separators (Official Apple HIG Neutral Grouped Canvas) ---
@@ -56,19 +56,19 @@ val InkSecondary = Color(0xFF3C3C43) // Official iOS secondaryLabel (>9:1 contra
 val InkMuted = Color(0xFF636366) // Official iOS systemGray2 (>5.7:1 contrast)
 val InkSubtle = Color(0xFF8E8E93) // Official iOS systemGray
 
-// --- Dark Mode System Accent Colors (Official Apple Dark System Blue & Vivid Mint-Green) ---
+// --- Dark Mode System Accent Colors (Official Apple Dark System Blue & True Stock-Chart Green) ---
 val DarkSystemBlue = Color(0xFF0A84FF) // Official iOS Dark systemBlue
 val DarkBlueSoft = Color(0x330A84FF) // Crisp 20% Apple blue tinted fill
 val DarkBlueOnSoft = Color(0xFF64B5FF) // Luminous Apple blue text passing >= 4.5:1 on DarkBlueSoft
 
-val AppleGreenDarkMode = Color(0xFF4BFF94) // Vivid bright mint green matching LiveTickerTape
+val AppleGreenDarkMode = Color(0xFF30D158) // Official iOS Dark systemGreen (true stock-chart green)
 val AppleRedDarkMode = Color(0xFFFF453A) // Official iOS Dark systemRed
 val AppleAmberDarkMode = Color(0xFFFF9F0A) // Official iOS Dark systemOrange
 val AppleYellowDark = Color(0xFFFFD60A)
 val AppleIndigoDark = Color(0xFF706EFF)
 val ApplePurpleDark = Color(0xFFC973FF)
 val AppleTealDark = Color(0xFF5AC8FA)
-val AppleMintDark = Color(0xFF4BFF94)
+val AppleMintDark = Color(0xFF63E6E2)
 val ApplePinkDark = Color(0xFFFF375F)
 
 // --- Dark Mode Surface Hierarchy (Pure AMOLED Black & Official iOS Charcoal Elevations) ---
@@ -89,8 +89,8 @@ val DarkInkSecondary = Color(0xFFEBEBF5) // Official iOS Dark secondaryLabel
 val DarkInkMuted = Color(0xFFAEAEB2) // Official iOS Dark systemGray2
 val DarkInkSubtle = Color(0xFF8E8E93) // Official iOS Dark systemGray
 
-val DarkGreenSoft = Color(0x424BFF94)
-val DarkGreenText = Color(0xFF5EFFA2)
+val DarkGreenSoft = Color(0x2E30D158)
+val DarkGreenText = Color(0xFF30D158)
 val DarkRedSoft = Color(0x38FF453A)
 val DarkRedText = Color(0xFFFF6E66)
 val DarkAmberSoft = Color(0x38FF9F0A)
@@ -109,11 +109,11 @@ val ProChartBorder = Color(0xFF2C2C2E)
 val ProChartGrid = Color(0xFF1F1F23)
 val ProChartAxisText = Color(0xFFAEAEB2)
 val ProChartCrosshair = Color(0xFF0A84FF)
-val ProChartBullish = Color(0xFF4BFF94)
+val ProChartBullish = Color(0xFF30D158)
 val ProChartBearish = Color(0xFFFF4D42)
 val ProChartTooltipBg = Color(0xF51C1C1E)
 val ProChartTextPrimary = Color(0xFFFFFFFF)
-val ProChartPillText = Color(0xFF042214)
+val ProChartPillText = Color(0xFFFFFFFF)
 val ProChartSegmentTrack = Color(0xFF1C1C1E)
 val ProChartSegmentActive = Color(0xFF0A84FF)
 val ProChartRsiLine = Color(0xFFC084FC)

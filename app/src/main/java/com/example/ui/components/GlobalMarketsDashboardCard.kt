@@ -362,17 +362,13 @@ private fun MajorIndicesSummaryCard(
                     val usPillInk = if (tpColors.isDark) Color(0xFF6BB5FF) else Color.White
                     val livePillBg = if (isUsingOfflineCacheOnly) {
                         tpColors.amberSoft
-                    } else if (tpColors.isDark) {
-                        Color(0xFF114D31)
                     } else {
-                        Color(0xFF4BFF94)
+                        tpColors.greenSoft
                     }
                     val livePillInk = if (isUsingOfflineCacheOnly) {
                         tpColors.amberText
-                    } else if (tpColors.isDark) {
-                        Color(0xFF8CFFBE)
                     } else {
-                        Color(0xFF032B17)
+                        tpColors.greenText
                     }
                     Box(
                         modifier = Modifier
@@ -404,7 +400,7 @@ private fun MajorIndicesSummaryCard(
                             .background(livePillBg)
                             .border(
                                 0.8.dp,
-                                (if (isUsingOfflineCacheOnly) tpColors.amberText else Color(0xFF4BFF94)).copy(alpha = 0.65f),
+                                (if (isUsingOfflineCacheOnly) tpColors.amberText else tpColors.greenAccent).copy(alpha = 0.55f),
                                 CircleShape
                             )
                             .padding(horizontal = 8.dp, vertical = 3.5.dp)

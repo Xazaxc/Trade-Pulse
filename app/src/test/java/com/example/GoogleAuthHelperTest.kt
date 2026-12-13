@@ -84,4 +84,22 @@ class GoogleAuthHelperTest {
         )
         assertTrue(errJson.contains("Test error without FirebaseApp"))
     }
+
+    @Test
+    fun formatFriendlySignInErrorTranslatesCommonCredentialAndOAuthFailures() {
+        val noCredMsg = GoogleAuthHelper.formatFriendlySignInError(
+            androidx.credentials.exceptions.NoCredentialException("No credentials available")
+        )
+        assertTrue(noCredMsg.contains("akun Google", ignoreCase = true))
+
+        val devErrMsg = GoogleAuthHelper.formatFriendlySignInError(
+            IllegalStateException("Developer console is not set up correctly. [28444]")
+        )
+        assertTrue(devErrMsg.contains("28444"))
+
+        val providerErrMsg = GoogleAuthHelper.formatFriendlySignInError(
+            androidx.credentials.exceptions.GetCredentialProviderConfigurationException("Provider missing")
+        )
+        assertTrue(providerErrMsg.contains("Google Play Services", ignoreCase = true))
+    }
 }

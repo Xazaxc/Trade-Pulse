@@ -318,6 +318,16 @@ fun TradePulseApp(
         // Confirm active self-healed UI profile rendered safely without crashing (clears boot canary)
         com.example.domain.AutonomousUiSelfHealingEngine.markActiveProfileRenderVerified(context)
         AssetLogoPrewarmer.prewarm(context, SymbolResolver.POPULAR_ASSETS_INDEX)
+        runCatching {
+            val credentialManager = androidx.credentials.CredentialManager.create(context)
+            com.example.data.GoogleAuthHelper.attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = { tradePulseVm.onGoogleSignInSuccess() },
+                onUnauthenticated = {},
+                scope = this
+            )
+        }
     }
 
     TradePulseTheme(

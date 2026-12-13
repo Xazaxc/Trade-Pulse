@@ -766,7 +766,7 @@ fun CalculatorScreen(
                                         .background(
                                             when {
                                                 !sizing.isValid -> Color(0xFFFFD8A8)
-                                                rrr >= 2.0 -> Color(0xFF4BFF94)
+                                                rrr >= 2.0 -> Color(0xFF248A3D)
                                                 else -> Color.White.copy(alpha = 0.22f)
                                             }
                                         )
@@ -785,7 +785,7 @@ fun CalculatorScreen(
                                             fontWeight = FontWeight.ExtraBold,
                                             color = when {
                                                 !sizing.isValid -> Color(0xFF7C2D12)
-                                                rrr >= 2.0 -> Color(0xFF032B17)
+                                                rrr >= 2.0 -> Color.White
                                                 else -> calcInk
                                             }
                                         ),
@@ -894,7 +894,7 @@ fun CalculatorScreen(
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF8CFFBE)
+                                            color = com.example.ui.theme.AppleGreenDarkMode
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1328,7 +1328,7 @@ fun CalculatorScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(Color(0xFF4BFF94))
+                                        .background(Color(0xFF248A3D))
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
@@ -1336,7 +1336,7 @@ fun CalculatorScreen(
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = Color(0xFF032B17)
+                                            color = Color.White
                                         )
                                     )
                                 }
@@ -1405,7 +1405,7 @@ fun CalculatorScreen(
                                         style = TabularMonoTextStyle.copy(
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF8CFFBE)
+                                            color = com.example.ui.theme.AppleGreenDarkMode
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis

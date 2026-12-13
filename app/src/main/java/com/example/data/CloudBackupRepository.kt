@@ -177,19 +177,33 @@ class CloudBackupRepository(
     }
 
     private val appContext: Context = context.applicationContext
-    private val auth: FirebaseAuth? by lazy {
-        runCatching { FirebaseAuth.getInstance() }.getOrNull()
-    }
-    private val firestore: FirebaseFirestore? by lazy {
-        runCatching {
-            FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
-        }.getOrNull()
-    }
+    private val auth: FirebaseAuth?
+        get() {
+            if (com.google.firebase.FirebaseApp.getApps(appContext).isEmpty()) return null
+            return runCatching { FirebaseAuth.getInstance() }.getOrNull()
+        }
+    private val firestore: FirebaseFirestore?
+        get() {
+            if (com.google.firebase.FirebaseApp.getApps(appContext).isEmpty()) return null
+            return runCatching {
+                FirebaseFirestore.getInstance(appContext.getString(R.string.firestore_database_id))
+            }.getOrNull()
+        }
     private val db: TradePulseDatabase by lazy { TradePulseDatabase.getInstance(appContext) }
     private val portfolioDao: LocalPortfolioDao by lazy { db.localPortfolioDao() }
     private val userHoldingDao: UserHoldingDao by lazy { db.userHoldingDao() }
     private val goldHoldingDao: GoldHoldingDao by lazy { db.goldHoldingDao() }
     private val mlDao: AdaptiveMlDao by lazy { db.adaptiveMlDao() }
+
+    fun addAuthStateListener(listener: FirebaseAuth.AuthStateListener): Boolean {
+        val firebaseAuth = auth ?: return false
+        firebaseAuth.addAuthStateListener(listener)
+        return true
+    }
+
+    fun removeAuthStateListener(listener: FirebaseAuth.AuthStateListener) {
+        runCatching { auth?.removeAuthStateListener(listener) }
+    }
 
     fun getSignedInAccount(): CloudAccountInfo? {
         val user = auth?.currentUser ?: return null

@@ -64,8 +64,8 @@ class AppleHigDesignSystemTest {
         // Light & Dark system blue / green / red match restored classic Apple HIG TradePulse tokens
         assertEquals(0xFF007AFF.toInt(), LightAppleSemanticPalette.systemBlue.toArgb())
         assertEquals(0xFF0A84FF.toInt(), DarkAppleSemanticPalette.systemBlue.toArgb())
-        assertEquals(0xFF4BFF94.toInt(), LightAppleSemanticPalette.systemGreen.toArgb())
-        assertEquals(0xFF4BFF94.toInt(), DarkAppleSemanticPalette.systemGreen.toArgb())
+        assertEquals(0xFF34C759.toInt(), LightAppleSemanticPalette.systemGreen.toArgb())
+        assertEquals(0xFF30D158.toInt(), DarkAppleSemanticPalette.systemGreen.toArgb())
         assertEquals(0xFFFF3B30.toInt(), LightAppleSemanticPalette.systemRed.toArgb())
         assertEquals(0xFFFF453A.toInt(), DarkAppleSemanticPalette.systemRed.toArgb())
 

@@ -283,18 +283,18 @@ fun NativeCandlestickChart(
                 MarketSessionPhase.CLOSED -> tpColors.textSecondary
             }
             val sessionBadgeBg = when (sessionStatus.phase) {
-                MarketSessionPhase.OPEN -> if (tpColors.isDark) Color(0xFF114D31) else Color(0xFF4BFF94)
+                MarketSessionPhase.OPEN -> tpColors.greenSoft
                 MarketSessionPhase.PRE_MARKET -> tpColors.amberSoft
                 MarketSessionPhase.POST_MARKET, MarketSessionPhase.OVERNIGHT -> tpColors.blueSoft
                 MarketSessionPhase.HOLIDAY -> tpColors.redSoft
                 MarketSessionPhase.CLOSED -> tpColors.subtleSurface
             }
             val sessionBadgeBorder = when (sessionStatus.phase) {
-                MarketSessionPhase.OPEN -> Color(0xFF4BFF94).copy(alpha = if (tpColors.isDark) 0.72f else 0.90f)
+                MarketSessionPhase.OPEN -> tpColors.greenAccent.copy(alpha = if (tpColors.isDark) 0.55f else 0.65f)
                 else -> sessionAccentColor.copy(alpha = 0.50f)
             }
             val sessionBadgeTextColor = when (sessionStatus.phase) {
-                MarketSessionPhase.OPEN -> if (tpColors.isDark) Color(0xFF8CFFBE) else Color(0xFF032D17)
+                MarketSessionPhase.OPEN -> tpColors.greenText
                 else -> sessionAccentColor
             }
 
@@ -1272,7 +1272,7 @@ private fun MiniCandlestickGlyph(
 ) {
     Canvas(modifier = Modifier.size(width = 20.dp, height = 18.dp)) {
         val red = if (isSelected) Color(0xFFFFB4B0) else mutedColor
-        val green = if (isSelected) Color(0xFF8CFFBE) else mutedColor
+        val green = if (isSelected) com.example.ui.theme.AppleGreenDarkMode else mutedColor
         val stroke = 1.5.dp.toPx()
 
         // Left candle (bearish)

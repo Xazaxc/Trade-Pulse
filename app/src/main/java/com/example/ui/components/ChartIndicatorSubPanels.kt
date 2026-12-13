@@ -188,7 +188,7 @@ fun CandlestickRsiSubPanel(
 ) {
     val tpColors = TradePulseTheme.colors
     val purpleAccent = if (tpColors.isDark) com.example.ui.theme.ProChartRsiLine else Color(0xFF9333EA)
-    val bullGreen = if (tpColors.isDark) com.example.ui.theme.ProChartBullish else Color(0xFF00D460)
+    val bullGreen = if (tpColors.isDark) com.example.ui.theme.ProChartBullish else com.example.ui.theme.AppleGreen
     val activeIdx = inspectedGlobalIndex?.takeIf { it in rsiSeries.values.indices }
         ?: visibleRange.last.takeIf { it in rsiSeries.values.indices }
     val latestRsi = activeIdx?.let { rsiSeries.values[it] }?.takeIf { it.isFinite() } ?: 50.0

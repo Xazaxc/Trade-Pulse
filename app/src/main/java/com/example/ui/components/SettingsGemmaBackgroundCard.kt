@@ -165,7 +165,7 @@ private fun SettingsGemmaBackgroundCard(
                         .background(
                             brush = Brush.linearGradient(
                                 colors = if (state.enabled) {
-                                    listOf(Color(0xFF007AFF), Color(0xFF4BFF94))
+                                    listOf(Color(0xFF007AFF), tpColors.greenAccent)
                                 } else {
                                     listOf(tpColors.subtleSurface, tpColors.pillBg)
                                 }
@@ -208,7 +208,7 @@ private fun SettingsGemmaBackgroundCard(
                                         if (isDark) {
                                             listOf(Color(0xFF154336), Color(0xFF143554))
                                         } else {
-                                            listOf(Color(0xFFCCFFE1), Color(0xFFD6F2FF))
+                                            listOf(Color(0xFFE6F7EC), Color(0xFFD6F2FF))
                                         }
                                     } else {
                                         listOf(tpColors.subtleSurface, tpColors.subtleSurface)
@@ -456,7 +456,7 @@ private fun SettingsGemmaBackgroundCard(
                                 .background(
                                     Brush.horizontalGradient(
                                         colors = if (state.cloudEngineReady) {
-                                            listOf(tpColors.greenSoft, Color(0xFF4BFF94).copy(alpha = if (isDark) 0.35f else 0.45f))
+                                            listOf(tpColors.greenSoft, tpColors.greenAccent.copy(alpha = if (isDark) 0.24f else 0.22f))
                                         } else {
                                             listOf(tpColors.blueSoft, tpColors.blueSoft)
                                         }

@@ -74,7 +74,7 @@ import kotlin.math.abs
  * Live/Antam Gold [GoldPortfolioSummary], and historical candle price updates.
  *
  * Redesigned with Apple HIG Bento layout: luminous bright sky-blue hero surface, crisp deep
- * sapphire typography, frosted white telemetry wells, and vivid mint-green (#4BFF94) gain pills,
+ * sapphire typography, frosted white telemetry wells, and rich emerald stock-chart gain pills,
  * with zero BoxWithConstraints / IntrinsicSize dependencies for 100% crash safety on all devices.
  */
 @Composable
@@ -127,8 +127,8 @@ fun PersistentHoldingsSummaryWidget(
     val frostedWellBg = Color.White.copy(alpha = if (tpColors.isDark) 0.94f else 0.94f)
     val frostedSubTileBg = Color(0xFFF5F5F7)
     val frostedBorder = Color.White.copy(alpha = 0.65f)
-    val mintGainBg = Color(0xFF4BFF94)
-    val mintGainInk = Color(0xFF032B17)
+    val mintGainBg = Color(0xFF248A3D)
+    val mintGainInk = Color.White
     val softLossBg = Color(0xFFFFD8D6)
     val softLossInk = Color(0xFF8C1414)
 
@@ -344,8 +344,8 @@ fun PersistentHoldingsSummaryWidget(
                         }
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFF4BFF94),
-                            border = BorderStroke(0.8.dp, Color(0xFF00994D).copy(alpha = 0.35f)),
+                            color = mintGainBg,
+                            border = BorderStroke(0.8.dp, Color(0xFF1F7A36).copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .clip(CircleShape)
@@ -489,7 +489,7 @@ fun PersistentHoldingsSummaryWidget(
                                             style = TabularMonoTextStyle.copy(
                                                 fontSize = 10.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (histPositive) Color(0xFF007D42) else softLossInk
+                                                color = if (histPositive) Color(0xFF1F7A36) else softLossInk
                                             ),
                                             maxLines = 1,
                                             softWrap = false
@@ -765,7 +765,7 @@ private fun HoldingMiniSummaryRow(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (pnlPos) Color(0xFF4BFF94) else Color(0xFFFFD8D6))
+                    .background(if (pnlPos) Color(0xFFE6F7EC) else Color(0xFFFFD8D6))
                     .padding(horizontal = 7.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -774,7 +774,7 @@ private fun HoldingMiniSummaryRow(
                     style = TabularMonoTextStyle.copy(
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (pnlPos) Color(0xFF032B17) else Color(0xFF8C1414)
+                        color = if (pnlPos) Color(0xFF1F7A36) else Color(0xFF8C1414)
                     ),
                     maxLines = 1,
                     softWrap = false
@@ -867,7 +867,7 @@ private fun GoldMiniSummaryRow(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (pnlPos) Color(0xFF4BFF94) else Color(0xFFFFD8D6))
+                    .background(if (pnlPos) Color(0xFFE6F7EC) else Color(0xFFFFD8D6))
                     .padding(horizontal = 7.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -876,7 +876,7 @@ private fun GoldMiniSummaryRow(
                     style = TabularMonoTextStyle.copy(
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (pnlPos) Color(0xFF032B17) else Color(0xFF8C1414)
+                        color = if (pnlPos) Color(0xFF1F7A36) else Color(0xFF8C1414)
                     ),
                     maxLines = 1,
                     softWrap = false

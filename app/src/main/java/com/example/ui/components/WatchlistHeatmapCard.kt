@@ -1055,9 +1055,9 @@ private fun HeatmapTreemapTile(
     val targetBaseColor = when {
         isNeutral -> if (isDark) Color(0xFF2C2C2E) else Color(0xFFD1D1D6)
         activeDelta > 0.0 -> {
-            // Bright luminous mint-green spectrum matching LiveTickerTape
-            val softGreen = if (isDark) Color(0xFF2EE884) else Color(0xFFB8FFD6)
-            val richGreen = if (isDark) Color(0xFF4BFF94) else Color(0xFF4BFF94)
+            // Classic rich trading chart green spectrum (Apple Stocks / TradingView)
+            val softGreen = if (isDark) Color(0xFF166534) else Color(0xFF86EFAC)
+            val richGreen = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
             lerp(softGreen, richGreen, intensity)
         }
         else -> {
@@ -1075,15 +1075,15 @@ private fun HeatmapTreemapTile(
     )
     val baseExtrusionColor = lerp(animatedBg, Color.Black, if (isDark) 0.44f else 0.25f)
 
-    val useWhiteInk = !isNeutral && activeDelta < 0.0 && (isDark || intensity >= 0.34f)
+    val useWhiteInk = !isNeutral && (isDark || intensity >= 0.34f)
     val titleColor = when {
-        activeDelta > 0.0 && !isNeutral -> Color(0xFF032B17)
         useWhiteInk -> Color.White
+        activeDelta > 0.0 && !isNeutral -> Color(0xFF14532D)
         else -> tpColors.textPrimary
     }
     val subColor = when {
-        activeDelta > 0.0 && !isNeutral -> Color(0xFF054023)
-        useWhiteInk -> Color.White.copy(alpha = 0.90f)
+        useWhiteInk -> Color.White.copy(alpha = 0.88f)
+        activeDelta > 0.0 && !isNeutral -> Color(0xFF166534)
         else -> tpColors.textSecondary
     }
 

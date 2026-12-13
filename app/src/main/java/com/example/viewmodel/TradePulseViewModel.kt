@@ -286,6 +286,20 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     private val _cloudBackupStatus = MutableStateFlow(CloudBackupStatusSnapshot())
     val cloudBackupStatusFlow: StateFlow<CloudBackupStatusSnapshot> = _cloudBackupStatus.asStateFlow()
 
+    private val cloudAuthStateListener = com.google.firebase.auth.FirebaseAuth.AuthStateListener {
+        val account = runCatching { cloudBackupRepository.getSignedInAccount() }.getOrNull()
+        _cloudBackupStatus.update { prev ->
+            if (prev.account?.uid == account?.uid) {
+                prev.copy(account = account)
+            } else {
+                prev.copy(
+                    account = account,
+                    errorMessage = if (account != null) null else prev.errorMessage
+                )
+            }
+        }
+    }
+
     val gemmaBackgroundStateFlow: StateFlow<GemmaBackgroundState> = GemmaBackgroundEngine.stateFlow
     val appUpdateStateFlow: StateFlow<AppUpdateState> = AppUpdateCheckerEngine.stateFlow
 
@@ -450,6 +464,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
             val appCtx = application.applicationContext
             AppTelemetryStore.init(appCtx)
             AppWideTrafficAndLagSelfHealer.initializeForDevice(appCtx)
+            runCatching { cloudBackupRepository.addAuthStateListener(cloudAuthStateListener) }
             _cloudBackupStatus.value = CloudBackupStatusSnapshot(
                 account = runCatching { cloudBackupRepository.getSignedInAccount() }.getOrNull(),
                 lastBackupEpochMs = AppTelemetryStore.getLastRealCloudBackupEpochMs(appCtx)
@@ -4806,5 +4821,10 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
 
     fun dismissAppUpdateBanner() {
         AppUpdateCheckerEngine.dismissBanner()
+    }
+
+    override fun onCleared() {
+        cloudBackupRepository.removeAuthStateListener(cloudAuthStateListener)
+        super.onCleared()
     }
 }

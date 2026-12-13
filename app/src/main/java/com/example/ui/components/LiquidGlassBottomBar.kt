@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -57,7 +59,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.MainTab
+import com.example.ui.theme.LiquidGlassLensSpec
+import com.example.ui.theme.LiquidGlassMode
 import com.example.ui.theme.TradePulseTheme
+import com.example.ui.theme.liquidGlassLensSpec
 import com.example.ui.theme.liquidGlassSpec
 import com.example.ui.theme.rememberPrefersReducedMotion
 import com.example.util.AppLanguage
@@ -112,40 +117,38 @@ fun FloatingLiquidGlassNavBar(
         }
     }
 
-    val lensScaleX by animateFloatAsState(
-        targetValue = if (isDragging && !prefersReducedMotion) 1.05f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 260f),
-        label = "liquid_lens_scale_x"
-    )
-    val lensScaleY by animateFloatAsState(
-        targetValue = if (isDragging && !prefersReducedMotion) 1.06f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 260f),
-        label = "liquid_lens_scale_y"
-    )
-
     val uiSpec = TradePulseTheme.adaptive.uiSpec
     val dockHeight = when {
         isCompactLandscape -> 54.dp
         uiSpec.isTabletLayout -> uiSpec.bottomDockHeightDp.coerceIn(56f, 60f).dp
         else -> uiSpec.bottomDockHeightDp.coerceIn(58f, 64f).dp
     }
-    val dockCornerRadius = dockHeight * 0.5f
     val dockShape = androidx.compose.foundation.shape.CircleShape
     val lensPadding = if (isCompactLandscape) 4.dp else 4.5.dp
-    val lensCornerRadius = dockCornerRadius - lensPadding
     val lensShape = androidx.compose.foundation.shape.CircleShape
 
     val glassMode = TradePulseTheme.liquidGlassMode
     val refractionEnabled = TradePulseTheme.liquidGlassRefraction
     val glassSpec = remember(isDark, glassMode) { liquidGlassSpec(isDark = isDark, mode = glassMode) }
+    val lensSpec = remember(isDark, glassMode) { liquidGlassLensSpec(isDark = isDark, mode = glassMode) }
     val fillTop by animateColorAsState(glassSpec.fillTop, tween(220), label = "navFillTop")
     val fillBottom by animateColorAsState(glassSpec.fillBottom, tween(220), label = "navFillBottom")
     val outerHairline by animateColorAsState(glassSpec.outerHairline, tween(220), label = "navBorder")
+    val dockSpecTop by animateColorAsState(glassSpec.specularTopRim, tween(220), label = "navSpecTop")
+    val dockSpecBottom by animateColorAsState(glassSpec.specularBottomCaustic, tween(220), label = "navSpecBottom")
+    val dockInnerRim by animateColorAsState(glassSpec.innerRefractionRim, tween(220), label = "navInnerRim")
+    val dockDispCool by animateColorAsState(glassSpec.dispersionCool, tween(220), label = "navDispCool")
+    val dockDispWarm by animateColorAsState(glassSpec.dispersionWarm, tween(220), label = "navDispWarm")
     val dockShadowElev by animateDpAsState(glassSpec.shadowElevation, tween(220), label = "navShadow")
-    val refractionAlpha by animateFloatAsState(if (refractionEnabled) 1f else 0f, tween(240), label = "navRefraction")
+    val refractionScale by animateFloatAsState(
+        targetValue = if (refractionEnabled) glassMode.refractionIntensity else 0f,
+        animationSpec = tween(240),
+        label = "navRefraction"
+    )
+    val dockDispStroke by animateDpAsState(glassMode.dispersionStrokeDp, tween(240), label = "navDispStroke")
+    val dockFresnelStroke by animateDpAsState(glassMode.fresnelStrokeDp, tween(240), label = "navFresnelStroke")
 
-    val activeInk = Color.White
-    val inactiveInk = if (isDark) Color(0xFFEBEBF5) else Color(0xFF3C3C43)
+    val activeInk by animateColorAsState(lensSpec.activeInk, tween(180), label = "navActiveInk")
 
     Box(
         modifier = modifier
@@ -155,22 +158,22 @@ fun FloatingLiquidGlassNavBar(
             .shadow(
                 elevation = dockShadowElev,
                 shape = dockShape,
-                ambientColor = if (isDark) Color.Black else Color(0x26000000),
-                spotColor = if (isDark) Color.Black else Color(0x30000000)
+                ambientColor = if (isDark) Color(0xB3000000) else Color(0x22000000),
+                spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
             )
             .clip(dockShape)
             .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
     ) {
-        // WWDC25 Liquid Glass optical refraction sheen, chromatic bezel dispersion & Fresnel rim
+        // Apple HIG Neutral-First Liquid Glass optical refraction sheen, restrained chromatic bezel dispersion & Fresnel rim
         Canvas(modifier = Modifier.fillMaxSize()) {
             val r = size.minDimension * 0.5f
 
             drawRoundRect(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        glassSpec.specularTopRim.copy(alpha = glassSpec.specularTopRim.alpha * 0.24f),
+                        dockSpecTop.copy(alpha = dockSpecTop.alpha * 0.20f),
                         Color.Transparent,
-                        glassSpec.specularBottomCaustic.copy(alpha = glassSpec.specularBottomCaustic.alpha * 0.30f)
+                        dockSpecBottom.copy(alpha = dockSpecBottom.alpha * 0.24f)
                     ),
                     start = Offset(0f, 0f),
                     end = Offset(size.width, size.height)
@@ -178,16 +181,17 @@ fun FloatingLiquidGlassNavBar(
                 cornerRadius = CornerRadius(r, r)
             )
 
-            if (refractionAlpha > 0.01f) {
+            if (refractionScale > 0.01f) {
                 val inset = 1.15.dp.toPx()
                 val innerR = (r - inset).coerceAtLeast(0f)
+                val clampedScale = refractionScale.coerceAtMost(1.25f)
 
                 drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            glassSpec.dispersionCool.copy(alpha = glassSpec.dispersionCool.alpha * refractionAlpha),
+                            dockDispCool.copy(alpha = (dockDispCool.alpha * clampedScale).coerceAtMost(0.32f)),
                             Color.Transparent,
-                            glassSpec.dispersionWarm.copy(alpha = glassSpec.dispersionWarm.alpha * refractionAlpha)
+                            dockDispWarm.copy(alpha = (dockDispWarm.alpha * clampedScale).coerceAtMost(0.24f))
                         ),
                         start = Offset(0f, 0f),
                         end = Offset(size.width, size.height)
@@ -195,29 +199,35 @@ fun FloatingLiquidGlassNavBar(
                     topLeft = Offset(inset, inset),
                     size = Size((size.width - inset * 2f).coerceAtLeast(0f), (size.height - inset * 2f).coerceAtLeast(0f)),
                     cornerRadius = CornerRadius(innerR, innerR),
-                    style = Stroke(width = 1.6.dp.toPx())
+                    style = Stroke(width = dockDispStroke.toPx())
                 )
 
+                val rimPx = dockFresnelStroke.toPx()
+                val halfRim = rimPx * 0.5f
                 drawRoundRect(
                     brush = Brush.verticalGradient(
                         colorStops = arrayOf(
-                            0.00f to glassSpec.specularTopRim.copy(alpha = glassSpec.specularTopRim.alpha * refractionAlpha),
-                            0.22f to glassSpec.innerRefractionRim.copy(alpha = glassSpec.innerRefractionRim.alpha * 0.45f * refractionAlpha),
+                            0.00f to dockSpecTop.copy(alpha = (dockSpecTop.alpha * clampedScale).coerceAtMost(0.95f)),
+                            0.22f to dockInnerRim.copy(alpha = (dockInnerRim.alpha * 0.40f * clampedScale).coerceAtMost(0.55f)),
                             0.78f to Color.Transparent,
-                            1.00f to glassSpec.specularBottomCaustic.copy(alpha = glassSpec.specularBottomCaustic.alpha * refractionAlpha)
+                            1.00f to dockSpecBottom.copy(alpha = (dockSpecBottom.alpha * clampedScale).coerceAtMost(0.50f))
                         )
                     ),
-                    topLeft = Offset(inset * 0.5f, inset * 0.5f),
-                    size = Size((size.width - inset).coerceAtLeast(0f), (size.height - inset).coerceAtLeast(0f)),
-                    cornerRadius = CornerRadius((r - inset * 0.5f).coerceAtLeast(0f), (r - inset * 0.5f).coerceAtLeast(0f)),
-                    style = Stroke(width = 1.15.dp.toPx())
+                    topLeft = Offset(halfRim, halfRim),
+                    size = Size((size.width - rimPx).coerceAtLeast(0f), (size.height - rimPx).coerceAtLeast(0f)),
+                    cornerRadius = CornerRadius((r - halfRim).coerceAtLeast(0f), (r - halfRim).coerceAtLeast(0f)),
+                    style = Stroke(width = rimPx)
                 )
             }
 
+            val borderPx = 0.8.dp.toPx()
+            val halfBorder = borderPx * 0.5f
             drawRoundRect(
                 color = outerHairline,
-                cornerRadius = CornerRadius(r, r),
-                style = Stroke(width = 0.85.dp.toPx())
+                topLeft = Offset(halfBorder, halfBorder),
+                size = Size((size.width - borderPx).coerceAtLeast(0f), (size.height - borderPx).coerceAtLeast(0f)),
+                cornerRadius = CornerRadius((r - halfBorder).coerceAtLeast(0f), (r - halfBorder).coerceAtLeast(0f)),
+                style = Stroke(width = borderPx)
             )
         }
 
@@ -325,13 +335,13 @@ fun FloatingLiquidGlassNavBar(
                                 val dampedSlot = currentVisual + (rawSlot - currentVisual) * 0.24f
                                 scope.launch { pillPosition.snapTo(dampedSlot) }
 
-                                // Hysteresis + brief dwell delay between preview steps; commit tab only on release
+                                // Responsive preview tracking so the active tab highlights bold immediately as the lens glides over it
                                 val deltaFromActive = rawSlot - lastNotifiedIdx.toFloat()
-                                val canStep = (change.uptimeMillis - lastStepChangeMs) >= 120L
+                                val canStep = (change.uptimeMillis - lastStepChangeMs) >= 55L
                                 val hoveredIdx = if (canStep) {
                                     when {
-                                        deltaFromActive > 0.72f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
-                                        deltaFromActive < -0.72f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
+                                        deltaFromActive > 0.52f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
+                                        deltaFromActive < -0.52f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
                                         else -> lastNotifiedIdx
                                     }
                                 } else {
@@ -352,8 +362,13 @@ fun FloatingLiquidGlassNavBar(
             val slotWidthPx = with(density) { slotWidthDp.toPx() }
             val activeIdx = if (isDragging) dragPreviewIndex else currentSelectedIndex
 
-            // Sliding Concentric Liquid Glass Lens
-            Box(
+            // Sliding Concentric Apple iOS 26 Liquid Glass Optical Lens
+            LiquidGlassSlidingLens(
+                lensSpec = lensSpec,
+                glassMode = glassMode,
+                isDragging = isDragging,
+                refractionEnabled = refractionEnabled,
+                shape = lensShape,
                 modifier = Modifier
                     .offset {
                         IntOffset(
@@ -363,35 +378,7 @@ fun FloatingLiquidGlassNavBar(
                     }
                     .width(slotWidthDp)
                     .fillMaxHeight()
-                    .graphicsLayer {
-                        scaleX = lensScaleX
-                        scaleY = lensScaleY
-                    }
-                    .shadow(
-                        elevation = if (isDragging) 10.dp else 6.dp,
-                        shape = lensShape,
-                        ambientColor = Color(0xFF0A84FF).copy(alpha = 0.40f),
-                        spotColor = Color(0xFF0A84FF).copy(alpha = 0.48f)
-                    )
-                    .clip(lensShape)
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
-                        )
-                    )
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val r = lensCornerRadius.toPx()
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = 0.48f),
-                        topLeft = Offset(0.8f, 0.8f),
-                        size = Size((size.width - 1.6f).coerceAtLeast(0f), (size.height - 1.6f).coerceAtLeast(0f)),
-                        cornerRadius = CornerRadius(r, r),
-                        style = Stroke(width = 1.05.dp.toPx())
-                    )
-                }
-            }
+            )
 
             Row(
                 modifier = Modifier.fillMaxSize(),
@@ -399,15 +386,20 @@ fun FloatingLiquidGlassNavBar(
             ) {
                 val navTextScale = TradePulseTheme.uiSelfHeal.effectiveTextScale("nav_chrome")
                 tabs.forEachIndexed { idx, tab ->
-                    val isSelected = idx == activeIdx
+                    val opticalState = liquidGlassTabOpticalState(
+                        tabIndex = idx,
+                        activeIndex = activeIdx,
+                        pillPosition = pillPosition.value,
+                        isDragging = isDragging,
+                        glassMode = glassMode,
+                        activeInk = activeInk,
+                        isDark = isDark,
+                        prefersReducedMotion = prefersReducedMotion
+                    )
+                    val tabInk = opticalState.inkColor
                     val iconScale by animateFloatAsState(
-                        targetValue = when {
-                            prefersReducedMotion -> 1.0f
-                            isSelected && isDragging -> 1.12f
-                            isSelected -> 1.05f
-                            else -> 1.0f
-                        },
-                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 260f),
+                        targetValue = opticalState.scale,
+                        animationSpec = spring(dampingRatio = 0.74f, stiffness = 320f),
                         label = "tab_icon_scale_$idx"
                     )
                     if (isCompactLandscape) {
@@ -430,7 +422,7 @@ fun FloatingLiquidGlassNavBar(
                             Icon(
                                 imageVector = tab.icon,
                                 contentDescription = if (isId) tab.labelId else tab.labelEn,
-                                tint = if (isSelected) activeInk else inactiveInk,
+                                tint = tabInk,
                                 modifier = Modifier
                                     .size(20.dp)
                                     .graphicsLayer {
@@ -443,10 +435,15 @@ fun FloatingLiquidGlassNavBar(
                                 text = if (isId) tab.labelId else tab.labelEn,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = (12f * navTextScale).sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                    color = if (isSelected) activeInk else inactiveInk
+                                    fontWeight = opticalState.fontWeight,
+                                    color = tabInk
                                 ),
                                 maxLines = 1,
+                                modifier = Modifier.graphicsLayer {
+                                    val txtScale = 1f + (iconScale - 1f) * 0.45f
+                                    scaleX = txtScale
+                                    scaleY = txtScale
+                                },
                                 onTextLayout = {
                                     reportSelfHealTextLayout(
                                         screenId = "nav_chrome",
@@ -478,7 +475,7 @@ fun FloatingLiquidGlassNavBar(
                             Icon(
                                 imageVector = tab.icon,
                                 contentDescription = if (isId) tab.labelId else tab.labelEn,
-                                tint = if (isSelected) activeInk else inactiveInk,
+                                tint = tabInk,
                                 modifier = Modifier
                                     .size(22.dp)
                                     .graphicsLayer {
@@ -491,10 +488,15 @@ fun FloatingLiquidGlassNavBar(
                                 text = if (isId) tab.labelId else tab.labelEn,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = (11f * navTextScale).sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                    color = if (isSelected) activeInk else inactiveInk
+                                    fontWeight = opticalState.fontWeight,
+                                    color = tabInk
                                 ),
                                 maxLines = 1,
+                                modifier = Modifier.graphicsLayer {
+                                    val txtScale = 1f + (iconScale - 1f) * 0.45f
+                                    scaleX = txtScale
+                                    scaleY = txtScale
+                                },
                                 onTextLayout = {
                                     reportSelfHealTextLayout(
                                         screenId = "nav_chrome",
@@ -534,8 +536,11 @@ fun FloatingLiquidGlassSideRail(
     val uiSpec = TradePulseTheme.adaptive.uiSpec
     val isDark = tpColors.isDark
     val prefersReducedMotion = rememberPrefersReducedMotion()
-    val activeInk = Color.White
-    val inactiveInk = if (isDark) Color(0xFFEBEBF5) else Color(0xFF3C3C43)
+    val railGlassMode = TradePulseTheme.liquidGlassMode
+    val railRefractionEnabled = TradePulseTheme.liquidGlassRefraction
+    val railGlassSpec = remember(isDark, railGlassMode) { liquidGlassSpec(isDark = isDark, mode = railGlassMode) }
+    val railLensSpec = remember(isDark, railGlassMode) { liquidGlassLensSpec(isDark = isDark, mode = railGlassMode) }
+    val activeInk by animateColorAsState(railLensSpec.activeInk, tween(180), label = "railActiveInk")
     // True semicircular capsule geometry identical to Phone FloatingLiquidGlassNavBar
     val railShape = androidx.compose.foundation.shape.CircleShape
     val lensShape = androidx.compose.foundation.shape.CircleShape
@@ -564,23 +569,25 @@ fun FloatingLiquidGlassSideRail(
         }
     }
 
-    val lensScale by animateFloatAsState(
-        targetValue = if (isDragging && !prefersReducedMotion) 1.05f else 1.0f,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 260f),
-        label = "rail_liquid_lens_scale"
-    )
-
     val itemHeightDp = 72.dp
     val totalInnerHeightDp = itemHeightDp * tabCount
 
-    val railGlassMode = TradePulseTheme.liquidGlassMode
-    val railRefractionEnabled = TradePulseTheme.liquidGlassRefraction
-    val railGlassSpec = remember(isDark, railGlassMode) { liquidGlassSpec(isDark = isDark, mode = railGlassMode) }
     val railFillTop by animateColorAsState(railGlassSpec.fillTop, tween(220), label = "railFillTop")
     val railFillBottom by animateColorAsState(railGlassSpec.fillBottom, tween(220), label = "railFillBottom")
     val railOuterHairline by animateColorAsState(railGlassSpec.outerHairline, tween(220), label = "railBorder")
+    val railSpecTop by animateColorAsState(railGlassSpec.specularTopRim, tween(220), label = "railSpecTop")
+    val railSpecBottom by animateColorAsState(railGlassSpec.specularBottomCaustic, tween(220), label = "railSpecBottom")
+    val railInnerRim by animateColorAsState(railGlassSpec.innerRefractionRim, tween(220), label = "railInnerRim")
+    val railDispCool by animateColorAsState(railGlassSpec.dispersionCool, tween(220), label = "railDispCool")
+    val railDispWarm by animateColorAsState(railGlassSpec.dispersionWarm, tween(220), label = "railDispWarm")
     val railShadowElev by animateDpAsState(railGlassSpec.shadowElevation, tween(220), label = "railShadow")
-    val railRefractionAlpha by animateFloatAsState(if (railRefractionEnabled) 1f else 0f, tween(240), label = "railRefraction")
+    val railRefractionScale by animateFloatAsState(
+        targetValue = if (railRefractionEnabled) railGlassMode.refractionIntensity else 0f,
+        animationSpec = tween(240),
+        label = "railRefraction"
+    )
+    val railDispStroke by animateDpAsState(railGlassMode.dispersionStrokeDp, tween(240), label = "railDispStroke")
+    val railFresnelStroke by animateDpAsState(railGlassMode.fresnelStrokeDp, tween(240), label = "railFresnelStroke")
 
     Column(
         modifier = modifier
@@ -595,8 +602,8 @@ fun FloatingLiquidGlassSideRail(
                 .shadow(
                     elevation = railShadowElev,
                     shape = railShape,
-                    ambientColor = if (isDark) Color.Black else Color(0x26000000),
-                    spotColor = if (isDark) Color.Black else Color(0x30000000)
+                    ambientColor = if (isDark) Color(0xB3000000) else Color(0x22000000),
+                    spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
                 )
                 .clip(railShape)
                 .background(Brush.verticalGradient(listOf(railFillTop, railFillBottom)))
@@ -606,24 +613,25 @@ fun FloatingLiquidGlassSideRail(
                 drawRoundRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            railGlassSpec.specularTopRim.copy(alpha = railGlassSpec.specularTopRim.alpha * 0.24f),
+                            railSpecTop.copy(alpha = railSpecTop.alpha * 0.20f),
                             Color.Transparent,
-                            railGlassSpec.specularBottomCaustic.copy(alpha = railGlassSpec.specularBottomCaustic.alpha * 0.30f)
+                            railSpecBottom.copy(alpha = railSpecBottom.alpha * 0.24f)
                         ),
                         start = Offset(0f, 0f),
                         end = Offset(size.width, size.height)
                     ),
                     cornerRadius = CornerRadius(r, r)
                 )
-                if (railRefractionAlpha > 0.01f) {
+                if (railRefractionScale > 0.01f) {
                     val inset = 1.15.dp.toPx()
                     val innerR = (r - inset).coerceAtLeast(0f)
+                    val clampedScale = railRefractionScale.coerceAtMost(1.25f)
                     drawRoundRect(
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                railGlassSpec.dispersionCool.copy(alpha = railGlassSpec.dispersionCool.alpha * railRefractionAlpha),
+                                railDispCool.copy(alpha = (railDispCool.alpha * clampedScale).coerceAtMost(0.32f)),
                                 Color.Transparent,
-                                railGlassSpec.dispersionWarm.copy(alpha = railGlassSpec.dispersionWarm.alpha * railRefractionAlpha)
+                                railDispWarm.copy(alpha = (railDispWarm.alpha * clampedScale).coerceAtMost(0.24f))
                             ),
                             start = Offset(0f, 0f),
                             end = Offset(size.width, size.height)
@@ -631,27 +639,33 @@ fun FloatingLiquidGlassSideRail(
                         topLeft = Offset(inset, inset),
                         size = Size((size.width - inset * 2f).coerceAtLeast(0f), (size.height - inset * 2f).coerceAtLeast(0f)),
                         cornerRadius = CornerRadius(innerR, innerR),
-                        style = Stroke(width = 1.6.dp.toPx())
+                        style = Stroke(width = railDispStroke.toPx())
                     )
+                    val rimPx = railFresnelStroke.toPx()
+                    val halfRim = rimPx * 0.5f
                     drawRoundRect(
                         brush = Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.00f to railGlassSpec.specularTopRim.copy(alpha = railGlassSpec.specularTopRim.alpha * railRefractionAlpha),
-                                0.22f to railGlassSpec.innerRefractionRim.copy(alpha = railGlassSpec.innerRefractionRim.alpha * 0.45f * railRefractionAlpha),
+                                0.00f to railSpecTop.copy(alpha = (railSpecTop.alpha * clampedScale).coerceAtMost(0.95f)),
+                                0.22f to railInnerRim.copy(alpha = (railInnerRim.alpha * 0.40f * clampedScale).coerceAtMost(0.55f)),
                                 0.78f to Color.Transparent,
-                                1.00f to railGlassSpec.specularBottomCaustic.copy(alpha = railGlassSpec.specularBottomCaustic.alpha * railRefractionAlpha)
+                                1.00f to railSpecBottom.copy(alpha = (railSpecBottom.alpha * clampedScale).coerceAtMost(0.50f))
                             )
                         ),
-                        topLeft = Offset(inset * 0.5f, inset * 0.5f),
-                        size = Size((size.width - inset).coerceAtLeast(0f), (size.height - inset).coerceAtLeast(0f)),
-                        cornerRadius = CornerRadius((r - inset * 0.5f).coerceAtLeast(0f), (r - inset * 0.5f).coerceAtLeast(0f)),
-                        style = Stroke(width = 1.15.dp.toPx())
+                        topLeft = Offset(halfRim, halfRim),
+                        size = Size((size.width - rimPx).coerceAtLeast(0f), (size.height - rimPx).coerceAtLeast(0f)),
+                        cornerRadius = CornerRadius((r - halfRim).coerceAtLeast(0f), (r - halfRim).coerceAtLeast(0f)),
+                        style = Stroke(width = rimPx)
                     )
                 }
+                val borderPx = 0.8.dp.toPx()
+                val halfBorder = borderPx * 0.5f
                 drawRoundRect(
                     color = railOuterHairline,
-                    cornerRadius = CornerRadius(r, r),
-                    style = Stroke(width = 0.85.dp.toPx())
+                    topLeft = Offset(halfBorder, halfBorder),
+                    size = Size((size.width - borderPx).coerceAtLeast(0f), (size.height - borderPx).coerceAtLeast(0f)),
+                    cornerRadius = CornerRadius((r - halfBorder).coerceAtLeast(0f), (r - halfBorder).coerceAtLeast(0f)),
+                    style = Stroke(width = borderPx)
                 )
             }
 
@@ -758,11 +772,11 @@ fun FloatingLiquidGlassSideRail(
                                     scope.launch { pillPosition.snapTo(dampedSlot) }
 
                                     val deltaFromActive = rawSlot - lastNotifiedIdx.toFloat()
-                                    val canStep = (change.uptimeMillis - lastStepChangeMs) >= 120L
+                                    val canStep = (change.uptimeMillis - lastStepChangeMs) >= 55L
                                     val hoveredIdx = if (canStep) {
                                         when {
-                                            deltaFromActive > 0.72f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
-                                            deltaFromActive < -0.72f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
+                                            deltaFromActive > 0.52f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
+                                            deltaFromActive < -0.52f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
                                             else -> lastNotifiedIdx
                                         }
                                     } else {
@@ -782,7 +796,12 @@ fun FloatingLiquidGlassSideRail(
                 val slotHeightPx = with(density) { itemHeightDp.toPx() }
                 val activeIdx = if (isDragging) dragPreviewIndex else currentSelectedIndex
 
-                Box(
+                LiquidGlassSlidingLens(
+                    lensSpec = railLensSpec,
+                    glassMode = railGlassMode,
+                    isDragging = isDragging,
+                    refractionEnabled = railRefractionEnabled,
+                    shape = lensShape,
                     modifier = Modifier
                         .offset {
                             IntOffset(
@@ -792,42 +811,29 @@ fun FloatingLiquidGlassSideRail(
                         }
                         .fillMaxWidth()
                         .height(itemHeightDp)
-                        .graphicsLayer {
-                            scaleX = lensScale
-                            scaleY = lensScale
-                        }
-                        .shadow(
-                            elevation = if (isDragging) 9.dp else 6.dp,
-                            shape = lensShape,
-                            ambientColor = Color(0xFF0A84FF).copy(alpha = 0.40f),
-                            spotColor = Color(0xFF0A84FF).copy(alpha = 0.48f)
-                        )
-                        .clip(lensShape)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
-                            )
-                        )
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val r = size.minDimension * 0.5f
-                        drawRoundRect(
-                            color = Color.White.copy(alpha = 0.48f),
-                            topLeft = Offset(0.8f, 0.8f),
-                            size = Size((size.width - 1.6f).coerceAtLeast(0f), (size.height - 1.6f).coerceAtLeast(0f)),
-                            cornerRadius = CornerRadius(r, r),
-                            style = Stroke(width = 1.05.dp.toPx())
-                        )
-                    }
-                }
+                )
 
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     tabs.forEachIndexed { idx, tab ->
-                        val isSelected = idx == activeIdx
+                        val opticalState = liquidGlassTabOpticalState(
+                            tabIndex = idx,
+                            activeIndex = activeIdx,
+                            pillPosition = pillPosition.value,
+                            isDragging = isDragging,
+                            glassMode = railGlassMode,
+                            activeInk = activeInk,
+                            isDark = isDark,
+                            prefersReducedMotion = prefersReducedMotion
+                        )
+                        val railTabInk = opticalState.inkColor
+                        val railIconScale by animateFloatAsState(
+                            targetValue = opticalState.scale,
+                            animationSpec = spring(dampingRatio = 0.74f, stiffness = 320f),
+                            label = "rail_icon_scale_$idx"
+                        )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -843,8 +849,13 @@ fun FloatingLiquidGlassSideRail(
                                 Icon(
                                     imageVector = tab.icon,
                                     contentDescription = if (isId) tab.labelId else tab.labelEn,
-                                    tint = if (isSelected) activeInk else inactiveInk,
-                                    modifier = Modifier.size(23.dp)
+                                    tint = railTabInk,
+                                    modifier = Modifier
+                                        .size(23.dp)
+                                        .graphicsLayer {
+                                            scaleX = railIconScale
+                                            scaleY = railIconScale
+                                        }
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
@@ -852,12 +863,17 @@ fun FloatingLiquidGlassSideRail(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = labelFontSizeSp,
                                         letterSpacing = (-0.2).sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                        color = if (isSelected) activeInk else inactiveInk
+                                        fontWeight = opticalState.fontWeight,
+                                        color = railTabInk
                                     ),
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     maxLines = 1,
-                                    softWrap = false
+                                    softWrap = false,
+                                    modifier = Modifier.graphicsLayer {
+                                        val txtScale = 1f + (railIconScale - 1f) * 0.45f
+                                        scaleX = txtScale
+                                        scaleY = txtScale
+                                    }
                                 )
                             }
                         }
@@ -867,3 +883,309 @@ fun FloatingLiquidGlassSideRail(
         }
     }
 }
+
+/**
+ * Authentic Apple iOS 26 / iOS 26.1+ Liquid Glass Sliding Optical Lens:
+ * Renders a neutral-first, curved convex glass droplet that adapts to Clear / Regular / Tinted
+ * Liquid Glass presets, with top specular reflection dome, subtle bottom optical caustic bounce,
+ * restrained Snell-Descartes chromatic bezel refraction, tactile droplet morph while dragging,
+ * and built-in Accessibility `reduceTransparency` fallback.
+ */
+@Composable
+internal fun LiquidGlassSlidingLens(
+    lensSpec: LiquidGlassLensSpec,
+    glassMode: LiquidGlassMode,
+    isDragging: Boolean,
+    refractionEnabled: Boolean,
+    shape: androidx.compose.ui.graphics.Shape,
+    modifier: Modifier = Modifier,
+    reduceTransparency: Boolean = false
+) {
+    val prefersReducedMotion = rememberPrefersReducedMotion()
+    val fillTop by animateColorAsState(lensSpec.fillTop, tween(220), label = "lensFillTop")
+    val fillMid by animateColorAsState(lensSpec.fillMid, tween(220), label = "lensFillMid")
+    val fillBottom by animateColorAsState(lensSpec.fillBottom, tween(220), label = "lensFillBottom")
+    val specularDome by animateColorAsState(lensSpec.specularDome, tween(220), label = "lensSpecular")
+    val causticGlow by animateColorAsState(lensSpec.causticGlow, tween(220), label = "lensCaustic")
+    val rimTop by animateColorAsState(lensSpec.rimTop, tween(220), label = "lensRimTop")
+    val rimBottom by animateColorAsState(lensSpec.rimBottom, tween(220), label = "lensRimBottom")
+    val outerContour by animateColorAsState(lensSpec.outerContour, tween(220), label = "lensOuterContour")
+    val dispersionCool by animateColorAsState(lensSpec.dispersionCool, tween(220), label = "lensDispCool")
+    val dispersionWarm by animateColorAsState(lensSpec.dispersionWarm, tween(220), label = "lensDispWarm")
+    val shadowTint by animateColorAsState(lensSpec.shadowTint, tween(220), label = "lensShadowTint")
+
+    val refractionScale by animateFloatAsState(
+        targetValue = if (refractionEnabled && !reduceTransparency) glassMode.refractionIntensity else 0f,
+        animationSpec = tween(240),
+        label = "lensRefractionScale"
+    )
+    val dispersionStroke by animateDpAsState(glassMode.dispersionStrokeDp, tween(240), label = "lensDispStroke")
+    val fresnelStroke by animateDpAsState(glassMode.fresnelStrokeDp, tween(240), label = "lensFresnelStroke")
+    val haloInsetDp by animateDpAsState(glassMode.innerHaloInsetDp, tween(240), label = "lensHaloInset")
+    val dragBoost by animateFloatAsState(
+        targetValue = if (isDragging) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "lensDragBoost"
+    )
+    val lensElevation by animateDpAsState(
+        targetValue = if (isDragging) 12.dp else 6.dp,
+        animationSpec = spring(dampingRatio = 0.74f, stiffness = 340f),
+        label = "lensElevation"
+    )
+    // Authentic iOS 26 liquid droplet morph: subtle stretch & lift while actively dragging
+    val dragScaleX by animateFloatAsState(
+        targetValue = if (isDragging && !prefersReducedMotion) 1.035f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
+        label = "lensDragScaleX"
+    )
+    val dragScaleY by animateFloatAsState(
+        targetValue = if (isDragging && !prefersReducedMotion) 1.06f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
+        label = "lensDragScaleY"
+    )
+
+    // While dragging, crystal body becomes slightly clearer so underlying icons refract crisply
+    val dragClarity = if (reduceTransparency) 1f else (1f - 0.24f * dragBoost)
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = dragScaleX
+                scaleY = dragScaleY
+            }
+            .shadow(
+                elevation = lensElevation,
+                shape = shape,
+                ambientColor = shadowTint.copy(alpha = (shadowTint.alpha * (1f + 0.25f * dragBoost)).coerceAtMost(0.75f)),
+                spotColor = shadowTint.copy(alpha = (shadowTint.alpha * (1.15f + 0.30f * dragBoost)).coerceAtMost(0.85f))
+            )
+            .clip(shape)
+            .background(
+                if (reduceTransparency) {
+                    Brush.verticalGradient(listOf(fillTop.copy(alpha = 0.96f), fillBottom.copy(alpha = 0.96f)))
+                } else {
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.00f to fillTop.copy(alpha = fillTop.alpha * dragClarity),
+                            0.50f to fillMid.copy(alpha = fillMid.alpha * dragClarity),
+                            1.00f to fillBottom.copy(alpha = fillBottom.alpha * dragClarity)
+                        )
+                    )
+                }
+            )
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val r = size.minDimension * 0.5f
+
+            if (!reduceTransparency) {
+                // 1. Upper convex specular dome catchlight
+                val domeBoost = 1f + 0.22f * dragBoost
+                drawRoundRect(
+                    brush = Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.00f to specularDome.copy(alpha = (specularDome.alpha * 0.58f * domeBoost).coerceAtMost(0.88f)),
+                            0.28f to specularDome.copy(alpha = (specularDome.alpha * 0.16f * domeBoost).coerceAtMost(0.36f)),
+                            0.54f to Color.Transparent
+                        )
+                    ),
+                    cornerRadius = CornerRadius(r, r)
+                )
+
+                // 1b. Inner top crystal crescent reflection
+                val sheenInsetX = 5.dp.toPx()
+                val sheenInsetY = 2.dp.toPx()
+                val sheenHeight = (size.height * 0.32f).coerceAtLeast(9f)
+                val sheenWidth = (size.width - sheenInsetX * 2f).coerceAtLeast(0f)
+                if (sheenWidth > 4f) {
+                    val sheenR = sheenHeight * 0.5f
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                specularDome.copy(alpha = (specularDome.alpha * 0.52f * domeBoost).coerceAtMost(0.82f)),
+                                Color.Transparent
+                            ),
+                            startY = sheenInsetY,
+                            endY = sheenInsetY + sheenHeight
+                        ),
+                        topLeft = Offset(sheenInsetX, sheenInsetY),
+                        size = Size(sheenWidth, sheenHeight),
+                        cornerRadius = CornerRadius(sheenR, sheenR)
+                    )
+                }
+
+                // 2. Subtle lower optical caustic bounce pool
+                val causticCenter = Offset(size.width * 0.5f, size.height * 0.96f)
+                val causticRadius = (size.width * 0.58f).coerceAtLeast(size.height * 0.72f)
+                drawRoundRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            causticGlow.copy(alpha = (causticGlow.alpha * (1f + 0.28f * dragBoost)).coerceAtMost(0.42f)),
+                            Color.Transparent
+                        ),
+                        center = causticCenter,
+                        radius = causticRadius
+                    ),
+                    cornerRadius = CornerRadius(r, r)
+                )
+
+                // 3. Restrained Snell-Descartes chromatic bezel dispersion + endcap lensing
+                if (refractionScale > 0.01f) {
+                    val inset = 1.25.dp.toPx()
+                    val innerR = (r - inset).coerceAtLeast(0f)
+                    val refractBoost = (refractionScale * (1f + 0.30f * dragBoost)).coerceAtMost(1.45f)
+
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                dispersionCool.copy(alpha = (dispersionCool.alpha * refractBoost).coerceAtMost(0.40f)),
+                                Color.Transparent,
+                                dispersionWarm.copy(alpha = (dispersionWarm.alpha * refractBoost).coerceAtMost(0.32f))
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(size.width, size.height)
+                        ),
+                        topLeft = Offset(inset, inset),
+                        size = Size(
+                            (size.width - inset * 2f).coerceAtLeast(0f),
+                            (size.height - inset * 2f).coerceAtLeast(0f)
+                        ),
+                        cornerRadius = CornerRadius(innerR, innerR),
+                        style = Stroke(width = (dispersionStroke.toPx() + 0.45.dp.toPx() * dragBoost))
+                    )
+
+                    // Subtle curved endcap refraction flares
+                    val capRadius = (size.height * 0.66f).coerceAtLeast(14f)
+                    drawRoundRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                dispersionCool.copy(alpha = (dispersionCool.alpha * 0.36f * refractBoost).coerceAtMost(0.28f)),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.height * 0.24f, size.height * 0.5f),
+                            radius = capRadius
+                        ),
+                        cornerRadius = CornerRadius(r, r)
+                    )
+                    drawRoundRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                dispersionWarm.copy(alpha = (dispersionWarm.alpha * 0.32f * refractBoost).coerceAtMost(0.24f)),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width - size.height * 0.24f, size.height * 0.5f),
+                            radius = capRadius
+                        ),
+                        cornerRadius = CornerRadius(r, r)
+                    )
+
+                    // Inner recessed Fresnel depth halo
+                    val haloInset = haloInsetDp.toPx()
+                    val haloR = (r - haloInset).coerceAtLeast(0f)
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.00f to specularDome.copy(alpha = (specularDome.alpha * 0.38f * refractBoost).coerceAtMost(0.68f)),
+                                0.26f to Color.Transparent,
+                                0.76f to Color.Transparent,
+                                1.00f to causticGlow.copy(alpha = (causticGlow.alpha * 0.42f * refractBoost).coerceAtMost(0.45f))
+                            )
+                        ),
+                        topLeft = Offset(haloInset, haloInset),
+                        size = Size(
+                            (size.width - haloInset * 2f).coerceAtLeast(0f),
+                            (size.height - haloInset * 2f).coerceAtLeast(0f)
+                        ),
+                        cornerRadius = CornerRadius(haloR, haloR),
+                        style = Stroke(width = fresnelStroke.toPx())
+                    )
+                }
+            }
+
+            // 4. Dual-tone concentric Fresnel lens rim
+            val rimStroke = fresnelStroke.toPx()
+            val halfStroke = rimStroke * 0.5f
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.00f to rimTop.copy(alpha = (rimTop.alpha * (1f + 0.14f * dragBoost)).coerceAtMost(1f)),
+                        0.32f to rimTop.copy(alpha = rimTop.alpha * 0.40f),
+                        0.72f to rimBottom.copy(alpha = rimBottom.alpha * 0.55f),
+                        1.00f to rimBottom
+                    )
+                ),
+                topLeft = Offset(halfStroke, halfStroke),
+                size = Size(
+                    (size.width - rimStroke).coerceAtLeast(0f),
+                    (size.height - rimStroke).coerceAtLeast(0f)
+                ),
+                cornerRadius = CornerRadius((r - halfStroke).coerceAtLeast(0f), (r - halfStroke).coerceAtLeast(0f)),
+                style = Stroke(width = rimStroke)
+            )
+
+            // 5. Hairline outer optical contour
+            val contourPx = 0.75.dp.toPx()
+            val contourHalf = contourPx * 0.5f
+            drawRoundRect(
+                color = outerContour,
+                topLeft = Offset(contourHalf, contourHalf),
+                size = Size(
+                    (size.width - contourPx).coerceAtLeast(0f),
+                    (size.height - contourPx).coerceAtLeast(0f)
+                ),
+                cornerRadius = CornerRadius((r - contourHalf).coerceAtLeast(0f), (r - contourHalf).coerceAtLeast(0f)),
+                style = Stroke(width = contourPx)
+            )
+        }
+    }
+}
+
+/**
+ * Calibrated Apple iOS 26 tab optical magnification & ink interpolation helper
+ * for use inside `FloatingLiquidGlassNavBar` and `FloatingLiquidGlassSideRail`.
+ * Keeps magnification refined (1.03x-1.10x) so labels stay crisp without jitter.
+ */
+@Immutable
+data class LiquidGlassTabOpticalState(
+    val isSelected: Boolean,
+    val inkColor: Color,
+    val scale: Float,
+    val fontWeight: FontWeight
+)
+
+fun liquidGlassTabOpticalState(
+    tabIndex: Int,
+    activeIndex: Int,
+    pillPosition: Float,
+    isDragging: Boolean,
+    glassMode: LiquidGlassMode,
+    activeInk: Color,
+    isDark: Boolean,
+    prefersReducedMotion: Boolean = false
+): LiquidGlassTabOpticalState {
+    val inactiveInk = if (isDark) Color(0xB8EBEBF5) else Color(0xFF424245)
+    val lensProximity = (1f - abs(pillPosition - tabIndex.toFloat())).coerceIn(0f, 1f)
+    val isSelected = if (isDragging) lensProximity >= 0.48f else tabIndex == activeIndex
+    val blendFraction = if (isDragging) lensProximity else if (isSelected) 1f else 0f
+    val tabInk = lerp(inactiveInk, activeInk, blendFraction)
+
+    val opticalMagBoost = when (glassMode) {
+        LiquidGlassMode.CLEAR -> 0.075f
+        LiquidGlassMode.REGULAR -> 0.055f
+        LiquidGlassMode.TINTED -> 0.030f
+    }
+    val targetScale = when {
+        prefersReducedMotion -> 1.0f
+        isDragging -> 1.0f + (opticalMagBoost + 0.025f) * lensProximity
+        isSelected -> 1.0f + opticalMagBoost * 0.60f
+        else -> 1.0f
+    }
+
+    return LiquidGlassTabOpticalState(
+        isSelected = isSelected,
+        inkColor = tabInk,
+        scale = targetScale,
+        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+    )
+}
+
+

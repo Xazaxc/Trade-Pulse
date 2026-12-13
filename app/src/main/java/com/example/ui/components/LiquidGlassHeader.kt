@@ -398,14 +398,29 @@ fun LiquidGlassHeader(
                                 .background(tpColors.hairline)
                         )
 
+                        val boltActiveBg = if (tpColors.isDark) {
+                            Color(0xFF248A3D).copy(alpha = 0.24f)
+                        } else {
+                            tpColors.greenSoft.copy(alpha = 0.88f)
+                        }
+                        val boltActiveTint = if (tpColors.isDark) {
+                            Color(0xFF5CD685)
+                        } else {
+                            tpColors.greenText
+                        }
+                        val boltDotColor = if (isRefreshing) {
+                            tpColors.blueAccent
+                        } else if (tpColors.isDark) {
+                            Color(0xFF5CD685)
+                        } else {
+                            AppleGreen
+                        }
+
                         Box(
                             modifier = Modifier
                                 .size(width = 46.dp, height = pillHeight - 4.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    if (isLiveEnabled) tpColors.greenSoft.copy(alpha = if (tpColors.isDark) 0.55f else 0.85f)
-                                    else Color.Transparent
-                                )
+                                .background(if (isLiveEnabled) boltActiveBg else Color.Transparent)
                                 .clickable {
                                     haptics.toggle(!isLiveEnabled)
                                     onToggleLive()
@@ -417,7 +432,7 @@ fun LiquidGlassHeader(
                                 Icon(
                                     imageVector = Icons.Rounded.Bolt,
                                     contentDescription = if (isLiveEnabled) "Live aktif" else "Live dijeda",
-                                    tint = if (isLiveEnabled) tpColors.greenText else tpColors.textMuted,
+                                    tint = if (isLiveEnabled) boltActiveTint else tpColors.textMuted,
                                     modifier = Modifier.size(iconSize + 1.dp)
                                 )
                                 if (isLiveEnabled) {
@@ -426,7 +441,7 @@ fun LiquidGlassHeader(
                                             .align(Alignment.TopEnd)
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(if (isRefreshing) tpColors.blueAccent else AppleGreen)
+                                            .background(boltDotColor)
                                     )
                                 }
                             }

@@ -39,7 +39,7 @@ val AppleSecondarySystemBackgroundLight = Color(0xFFF5F5F7)
 val AppleTertiarySystemBackgroundLight = Color(0xFFFFFFFF)
 
 val AppleGroupedBg = Color(0xFFF5F5F7) // Apple neutral titanium grouped canvas
-val AppleAtmosphereTopLight = Color(0xFFF5F5F7) // Pure neutral Apple Light canvas top
+val AppleAtmosphereTopLight = Color(0xFFEAF3FF) // Subtle airy Apple sky-blue top atmosphere wash
 val AppleCardWhite = Color(0xFFFFFFFF) // Pure elevated card surface
 val AppleSubtleInsetLight = Color(0xFFEFEFF4) // Apple recessed well surface
 val ApplePillLight = Color(0xFFE5E5EA) // Apple systemGray5 pill background

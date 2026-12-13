@@ -260,8 +260,8 @@ fun ChartIndicatorsAndDrawingBar(
             .fillMaxWidth()
             .testTag("chart_indicators_drawing_bar"),
         shape = RoundedCornerShape(14.dp),
-        color = if (tpColors.isDark) Color(0xFF0D1829) else Color(0xFFF3F8FF),
-        border = BorderStroke(0.95.dp, tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.35f else 0.24f))
+        color = if (tpColors.isDark) Color(0xFF141416) else tpColors.subtleSurface,
+        border = BorderStroke(0.85.dp, tpColors.hairline.copy(alpha = if (tpColors.isDark) 0.72f else 0.85f))
     ) {
         Column(
             modifier = Modifier
@@ -448,7 +448,7 @@ private fun ChartMiniFilterPill(
     val pillBorder = if (selected) {
         accentColor
     } else {
-        tpColors.blueAccent.copy(alpha = if (tpColors.isDark) 0.28f else 0.20f)
+        tpColors.hairline.copy(alpha = if (tpColors.isDark) 0.85f else 0.90f)
     }
     val labelColor = if (selected) accentColor else tpColors.textPrimary
     Surface(

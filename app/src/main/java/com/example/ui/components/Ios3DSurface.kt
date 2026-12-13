@@ -425,113 +425,115 @@ fun LiquidGlassChromeSurface(
     refractionEnabled: Boolean = TradePulseTheme.liquidGlassRefraction,
     contentAlignment: Alignment = Alignment.TopStart,
     onClick: (() -> Unit)? = null,
+    reduceTransparency: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val tpColors = TradePulseTheme.colors
-    val isDark = tpColors.isDark
+    val isDark = TradePulseTheme.colors.isDark
     val prefersReducedMotion = rememberPrefersReducedMotion()
-    val targetSpec = remember(isDark, glassMode) {
-        liquidGlassSpec(isDark = isDark, mode = glassMode)
-    }
+    val targetSpec = remember(isDark, glassMode) { liquidGlassSpec(isDark = isDark, mode = glassMode) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
+    val pressScale by animateFloatAsState(
+        targetValue = if (onClick != null && isPressed && !prefersReducedMotion) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMedium),
+        label = "liquid_glass_press_scale"
+    )
     val fillTop by animateColorAsState(
-        targetValue = if (tintColor != null) {
-            tintColor.copy(alpha = if (isDark) 0.28f else 0.16f)
-        } else {
-            targetSpec.fillTop
-        },
+        targetValue = tintColor?.copy(alpha = if (isDark) 0.24f else 0.14f) ?: targetSpec.fillTop,
         animationSpec = tween(220),
         label = "liquid_glass_fill_top"
     )
     val fillBottom by animateColorAsState(
-        targetValue = targetSpec.fillBottom,
+        targetValue = tintColor?.copy(alpha = if (isDark) 0.16f else 0.09f) ?: targetSpec.fillBottom,
         animationSpec = tween(220),
         label = "liquid_glass_fill_bottom"
     )
-    val outerBorder by animateColorAsState(
-        targetValue = targetSpec.outerHairline,
-        animationSpec = tween(220),
-        label = "liquid_glass_border"
-    )
-    val shadowElev by animateDpAsState(
-        targetValue = minOf(elevation, targetSpec.shadowElevation),
-        animationSpec = tween(220),
-        label = "liquid_glass_shadow"
-    )
-    val refractionAlpha by animateFloatAsState(
-        targetValue = if (refractionEnabled) 1f else 0f,
+    val outerBorder by animateColorAsState(targetSpec.outerHairline, tween(220), label = "liquid_glass_border")
+    val shadowElev by animateDpAsState(minOf(elevation, targetSpec.shadowElevation), tween(220), label = "liquid_glass_shadow")
+    val refractionScale by animateFloatAsState(
+        targetValue = if (refractionEnabled && !reduceTransparency) glassMode.refractionIntensity else 0f,
         animationSpec = tween(240),
         label = "liquid_glass_refraction"
     )
+    val dispersionStroke by animateDpAsState(glassMode.dispersionStrokeDp, tween(240), label = "liquid_glass_disp_stroke")
+    val fresnelStroke by animateDpAsState(glassMode.fresnelStrokeDp, tween(240), label = "liquid_glass_fresnel_stroke")
+    val dispCool by animateColorAsState(targetSpec.dispersionCool, tween(220), label = "lg_disp_cool")
+    val dispWarm by animateColorAsState(targetSpec.dispersionWarm, tween(220), label = "lg_disp_warm")
+    val specTop by animateColorAsState(targetSpec.specularTopRim, tween(220), label = "lg_spec_top")
+    val specBottom by animateColorAsState(targetSpec.specularBottomCaustic, tween(220), label = "lg_spec_bottom")
+    val innerRim by animateColorAsState(targetSpec.innerRefractionRim, tween(220), label = "lg_inner_rim")
 
-    val pressModifier = if (onClick != null) {
-        val interactionSource = remember { MutableInteractionSource() }
-        val isPressed by interactionSource.collectIsPressedAsState()
-        val pressScale by animateFloatAsState(
-            targetValue = if (isPressed && !prefersReducedMotion) 0.975f else 1f,
-            animationSpec = spring(dampingRatio = 0.78f, stiffness = 300f),
-            label = "liquid_glass_press"
+    val baseBackground = if (reduceTransparency) {
+        val solidBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+        Brush.verticalGradient(listOf(solidBg, solidBg))
+    } else {
+        Brush.verticalGradient(listOf(fillTop, fillBottom))
+    }
+
+    val clickableModifier = if (onClick != null) {
+        Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = onClick
         )
-        Modifier
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = androidx.compose.material3.ripple(),
-                onClick = onClick
-            )
     } else {
         Modifier
     }
 
     Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .shadow(
-                elevation = if (isDark) shadowElev else (shadowElev * 0.78f).coerceAtLeast(3.dp),
+                elevation = shadowElev,
                 shape = shape,
-                ambientColor = if (isDark) Color.Black else Color(0x26000000),
-                spotColor = if (isDark) Color.Black else Color(0x30000000)
+                ambientColor = if (isDark) Color(0xB3000000) else Color(0x22000000),
+                spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
             )
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(fillTop, fillBottom)))
-            .then(pressModifier)
+            .background(baseBackground)
+            .then(clickableModifier)
             .drawWithContent {
                 val rPx = if (shape == CircleShape) {
-                    size.height / 2f
+                    size.minDimension * 0.5f
                 } else {
-                    cornerRadius.toPx().coerceAtMost(size.minDimension / 2f)
+                    cornerRadius.toPx().coerceAtMost(size.minDimension * 0.5f)
                 }
 
-                // Diagonal crystalline sheen across glass body
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            targetSpec.specularTopRim.copy(alpha = targetSpec.specularTopRim.alpha * 0.24f),
-                            Color.Transparent,
-                            targetSpec.specularBottomCaustic.copy(alpha = targetSpec.specularBottomCaustic.alpha * 0.30f)
-                        ),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, size.height)
-                    ),
-                    cornerRadius = CornerRadius(rPx, rPx)
-                )
-
-                drawContent()
-
-                // Optical bezel refraction & Fresnel specular rim
-                if (refractionAlpha > 0.01f) {
-                    val inset = 1.15.dp.toPx()
-                    val innerR = (rPx - inset).coerceAtLeast(0f)
-
-                    // Subtle chromatic lens dispersion at convex perimeter
+                // 1. Diagonal crystalline body sheen (drawn behind content)
+                if (!reduceTransparency) {
                     drawRoundRect(
                         brush = Brush.linearGradient(
                             colors = listOf(
-                                targetSpec.dispersionCool.copy(alpha = targetSpec.dispersionCool.alpha * refractionAlpha),
+                                specTop.copy(alpha = specTop.alpha * 0.20f),
                                 Color.Transparent,
-                                targetSpec.dispersionWarm.copy(alpha = targetSpec.dispersionWarm.alpha * refractionAlpha)
+                                specBottom.copy(alpha = specBottom.alpha * 0.24f)
+                            ),
+                            start = Offset(0f, 0f),
+                            end = Offset(size.width, size.height)
+                        ),
+                        cornerRadius = CornerRadius(rPx, rPx)
+                    )
+                }
+
+                drawContent()
+
+                // 2. Optical perimeter dispersion + Fresnel specular rim (drawn above content)
+                if (refractionScale > 0.01f) {
+                    val inset = 1.15.dp.toPx()
+                    val innerR = (rPx - inset).coerceAtLeast(0f)
+                    val clampedScale = refractionScale.coerceAtMost(1.25f)
+
+                    // Subtle chromatic lens dispersion at convex bezel
+                    drawRoundRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                dispCool.copy(alpha = (dispCool.alpha * clampedScale).coerceAtMost(0.32f)),
+                                Color.Transparent,
+                                dispWarm.copy(alpha = (dispWarm.alpha * clampedScale).coerceAtMost(0.24f))
                             ),
                             start = Offset(0f, 0f),
                             end = Offset(size.width, size.height)
@@ -542,37 +544,43 @@ fun LiquidGlassChromeSurface(
                             (size.height - inset * 2f).coerceAtLeast(0f)
                         ),
                         cornerRadius = CornerRadius(innerR, innerR),
-                        style = Stroke(width = 1.6.dp.toPx())
+                        style = Stroke(width = dispersionStroke.toPx())
                     )
 
-                    // Crisp top-edge Fresnel specular rim + bottom caustic bounce
+                    // Top Fresnel catchlight + soft bottom caustic bounce
+                    val rimPx = fresnelStroke.toPx()
+                    val halfRim = rimPx * 0.5f
                     drawRoundRect(
                         brush = Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0.00f to targetSpec.specularTopRim.copy(alpha = targetSpec.specularTopRim.alpha * refractionAlpha),
-                                0.22f to targetSpec.innerRefractionRim.copy(alpha = targetSpec.innerRefractionRim.alpha * 0.45f * refractionAlpha),
+                                0.00f to specTop.copy(alpha = (specTop.alpha * clampedScale).coerceAtMost(0.95f)),
+                                0.22f to innerRim.copy(alpha = (innerRim.alpha * 0.40f * clampedScale).coerceAtMost(0.55f)),
                                 0.78f to Color.Transparent,
-                                1.00f to targetSpec.specularBottomCaustic.copy(alpha = targetSpec.specularBottomCaustic.alpha * refractionAlpha)
+                                1.00f to specBottom.copy(alpha = (specBottom.alpha * clampedScale).coerceAtMost(0.50f))
                             )
                         ),
-                        topLeft = Offset(inset * 0.5f, inset * 0.5f),
+                        topLeft = Offset(halfRim, halfRim),
                         size = Size(
-                            (size.width - inset).coerceAtLeast(0f),
-                            (size.height - inset).coerceAtLeast(0f)
+                            (size.width - rimPx).coerceAtLeast(0f),
+                            (size.height - rimPx).coerceAtLeast(0f)
                         ),
-                        cornerRadius = CornerRadius(
-                            (rPx - inset * 0.5f).coerceAtLeast(0f),
-                            (rPx - inset * 0.5f).coerceAtLeast(0f)
-                        ),
-                        style = Stroke(width = 1.15.dp.toPx())
+                        cornerRadius = CornerRadius((rPx - halfRim).coerceAtLeast(0f), (rPx - halfRim).coerceAtLeast(0f)),
+                        style = Stroke(width = rimPx)
                     )
                 }
 
-                // Precision hairline outer glass border
+                // 3. Precision outer hairline contour
+                val borderPx = 0.8.dp.toPx()
+                val halfBorder = borderPx * 0.5f
                 drawRoundRect(
                     color = outerBorder,
-                    cornerRadius = CornerRadius(rPx, rPx),
-                    style = Stroke(width = 0.85.dp.toPx())
+                    topLeft = Offset(halfBorder, halfBorder),
+                    size = Size(
+                        (size.width - borderPx).coerceAtLeast(0f),
+                        (size.height - borderPx).coerceAtLeast(0f)
+                    ),
+                    cornerRadius = CornerRadius((rPx - halfBorder).coerceAtLeast(0f), (rPx - halfBorder).coerceAtLeast(0f)),
+                    style = Stroke(width = borderPx)
                 )
             },
         contentAlignment = contentAlignment,
@@ -711,21 +719,51 @@ fun AppleLiquidGlassSwitch(
 fun ScrollEdgeAtmosphereFade(
     isTop: Boolean,
     modifier: Modifier = Modifier,
-    height: Dp = 28.dp
+    height: Dp = 32.dp
 ) {
     val tpColors = TradePulseTheme.colors
-    val colors = remember(tpColors.canvasBg, isTop) {
-        if (isTop) {
-            listOf(tpColors.canvasBg.copy(alpha = 0.88f), Color.Transparent)
-        } else {
-            listOf(Color.Transparent, tpColors.canvasBg.copy(alpha = 0.94f))
+    val glassMode = TradePulseTheme.liquidGlassMode
+    val peakAlpha = when {
+        isTop -> when (glassMode) {
+            LiquidGlassMode.CLEAR -> 0.72f
+            LiquidGlassMode.REGULAR -> 0.84f
+            LiquidGlassMode.TINTED -> 0.94f
+        }
+        else -> when (glassMode) {
+            LiquidGlassMode.CLEAR -> 0.22f
+            LiquidGlassMode.REGULAR -> 0.42f
+            LiquidGlassMode.TINTED -> 0.68f
         }
     }
+
+    // 4-stop cubic ease-out Apple ScrollEdgeEffect scrim — eliminates hard gradient seams
+    val brush = remember(tpColors.canvasBg, isTop, peakAlpha) {
+        if (isTop) {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to tpColors.canvasBg.copy(alpha = peakAlpha),
+                    0.35f to tpColors.canvasBg.copy(alpha = peakAlpha * 0.68f),
+                    0.72f to tpColors.canvasBg.copy(alpha = peakAlpha * 0.24f),
+                    1.00f to Color.Transparent
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to Color.Transparent,
+                    0.28f to tpColors.canvasBg.copy(alpha = peakAlpha * 0.22f),
+                    0.65f to tpColors.canvasBg.copy(alpha = peakAlpha * 0.66f),
+                    1.00f to tpColors.canvasBg.copy(alpha = peakAlpha)
+                )
+            )
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .background(Brush.verticalGradient(colors))
+            .background(brush)
     )
 }
 

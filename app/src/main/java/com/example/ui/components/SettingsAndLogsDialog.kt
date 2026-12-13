@@ -923,16 +923,19 @@ private fun SettingsMarketPreferencesSection(
                     )
                 )
 
-                // Live Optical Strip showing active Clear / Regular / Tinted lensing
+                // Live Optical Strip showing active Clear / Regular / Tinted dock + sliding lens
+                val previewLensSpec = remember(isDark, liquidGlassMode) {
+                    com.example.ui.theme.liquidGlassLensSpec(isDark = isDark, mode = liquidGlassMode)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(54.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(
                             Brush.horizontalGradient(
                                 if (isDark) listOf(Color(0xFF1C2738), Color(0xFF1E1E22), Color(0xFF182C21))
-                                else listOf(Color(0xFFE4EEFC), Color(0xFFECECF0), Color(0xFFE2F5E8))
+                                else listOf(Color(0xFFDCEAFB), Color(0xFFEAECEF), Color(0xFFDCEEE2))
                             )
                         ),
                     contentAlignment = Alignment.Center
@@ -943,32 +946,58 @@ private fun SettingsMarketPreferencesSection(
                         shape = CircleShape,
                         cornerRadius = 26.dp,
                         elevation = 8.dp,
-                        modifier = Modifier.padding(horizontal = 12.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = tpColors.blueAccent,
-                                modifier = Modifier.size(14.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                LiquidGlassSlidingLens(
+                                    lensSpec = previewLensSpec,
+                                    glassMode = liquidGlassMode,
+                                    isDragging = false,
+                                    refractionEnabled = liquidGlassRefraction,
+                                    shape = CircleShape,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = previewLensSpec.activeInk,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Text(
+                                        text = liquidGlassMode.label,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = previewLensSpec.activeInk
+                                        ),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                             Text(
                                 text = if (isId) {
-                                    "Pratinjau ${liquidGlassMode.label} • ${if (liquidGlassRefraction) "Refraksi Aktif" else "Refraksi Minimal"}"
+                                    if (liquidGlassRefraction) "Refraksi Aktif" else "Refraksi Minimal"
                                 } else {
-                                    "${liquidGlassMode.label} Preview • ${if (liquidGlassRefraction) "Refraction On" else "Minimal Refraction"}"
+                                    if (liquidGlassRefraction) "Refraction On" else "Minimal Refraction"
                                 },
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.textPrimary
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tpColors.textSecondary
                                 ),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(end = 9.dp)
                             )
                         }
                     }

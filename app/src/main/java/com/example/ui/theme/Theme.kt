@@ -34,29 +34,45 @@ enum class AppThemeMode {
 }
 
 /**
- * Official Apple Liquid Glass Appearance Modes (iOS 26 / WWDC25 HIG).
- * Applied strictly to floating functional chrome (dock, header capsules,
- * floating pills, sheet chrome) — never stacked glass-on-glass on content cards.
+ * Official Apple Liquid Glass Appearance Modes (iOS 26 / iOS 26.1+ HIG).
+ * Neutral-first optical crystal system applied strictly to floating functional chrome
+ * (dock, header capsules, floating pills, sheet chrome) — never stacked on content cards.
  */
 enum class LiquidGlassMode(
     val label: String,
     val subtitleId: String,
-    val subtitleEn: String
+    val subtitleEn: String,
+    val refractionIntensity: Float,
+    val dispersionStrokeDp: Dp,
+    val fresnelStrokeDp: Dp,
+    val innerHaloInsetDp: Dp
 ) {
     CLEAR(
         label = "Clear",
         subtitleId = "Transparan kristal dengan efek lensa tepi maksimal",
-        subtitleEn = "Crystal clear with maximum convex edge refraction"
+        subtitleEn = "Crystal clear with maximum convex edge refraction",
+        refractionIntensity = 1.15f,
+        dispersionStrokeDp = 2.0.dp,
+        fresnelStrokeDp = 1.35.dp,
+        innerHaloInsetDp = 2.6.dp
     ),
     REGULAR(
         label = "Regular",
         subtitleId = "Standar adaptif Apple Liquid Glass",
-        subtitleEn = "Adaptive standard Apple Liquid Glass"
+        subtitleEn = "Adaptive standard Apple Liquid Glass",
+        refractionIntensity = 0.78f,
+        dispersionStrokeDp = 1.45.dp,
+        fresnelStrokeDp = 1.1.dp,
+        innerHaloInsetDp = 2.0.dp
     ),
     TINTED(
         label = "Tinted",
         subtitleId = "Opasitas lebih pekat untuk keterbacaan tinggi",
-        subtitleEn = "Higher opacity tint for maximum contrast"
+        subtitleEn = "Higher opacity tint for maximum contrast",
+        refractionIntensity = 0.28f,
+        dispersionStrokeDp = 0.9.dp,
+        fresnelStrokeDp = 0.85.dp,
+        innerHaloInsetDp = 1.4.dp
     );
 
     fun subtitle(isId: Boolean): String = if (isId) subtitleId else subtitleEn
@@ -79,81 +95,206 @@ fun liquidGlassSpec(
     isDark: Boolean,
     mode: LiquidGlassMode
 ): LiquidGlassSpec = when (mode) {
+    // CLEAR: Ultra-clean colorless crystal lens, minimal frost, crisp Fresnel edge
     LiquidGlassMode.CLEAR -> if (isDark) {
         LiquidGlassSpec(
-            fillTop = Color(0x702A2A2E),
-            fillBottom = Color(0x5418181B),
-            specularTopRim = Color(0x8AFFFFFF),
-            specularBottomCaustic = Color(0x2BFFFFFF),
-            outerHairline = Color(0x4AFFFFFF),
-            innerRefractionRim = Color(0x33FFFFFF),
-            dispersionCool = Color(0x2E8AC8FF),
-            dispersionWarm = Color(0x1CFFE4B8),
+            fillTop = Color(0x402C2C2E),
+            fillBottom = Color(0x2B161618),
+            specularTopRim = Color(0x99FFFFFF),
+            specularBottomCaustic = Color(0x2EFFFFFF),
+            outerHairline = Color(0x47FFFFFF),
+            innerRefractionRim = Color(0x36FFFFFF),
+            dispersionCool = Color(0x297AC8FF),      // Restrained optical cool edge (16%)
+            dispersionWarm = Color(0x1CFFE2BD),      // Restrained optical warm edge (11%)
+            shadowElevation = 16.dp
+        )
+    } else {
+        LiquidGlassSpec(
+            fillTop = Color(0x78FFFFFF),
+            fillBottom = Color(0x52F5F5F7),
+            specularTopRim = Color(0xFAFFFFFF),
+            specularBottomCaustic = Color(0x52FFFFFF),
+            outerHairline = Color(0x70D2D2D7),
+            innerRefractionRim = Color(0x9EFFFFFF),
+            dispersionCool = Color(0x1F007AFF),      // Subtle Apple blue prism hint (12%)
+            dispersionWarm = Color(0x14FF9F0A),      // Subtle warm prism hint (8%)
+            shadowElevation = 11.dp
+        )
+    }
+
+    // REGULAR: Official adaptive Apple Liquid Glass — balanced crystal depth & legibility
+    LiquidGlassMode.REGULAR -> if (isDark) {
+        LiquidGlassSpec(
+            fillTop = Color(0xAD262628),
+            fillBottom = Color(0x9918181A),
+            specularTopRim = Color(0x6EFFFFFF),
+            specularBottomCaustic = Color(0x1FFFFFFF),
+            outerHairline = Color(0x36FFFFFF),
+            innerRefractionRim = Color(0x24FFFFFF),
+            dispersionCool = Color(0x1F64B5FF),      // 12%
+            dispersionWarm = Color(0x14FFE0B8),      // 8%
             shadowElevation = 18.dp
         )
     } else {
         LiquidGlassSpec(
-            fillTop = Color(0xA3FFFFFF),
-            fillBottom = Color(0x7CF5F5F7),
-            specularTopRim = Color(0xFAFFFFFF),
-            specularBottomCaustic = Color(0x6BFFFFFF),
-            outerHairline = Color(0xBDFFFFFF),
-            innerRefractionRim = Color(0x85FFFFFF),
-            dispersionCool = Color(0x24007AFF),
-            dispersionWarm = Color(0x18FFFFFF),
-            shadowElevation = 12.dp
+            fillTop = Color(0xC7FFFFFF),
+            fillBottom = Color(0xB3F5F5F7),
+            specularTopRim = Color(0xFFFFFFFF),
+            specularBottomCaustic = Color(0x66FFFFFF),
+            outerHairline = Color(0xB8DCDCE2),
+            innerRefractionRim = Color(0x94FFFFFF),
+            dispersionCool = Color(0x17007AFF),      // 9%
+            dispersionWarm = Color(0x0FFF9F0A),      // 6%
+            shadowElevation = 13.dp
         )
     }
 
-    LiquidGlassMode.REGULAR -> if (isDark) {
+    // TINTED: iOS 26.1+ High-contrast translucent titanium/graphite surface
+    LiquidGlassMode.TINTED -> if (isDark) {
         LiquidGlassSpec(
-            fillTop = Color(0xBD26262A),
-            fillBottom = Color(0xA819191C),
-            specularTopRim = Color(0x69FFFFFF),
-            specularBottomCaustic = Color(0x22FFFFFF),
-            outerHairline = Color(0x38FFFFFF),
-            innerRefractionRim = Color(0x26FFFFFF),
-            dispersionCool = Color(0x2464B5FF),
-            dispersionWarm = Color(0x14FFE0B2),
+            fillTop = Color(0xEB222224),
+            fillBottom = Color(0xF0171719),
+            specularTopRim = Color(0x3DFFFFFF),
+            specularBottomCaustic = Color(0x14FFFFFF),
+            outerHairline = Color(0x3DFFFFFF),
+            innerRefractionRim = Color(0x17FFFFFF),
+            dispersionCool = Color(0x0F64B5FF),      // 6%
+            dispersionWarm = Color(0x08FFFFFF),      // 3%
             shadowElevation = 20.dp
         )
     } else {
         LiquidGlassSpec(
-            fillTop = Color(0xD9FFFFFF),
-            fillBottom = Color(0xC4F5F5F7),
-            specularTopRim = Color(0xFFFFFFFF),
-            specularBottomCaustic = Color(0x7DFFFFFF),
-            outerHairline = Color(0xD6E5E5EA),
-            innerRefractionRim = Color(0xA8FFFFFF),
-            dispersionCool = Color(0x1C007AFF),
-            dispersionWarm = Color(0x14FFFFFF),
-            shadowElevation = 14.dp
+            fillTop = Color(0xF5FFFFFF),
+            fillBottom = Color(0xEDF0F0F5),
+            specularTopRim = Color(0xF2FFFFFF),
+            specularBottomCaustic = Color(0x47FFFFFF),
+            outerHairline = Color(0xFFD2D2D7),
+            innerRefractionRim = Color(0x70FFFFFF),
+            dispersionCool = Color(0x0D007AFF),      // 5%
+            dispersionWarm = Color(0x08FFFFFF),      // 3%
+            shadowElevation = 15.dp
+        )
+    }
+}
+
+/**
+ * Optical lens tokens for the sliding/draggable Liquid Glass tab selector capsule
+ * (iOS 26 / iOS 26.1+ floating dock & rail active lens). Adapts translucency, specular dome,
+ * Fresnel rim, caustic glow, chromatic dispersion, and active ink to Clear / Regular / Tinted.
+ */
+@Immutable
+data class LiquidGlassLensSpec(
+    val fillTop: Color,
+    val fillMid: Color,
+    val fillBottom: Color,
+    val specularDome: Color,
+    val causticGlow: Color,
+    val rimTop: Color,
+    val rimBottom: Color,
+    val outerContour: Color,
+    val dispersionCool: Color,
+    val dispersionWarm: Color,
+    val shadowTint: Color,
+    val activeInk: Color
+)
+
+fun liquidGlassLensSpec(
+    isDark: Boolean,
+    mode: LiquidGlassMode
+): LiquidGlassLensSpec = when (mode) {
+    LiquidGlassMode.CLEAR -> if (isDark) {
+        LiquidGlassLensSpec(
+            fillTop = Color(0x30FFFFFF),
+            fillMid = Color(0x0DFFFFFF),
+            fillBottom = Color(0x1CFFFFFF),
+            specularDome = Color(0x78FFFFFF),
+            causticGlow = Color(0x33A8DCFF),
+            rimTop = Color(0xEBFFFFFF),
+            rimBottom = Color(0x52FFFFFF),
+            outerContour = Color(0x38FFFFFF),
+            dispersionCool = Color(0x4764D2FF),      // Refined 28%
+            dispersionWarm = Color(0x30FFD6A5),      // Refined 19%
+            shadowTint = Color(0x47000000),
+            activeInk = Color(0xFFF5F5F7)
+        )
+    } else {
+        LiquidGlassLensSpec(
+            fillTop = Color(0x8AFFFFFF),
+            fillMid = Color(0x26FFFFFF),
+            fillBottom = Color(0x47F5F5F7),
+            specularDome = Color(0xFAFFFFFF),
+            causticGlow = Color(0x26007AFF),
+            rimTop = Color(0xFFFFFFFF),
+            rimBottom = Color(0x66C7C7CC),
+            outerContour = Color(0x24000000),
+            dispersionCool = Color(0x36007AFF),      // Refined 21%
+            dispersionWarm = Color(0x24FF9F0A),      // Refined 14%
+            shadowTint = Color(0x2B000000),
+            activeInk = Color(0xFF007AFF)            // Official Apple System Blue
+        )
+    }
+
+    LiquidGlassMode.REGULAR -> if (isDark) {
+        LiquidGlassLensSpec(
+            fillTop = Color(0x42FFFFFF),
+            fillMid = Color(0x1FFFFFFF),
+            fillBottom = Color(0x29F2F2F7),
+            specularDome = Color(0x5CFFFFFF),
+            causticGlow = Color(0x268CC8FF),
+            rimTop = Color(0xC2FFFFFF),
+            rimBottom = Color(0x47FFFFFF),
+            outerContour = Color(0x33FFFFFF),
+            dispersionCool = Color(0x3364C2FF),      // 20%
+            dispersionWarm = Color(0x21FFD8A8),      // 13%
+            shadowTint = Color(0x52000000),
+            activeInk = Color(0xFFF5F5F7)
+        )
+    } else {
+        LiquidGlassLensSpec(
+            fillTop = Color(0xE6FFFFFF),
+            fillMid = Color(0xB8FFFFFF),
+            fillBottom = Color(0xCCF5F5F7),
+            specularDome = Color(0xFFFFFFFF),
+            causticGlow = Color(0x1C007AFF),
+            rimTop = Color(0xFFFFFFFF),
+            rimBottom = Color(0x6BC7C7CC),
+            outerContour = Color(0x1F000000),
+            dispersionCool = Color(0x24007AFF),      // 14%
+            dispersionWarm = Color(0x17FF9F0A),      // 9%
+            shadowTint = Color(0x2E000000),
+            activeInk = Color(0xFF007AFF)            // Official Apple System Blue
         )
     }
 
     LiquidGlassMode.TINTED -> if (isDark) {
-        LiquidGlassSpec(
-            fillTop = Color(0xEB26262A),
-            fillBottom = Color(0xED1B1B1E),
-            specularTopRim = Color(0x45FFFFFF),
-            specularBottomCaustic = Color(0x16FFFFFF),
-            outerHairline = Color(0x42FFFFFF),
-            innerRefractionRim = Color(0x1AFFFFFF),
-            dispersionCool = Color(0x1464B5FF),
-            dispersionWarm = Color(0x0CFFFFFF),
-            shadowElevation = 22.dp
+        LiquidGlassLensSpec(
+            fillTop = Color(0x59FFFFFF),
+            fillMid = Color(0x38FFFFFF),
+            fillBottom = Color(0x40E5E5EA),
+            specularDome = Color(0x3DFFFFFF),
+            causticGlow = Color(0x1A80C4FF),
+            rimTop = Color(0xA6FFFFFF),
+            rimBottom = Color(0x42FFFFFF),
+            outerContour = Color(0x3DFFFFFF),
+            dispersionCool = Color(0x1C64B5FF),      // 11%
+            dispersionWarm = Color(0x12FFE0B2),      // 7%
+            shadowTint = Color(0x61000000),
+            activeInk = Color(0xFFF5F5F7)
         )
     } else {
-        LiquidGlassSpec(
-            fillTop = Color(0xF7FFFFFF),
-            fillBottom = Color(0xF0EFEFF4),
-            specularTopRim = Color(0xFFFFFFFF),
-            specularBottomCaustic = Color(0x8AFFFFFF),
-            outerHairline = Color(0xFFD2D2D7),
-            innerRefractionRim = Color(0xBAFFFFFF),
-            dispersionCool = Color(0x10007AFF),
-            dispersionWarm = Color(0x0CFFFFFF),
-            shadowElevation = 16.dp
+        LiquidGlassLensSpec(
+            fillTop = Color(0xFCFFFFFF),
+            fillMid = Color(0xF2FFFFFF),
+            fillBottom = Color(0xF5F2F2F7),
+            specularDome = Color(0xFFFFFFFF),
+            causticGlow = Color(0x14007AFF),
+            rimTop = Color(0xFFFFFFFF),
+            rimBottom = Color(0x7AC7C7CC),
+            outerContour = Color(0x26000000),
+            dispersionCool = Color(0x17007AFF),      // 9%
+            dispersionWarm = Color(0x0DFFFFFF),      // 5%
+            shadowTint = Color(0x36000000),
+            activeInk = Color(0xFF0040DD)            // Official Apple Accessible Blue
         )
     }
 }

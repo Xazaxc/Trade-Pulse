@@ -241,6 +241,9 @@ fun SettingsAndDiagnosticsDialog(
 
     LaunchedEffect(Unit) {
         onOpenSettings()
+        if (appUpdateStateFlow.value.status != com.example.domain.AppUpdateStatus.CHECKING) {
+            triggerCheckForUpdates()
+        }
     }
 
     // Non-swipe-dismissible Dialog: avoids Compose ModalBottomSheet drag-vs-scroll bugs.

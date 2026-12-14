@@ -744,10 +744,20 @@ internal fun SettingsAppUpdateCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val remoteTag = state.latestRelease?.let { rel ->
+                    val buildTag = rel.versionCode?.let { " #$it" }.orEmpty()
+                    "GitHub v${rel.versionName}$buildTag"
+                }
                 val checkedText = if (state.lastCheckedEpochMs > 0L) {
-                    val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale.US)
-                    if (isId) "Dicek: ${fmt.format(Date(state.lastCheckedEpochMs))}"
-                    else "Checked: ${fmt.format(Date(state.lastCheckedEpochMs))}"
+                    val fmt = SimpleDateFormat("HH:mm", Locale.US)
+                    val timeLabel = fmt.format(Date(state.lastCheckedEpochMs))
+                    if (remoteTag != null) {
+                        "$remoteTag • $timeLabel"
+                    } else if (isId) {
+                        "Dicek: $timeLabel"
+                    } else {
+                        "Checked: $timeLabel"
+                    }
                 } else {
                     if (isId) "Sumber: GitHub Releases" else "Source: GitHub Releases"
                 }

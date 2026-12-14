@@ -382,4 +382,75 @@ class AppUpdateCheckerEngineTest {
         composeRule.onNodeWithTag("settings_ota_signing_badge").assertIsDisplayed()
         composeRule.onNodeWithText("Update Langsung (Data Aman)").assertIsDisplayed()
     }
+
+    @Test
+    fun parseReleasesAtomXml_andRedirectTagExtraction_workWithoutGitHubApiRateLimit() {
+        val permanentSha1 = "c1dee7a91f8f1b28d13f3682e13f0d2b403be033"
+        val colonSha1 = "C1:DE:E7:A9:1F:8F:1B:28:D1:3F:36:82:E1:3F:0D:2B:40:3B:E0:33"
+
+        assertEquals(
+            "v2.1.42",
+            AppUpdateCheckerEngine.extractTagFromReleaseUrl(
+                "https://github.com/Xazaxc/Trade-Pulse/releases/tag/v2.1.42?ref=latest"
+            )
+        )
+        assertNull(AppUpdateCheckerEngine.extractTagFromReleaseUrl("https://github.com/Xazaxc/Trade-Pulse/releases"))
+        assertEquals(355, AppUpdateCheckerEngine.extractBuildCode("- **Version Code:** `355`"))
+
+        val atomXml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <entry>
+                <id>tag:github.com,2008:Repository/123/v2.1.41</id>
+                <updated>2026-12-12T10:00:00Z</updated>
+                <link rel="alternate" type="text/html" href="https://github.com/Xazaxc/Trade-Pulse/releases/tag/v2.1.41"/>
+                <title>Trade Pulse v2.1.41 (Build #340)</title>
+                <content type="html">&lt;p&gt;Older release&lt;/p&gt;</content>
+              </entry>
+              <entry>
+                <id>tag:github.com,2008:Repository/123/v2.1.42</id>
+                <updated>2026-12-13T16:15:00Z</updated>
+                <link rel="alternate" type="text/html" href="https://github.com/Xazaxc/Trade-Pulse/releases/tag/v2.1.42"/>
+                <title>Trade Pulse v2.1.42 (Build #355)</title>
+                <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Version Code:&lt;/strong&gt; &lt;code&gt;355&lt;/code&gt;&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Signing SHA-1:&lt;/strong&gt; &lt;code&gt;$colonSha1&lt;/code&gt;&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Yang Diperbarui&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Sinkronisasi GitHub multi-jalur&lt;/li&gt;&lt;/ul&gt;&lt;h4&gt;Yang Baru&lt;/h4&gt;&lt;ul&gt;&lt;li&gt;Deteksi update otomatis saat kembali ke aplikasi&lt;/li&gt;&lt;/ul&gt;</content>
+              </entry>
+            </feed>
+        """.trimIndent()
+
+        val parsedAtom = AppUpdateCheckerEngine.parseReleasesAtomXml(atomXml)
+        assertNotNull(parsedAtom)
+        assertEquals(355, parsedAtom?.versionCode)
+        assertEquals("2.1.42", parsedAtom?.versionName)
+        assertEquals("v2.1.42", parsedAtom?.tagName)
+        assertEquals(permanentSha1, parsedAtom?.signingSha1)
+        assertEquals(
+            "https://github.com/Xazaxc/Trade-Pulse/releases/download/v2.1.42/TradePulse-latest.apk",
+            parsedAtom?.apkDownloadUrl
+        )
+        assertTrue(parsedAtom?.updatedItems?.firstOrNull()?.contains("multi-jalur") == true)
+        assertTrue(parsedAtom?.newItems?.firstOrNull()?.contains("otomatis") == true)
+
+        // Multi-candidate merge keeps newest version AND merges sha256 from matching manifest
+        val staleLatest = AppUpdateReleaseInfo(
+            versionCode = 340,
+            versionName = "2.1.41",
+            tagName = "v2.1.41",
+            changelog = "Stale",
+            apkDownloadUrl = AppUpdateCheckerEngine.DEFAULT_APK_DOWNLOAD_URL,
+            releasePageUrl = AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL
+        )
+        val matchingManifest = AppUpdateReleaseInfo(
+            versionCode = 355,
+            versionName = "2.1.42",
+            tagName = "v2.1.42",
+            changelog = "",
+            apkDownloadUrl = "https://github.com/Xazaxc/Trade-Pulse/releases/download/v2.1.42/TradePulse-latest.apk",
+            releasePageUrl = "https://github.com/Xazaxc/Trade-Pulse/releases/tag/v2.1.42",
+            apkSha256 = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        )
+        val merged = AppUpdateCheckerEngine.pickNewestRelease(listOf(staleLatest, parsedAtom!!, matchingManifest))
+        assertEquals(355, merged?.versionCode)
+        assertEquals(permanentSha1, merged?.signingSha1)
+        assertEquals("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", merged?.apkSha256)
+    }
 }

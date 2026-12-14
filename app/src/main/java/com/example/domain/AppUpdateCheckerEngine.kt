@@ -59,7 +59,8 @@ data class AppUpdateState(
     val releasePageUrl: String = AppUpdateCheckerEngine.DEFAULT_RELEASE_PAGE_URL,
     val lastCheckedEpochMs: Long = 0L,
     val errorMessage: String? = null,
-    val isBannerDismissed: Boolean = false
+    val isBannerDismissed: Boolean = false,
+    val dismissedReleaseKey: String? = null
 )
 
 /**
@@ -67,10 +68,12 @@ data class AppUpdateState(
  *
  * Security & Google Play Policy guarantees:
  * - Zero REQUEST_INSTALL_PACKAGES permission and zero in-app binary execution / DCL.
- * - Checks version metadata JSON over HTTPS on Dispatchers.IO (0 ms Main thread blocking).
+ * - Checks version metadata over HTTPS on Dispatchers.IO (0 ms Main thread blocking) using
+ *   redundant GitHub channels (rate-limit-free /releases/latest redirect + tag-pinned manifest,
+ *   releases.atom feed, and GitHub Releases REST API) so updates stay synced even under
+ *   cellular CGNAT API rate limits or CDN cache lag.
  * - Delegates APK download to the device's system browser via standard Intent.ACTION_VIEW,
- *   so users can update over Wi-Fi/mobile data without USB debugging or ADB while preserving
- *   local Room/Settings data (same signing keystore).
+ *   preserving local Room/Settings data (same permanent signing keystore).
  */
 object AppUpdateCheckerEngine {
 
@@ -81,22 +84,33 @@ object AppUpdateCheckerEngine {
     const val DEFAULT_GITHUB_API_URL =
         "https://api.github.com/repos/$DEFAULT_REPO_SLUG/releases/latest"
     const val DEFAULT_GITHUB_RELEASES_LIST_URL =
-        "https://api.github.com/repos/$DEFAULT_REPO_SLUG/releases?per_page=1"
+        "https://api.github.com/repos/$DEFAULT_REPO_SLUG/releases?per_page=5"
+    const val DEFAULT_RELEASES_ATOM_URL =
+        "https://github.com/$DEFAULT_REPO_SLUG/releases.atom"
     const val DEFAULT_APK_DOWNLOAD_URL =
         "https://github.com/$DEFAULT_REPO_SLUG/releases/latest/download/$DEFAULT_APK_ASSET_NAME"
     const val DEFAULT_RELEASE_PAGE_URL =
         "https://github.com/$DEFAULT_REPO_SLUG/releases/latest"
 
-    private const val AUTO_CHECK_COOLDOWN_MS = 30L * 60L * 1000L // 30 minutes
+    private const val AUTO_CHECK_COOLDOWN_MS = 2L * 60L * 1000L // 2 minutes for timely release sync
 
     private val checkInFlight = AtomicBoolean(false)
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(7, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
+            .connectTimeout(12, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .callTimeout(22, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .followRedirects(true)
             .followSslRedirects(true)
+            .build()
+    }
+
+    private val noRedirectHttpClient: OkHttpClient by lazy {
+        httpClient.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 
@@ -133,17 +147,55 @@ object AppUpdateCheckerEngine {
         return try {
             var lastHttpCode = 0
             val releaseInfo = withContext(Dispatchers.IO) {
-                val manifestRelease = fetchFromManifestJson()
+                val candidates = mutableListOf<AppUpdateReleaseInfo>()
+
+                // 1. Rate-limit-free /releases/latest redirect -> exact tag-pinned latest-version.json (bypasses stale /latest CDN)
+                val redirectTag = resolveLatestReleaseTagViaRedirect()
+                val tagPinnedManifest = redirectTag?.let { fetchManifestForTag(it) }
+                if (tagPinnedManifest != null) {
+                    candidates.add(tagPinnedManifest)
+                }
+
+                // 2. Direct /releases/latest/download/latest-version.json
+                val latestManifest = if (tagPinnedManifest == null) fetchFromManifestJson() else null
+                if (latestManifest != null) {
+                    candidates.add(latestManifest)
+                }
+
+                // 3. Rate-limit-free GitHub Releases Atom feed (works even when api.github.com returns 403 rate-limited on CGNAT)
+                val atomRelease = fetchFromReleasesAtomFeed()
+                if (atomRelease != null) {
+                    candidates.add(atomRelease)
+                    if (!atomRelease.tagName.equals(redirectTag, ignoreCase = true)) {
+                        fetchManifestForTag(atomRelease.tagName)?.let { candidates.add(it) }
+                    }
+                }
+
+                // 4. GitHub Releases REST API (latest + recent 5 non-draft releases)
                 val apiRelease = fetchFromGitHubReleasesApi { code -> lastHttpCode = code }
                     ?: fetchFromGitHubReleasesListApi { code -> lastHttpCode = code }
-                pickNewestRelease(manifestRelease, apiRelease)
+                if (apiRelease != null) {
+                    candidates.add(apiRelease)
+                    if (!apiRelease.tagName.equals(redirectTag, ignoreCase = true) &&
+                        !apiRelease.tagName.equals(atomRelease?.tagName, ignoreCase = true)
+                    ) {
+                        fetchManifestForTag(apiRelease.tagName)?.let { candidates.add(it) }
+                    }
+                }
+
+                // 5. Fallback from resolved redirect tag if manifest/atom/api all failed
+                if (candidates.isEmpty() && redirectTag != null) {
+                    buildReleaseInfoFromTag(redirectTag)?.let { candidates.add(it) }
+                }
+
+                pickNewestRelease(candidates)
             }
 
             if (releaseInfo == null) {
-                val friendlyError = if (lastHttpCode == 404) {
-                    "Belum ada rilis APK di GitHub Releases (atau repo masih Private). Jalankan workflow Build & Auto-Release terlebih dahulu."
-                } else {
-                    "Gagal memeriksa rilis terbaru. Periksa koneksi internet Anda."
+                val friendlyError = when (lastHttpCode) {
+                    404 -> "Belum ada rilis APK di GitHub Releases (atau repo masih Private). Jalankan workflow Build & Auto-Release terlebih dahulu."
+                    403, 429 -> "Batas permintaan GitHub sementara penuh. Coba lagi sebentar lagi atau buka halaman Rilis GitHub."
+                    else -> "Gagal memeriksa rilis terbaru dari GitHub. Periksa koneksi internet Anda."
                 }
                 val errState = _stateFlow.value.copy(
                     status = AppUpdateStatus.ERROR,
@@ -160,7 +212,13 @@ object AppUpdateCheckerEngine {
                     remoteVersionName = releaseInfo.versionName
                 )
                 val nextStatus = if (newer) AppUpdateStatus.UPDATE_AVAILABLE else AppUpdateStatus.UP_TO_DATE
-                val nextState = _stateFlow.value.copy(
+                val releaseKey = releaseIdentityKey(releaseInfo)
+                val prev = _stateFlow.value
+                val shouldKeepDismissed = !force &&
+                    newer &&
+                    prev.isBannerDismissed &&
+                    prev.dismissedReleaseKey == releaseKey
+                val nextState = prev.copy(
                     currentVersionName = currentVersionName,
                     currentVersionCode = currentVersionCode,
                     status = nextStatus,
@@ -169,7 +227,8 @@ object AppUpdateCheckerEngine {
                     releasePageUrl = releaseInfo.releasePageUrl.ifBlank { DEFAULT_RELEASE_PAGE_URL },
                     lastCheckedEpochMs = System.currentTimeMillis(),
                     errorMessage = null,
-                    isBannerDismissed = if (force && newer) false else _stateFlow.value.isBannerDismissed
+                    isBannerDismissed = shouldKeepDismissed,
+                    dismissedReleaseKey = if (shouldKeepDismissed) prev.dismissedReleaseKey else null
                 )
                 _stateFlow.value = nextState
                 nextState
@@ -179,7 +238,7 @@ object AppUpdateCheckerEngine {
                 status = AppUpdateStatus.ERROR,
                 lastCheckedEpochMs = System.currentTimeMillis(),
                 errorMessage = e.localizedMessage?.take(120)
-                    ?: "Tidak dapat menjangkau server pembaruan."
+                    ?: "Tidak dapat menjangkau server pembaruan GitHub."
             )
             _stateFlow.value = errState
             errState
@@ -189,8 +248,16 @@ object AppUpdateCheckerEngine {
     }
 
     fun dismissBanner() {
-        _stateFlow.update { it.copy(isBannerDismissed = true) }
+        _stateFlow.update { state ->
+            state.copy(
+                isBannerDismissed = true,
+                dismissedReleaseKey = state.latestRelease?.let(::releaseIdentityKey) ?: state.dismissedReleaseKey
+            )
+        }
     }
+
+    private fun releaseIdentityKey(info: AppUpdateReleaseInfo): String =
+        "${info.versionCode ?: 0}:${info.tagName.lowercase()}"
 
     private val TRUSTED_RELEASE_DOWNLOAD_HOSTS = setOf(
         "github.com",
@@ -270,24 +337,74 @@ object AppUpdateCheckerEngine {
     internal fun pickNewestRelease(
         manifest: AppUpdateReleaseInfo?,
         api: AppUpdateReleaseInfo?
+    ): AppUpdateReleaseInfo? = pickNewestRelease(listOfNotNull(manifest, api))
+
+    internal fun pickNewestRelease(
+        candidates: List<AppUpdateReleaseInfo>
     ): AppUpdateReleaseInfo? {
-        if (manifest == null) return api
-        if (api == null) return manifest
-        val apiNewer = isRemoteNewer(
-            currentVersionCode = manifest.versionCode ?: 0,
-            currentVersionName = manifest.versionName,
-            remoteVersionCode = api.versionCode,
-            remoteVersionName = api.versionName
-        )
-        if (apiNewer) {
-            return api
+        if (candidates.isEmpty()) return null
+        var winner = candidates.first()
+        for (i in 1 until candidates.size) {
+            val candidate = candidates[i]
+            val candidateNewer = isRemoteNewer(
+                currentVersionCode = winner.versionCode ?: 0,
+                currentVersionName = winner.versionName,
+                remoteVersionCode = candidate.versionCode,
+                remoteVersionName = candidate.versionName
+            )
+            val winnerNewer = isRemoteNewer(
+                currentVersionCode = candidate.versionCode ?: 0,
+                currentVersionName = candidate.versionName,
+                remoteVersionCode = winner.versionCode,
+                remoteVersionName = winner.versionName
+            )
+            winner = when {
+                candidateNewer -> candidate
+                !winnerNewer -> mergeSameReleaseInfo(primary = winner, secondary = candidate)
+                else -> winner
+            }
         }
-        // Same or newer manifest: preserve manifest SHA-256 / signingSha1 / structured bullets and backfill from API if needed
-        return manifest.copy(
-            signingSha1 = manifest.signingSha1 ?: api.signingSha1,
-            updatedItems = manifest.updatedItems.ifEmpty { api.updatedItems },
-            newItems = manifest.newItems.ifEmpty { api.newItems },
-            changelog = manifest.changelog.ifBlank { api.changelog }
+        // Backfill rich metadata from any other candidate representing the exact same release tag or versionCode
+        var enriched = winner
+        candidates.forEach { other ->
+            if (other !== winner && isSameRelease(enriched, other)) {
+                enriched = mergeSameReleaseInfo(primary = enriched, secondary = other)
+            }
+        }
+        return enriched
+    }
+
+    private fun isSameRelease(a: AppUpdateReleaseInfo, b: AppUpdateReleaseInfo): Boolean {
+        if (a.versionCode != null && b.versionCode != null && a.versionCode == b.versionCode) return true
+        return a.tagName.equals(b.tagName, ignoreCase = true) ||
+            compareSemVer(a.versionName, b.versionName) == 0
+    }
+
+    private fun mergeSameReleaseInfo(
+        primary: AppUpdateReleaseInfo,
+        secondary: AppUpdateReleaseInfo
+    ): AppUpdateReleaseInfo {
+        val preferredDownloadUrl = when {
+            primary.apkDownloadUrl.contains("/releases/download/") -> primary.apkDownloadUrl
+            secondary.apkDownloadUrl.contains("/releases/download/") -> secondary.apkDownloadUrl
+            else -> primary.apkDownloadUrl.ifBlank { secondary.apkDownloadUrl }
+        }
+        val preferredReleaseUrl = when {
+            primary.releasePageUrl.contains("/releases/tag/") -> primary.releasePageUrl
+            secondary.releasePageUrl.contains("/releases/tag/") -> secondary.releasePageUrl
+            else -> primary.releasePageUrl.ifBlank { secondary.releasePageUrl }
+        }
+        return primary.copy(
+            versionCode = primary.versionCode ?: secondary.versionCode,
+            apkSha256 = primary.apkSha256 ?: secondary.apkSha256,
+            signingSha1 = primary.signingSha1 ?: secondary.signingSha1,
+            buildType = primary.buildType ?: secondary.buildType,
+            publishedAt = primary.publishedAt ?: secondary.publishedAt,
+            apkDownloadUrl = preferredDownloadUrl,
+            releasePageUrl = preferredReleaseUrl,
+            updatedItems = primary.updatedItems.ifEmpty { secondary.updatedItems },
+            newItems = primary.newItems.ifEmpty { secondary.newItems },
+            changelog = primary.changelog.ifBlank { secondary.changelog }
         )
     }
 
@@ -337,14 +454,61 @@ object AppUpdateCheckerEngine {
         }
     }
 
-    private fun fetchFromManifestJson(): AppUpdateReleaseInfo? {
+    private fun resolveLatestReleaseTagViaRedirect(): String? {
         return try {
-            val cacheBustedUrl = "$DEFAULT_MANIFEST_URL?t=${System.currentTimeMillis() / 1000L}"
             val req = Request.Builder()
-                .url(cacheBustedUrl)
+                .url(DEFAULT_RELEASE_PAGE_URL)
                 .cacheControl(CacheControl.FORCE_NETWORK)
-                .header("Cache-Control", "no-cache, no-store")
-                .header("Accept", "application/json")
+                .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
+                .build()
+            noRedirectHttpClient.newCall(req).execute().use { resp ->
+                val location = resp.header("Location")?.trim().orEmpty()
+                extractTagFromReleaseUrl(location)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    internal fun extractTagFromReleaseUrl(rawUrl: String): String? {
+        val marker = "/releases/tag/"
+        val idx = rawUrl.indexOf(marker, ignoreCase = true)
+        if (idx < 0) return null
+        val tail = rawUrl.substring(idx + marker.length)
+            .substringBefore('?')
+            .substringBefore('#')
+            .substringBefore('/')
+            .trim()
+        return tail.takeIf { it.isNotBlank() && it.matches(Regex("^[A-Za-z0-9._-]{1,48}$")) }
+    }
+
+    private fun buildReleaseInfoFromTag(tag: String): AppUpdateReleaseInfo? {
+        val versionName = tag.removePrefix("v").removePrefix("V").trim()
+        if (versionName.isBlank()) return null
+        return AppUpdateReleaseInfo(
+            versionCode = null,
+            versionName = versionName,
+            tagName = tag,
+            changelog = "",
+            apkDownloadUrl = "https://github.com/$DEFAULT_REPO_SLUG/releases/download/$tag/$DEFAULT_APK_ASSET_NAME",
+            releasePageUrl = "https://github.com/$DEFAULT_REPO_SLUG/releases/tag/$tag"
+        )
+    }
+
+    private fun fetchManifestForTag(tag: String): AppUpdateReleaseInfo? {
+        if (!tag.matches(Regex("^[A-Za-z0-9._-]{1,48}$"))) return null
+        val url = "https://github.com/$DEFAULT_REPO_SLUG/releases/download/$tag/latest-version.json"
+        return fetchManifestFromUrl(url)
+    }
+
+    private fun fetchFromManifestJson(): AppUpdateReleaseInfo? =
+        fetchManifestFromUrl(DEFAULT_MANIFEST_URL)
+
+    private fun fetchManifestFromUrl(url: String): AppUpdateReleaseInfo? {
+        return try {
+            val req = Request.Builder()
+                .url(url)
+                .cacheControl(CacheControl.FORCE_NETWORK)
                 .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
                 .build()
             httpClient.newCall(req).execute().use { resp ->
@@ -356,6 +520,101 @@ object AppUpdateCheckerEngine {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun fetchFromReleasesAtomFeed(): AppUpdateReleaseInfo? {
+        return try {
+            val req = Request.Builder()
+                .url(DEFAULT_RELEASES_ATOM_URL)
+                .cacheControl(CacheControl.FORCE_NETWORK)
+                .header("Accept", "application/atom+xml, application/xml, text/xml")
+                .header("User-Agent", "TradePulse-Android/${BuildConfig.VERSION_NAME}")
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body?.string()?.trim().orEmpty()
+                if (body.isBlank() || !body.contains("<entry", ignoreCase = true)) return null
+                parseReleasesAtomXml(body)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    internal fun parseReleasesAtomXml(rawXml: String): AppUpdateReleaseInfo? {
+        val entryRegex = Regex("""(?is)<entry\b[^>]*>(.*?)</entry>""")
+        val candidates = mutableListOf<AppUpdateReleaseInfo>()
+        for (match in entryRegex.findAll(rawXml).take(6)) {
+            val entry = match.groupValues[1]
+            val linkHref = Regex("""(?is)<link[^>]*\bhref\s*=\s*["']([^"']+)["']""")
+                .find(entry)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            val tag = extractTagFromReleaseUrl(linkHref)
+                ?: Regex("""(?is)<id>[^<]*/([^/<]+)</id>""").find(entry)?.groupValues?.getOrNull(1)?.trim()
+                ?: continue
+            val title = decodeXmlEntities(
+                Regex("""(?is)<title[^>]*>(.*?)</title>""").find(entry)?.groupValues?.getOrNull(1).orEmpty()
+            ).trim()
+            val updated = Regex("""(?is)<updated[^>]*>(.*?)</updated>""")
+                .find(entry)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
+            val rawContent = Regex("""(?is)<content[^>]*>(.*?)</content>""")
+                .find(entry)?.groupValues?.getOrNull(1).orEmpty()
+            val plainContent = stripHtmlToLines(decodeXmlEntities(rawContent))
+
+            val versionName = tag.removePrefix("v").removePrefix("V").ifBlank {
+                extractSemanticVersion(title).orEmpty()
+            }
+            if (versionName.isBlank()) continue
+            val parsedCode = extractBuildCode(title) ?: extractBuildCode(plainContent)
+            val parsedSha1 = extractSigningSha1(plainContent)
+            val (parsedUpdated, parsedNew) = parseReleaseNotesBullets(plainContent)
+            val releaseUrl = linkHref.takeIf { isTrustedGitHubReleaseUrl(it) }
+                ?: "https://github.com/$DEFAULT_REPO_SLUG/releases/tag/$tag"
+            val apkUrl = "https://github.com/$DEFAULT_REPO_SLUG/releases/download/$tag/$DEFAULT_APK_ASSET_NAME"
+            val cleanChangelog = plainContent.lines()
+                .map { it.trim() }
+                .filter { it.isNotBlank() && !it.startsWith("#") }
+                .take(4)
+                .joinToString("\n")
+
+            candidates.add(
+                AppUpdateReleaseInfo(
+                    versionCode = parsedCode,
+                    versionName = versionName,
+                    tagName = tag,
+                    changelog = cleanChangelog,
+                    apkDownloadUrl = apkUrl,
+                    releasePageUrl = releaseUrl,
+                    publishedAt = updated,
+                    signingSha1 = parsedSha1,
+                    updatedItems = parsedUpdated,
+                    newItems = parsedNew
+                )
+            )
+        }
+        return pickNewestRelease(candidates)
+    }
+
+    private fun decodeXmlEntities(input: String): String = input
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+
+    private fun stripHtmlToLines(html: String): String {
+        if (html.isBlank()) return ""
+        return html
+            .replace(Regex("""(?i)<h[1-6][^>]*>"""), "\n#### ")
+            .replace(Regex("""(?i)</h[1-6]>"""), "\n")
+            .replace(Regex("""(?i)<li[^>]*>"""), "\n- ")
+            .replace(Regex("""(?i)<(?:br|/p|/div|/li)\b[^>]*>"""), "\n")
+            .replace(Regex("""<[^>]+>"""), "")
+            .replace("\r\n", "\n")
+            .lines()
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
     }
 
     private fun fetchFromGitHubReleasesApi(onHttpCode: (Int) -> Unit = {}): AppUpdateReleaseInfo? {
@@ -395,8 +654,13 @@ object AppUpdateCheckerEngine {
                 if (body.isBlank() || !body.startsWith("[")) return null
                 val arr = org.json.JSONArray(body)
                 if (arr.length() == 0) return null
-                val first = arr.optJSONObject(0) ?: return null
-                parseGitHubReleaseApiJson(first.toString())
+                val parsed = mutableListOf<AppUpdateReleaseInfo>()
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    if (item.optBoolean("draft", false)) continue
+                    parseGitHubReleaseApiJson(item.toString())?.let { parsed.add(it) }
+                }
+                pickNewestRelease(parsed)
             }
         } catch (_: Exception) {
             null
@@ -542,7 +806,7 @@ object AppUpdateCheckerEngine {
 
     internal fun extractBuildCode(text: String): Int? {
         if (text.isBlank()) return null
-        val buildRegex = Regex("""(?i)(?:Build\s*#|Version\s*Code[:\s`]*)\s*(\d{1,7})""")
+        val buildRegex = Regex("""(?i)(?:Build\s*#|Version\s*Code[:\s`*]*)\s*(\d{1,7})""")
         val match = buildRegex.find(text) ?: return null
         return match.groupValues.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 }
     }

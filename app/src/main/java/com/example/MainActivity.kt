@@ -230,8 +230,19 @@ fun TradePulseApp(
     val appUpdateState by tradePulseVm.appUpdateStateFlow.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(3_000L)
+        kotlinx.coroutines.delay(1_500L)
         tradePulseVm.checkForAppUpdates(force = false)
+    }
+
+    val updateLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(updateLifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                tradePulseVm.checkForAppUpdates(force = false)
+            }
+        }
+        updateLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { updateLifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(uiState.activeDetail?.asset?.tvSymbol) {

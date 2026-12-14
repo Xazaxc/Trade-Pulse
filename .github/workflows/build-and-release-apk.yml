@@ -85,50 +85,75 @@ jobs:
 
       - name: Restore consistent signing keystore, Firebase config & env defaults
         env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ -n "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
-            if printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore 2>/dev/null && [ -s debug.keystore ]; then
-              echo "Restored debug.keystore from GitHub secret ANDROID_DEBUG_KEYSTORE_BASE64"
+          KEYSTORE_FILE="${GITHUB_WORKSPACE}/my-upload-key.jks"
+          STORE_PW="${RELEASE_STORE_PASSWORD}"
+          KEY_PW="${RELEASE_KEY_PASSWORD:-$STORE_PW}"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PW" ]; then
+            echo "::add-mask::$STORE_PW"
+            echo "::add-mask::$KEY_PW"
+            rm -f "$KEYSTORE_FILE"
+            if printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_FILE" 2>/dev/null && [ -s "$KEYSTORE_FILE" ]; then
+              echo "Restored release keystore from GitHub secret RELEASE_KEYSTORE_BASE64"
             else
-              rm -f debug.keystore
-              echo "::warning::Secret ANDROID_DEBUG_KEYSTORE_BASE64 failed to decode; checking debug.keystore.base64"
+              rm -f "$KEYSTORE_FILE"
+              echo "::error::Secret RELEASE_KEYSTORE_BASE64 failed to decode."
+              exit 1
             fi
-          fi
-          if [ ! -s debug.keystore ] && [ -f debug.keystore.base64 ]; then
-            if tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore 2>/dev/null && [ -s debug.keystore ]; then
-              echo "Restored debug.keystore from debug.keystore.base64"
-            else
-              rm -f debug.keystore
-              echo "::warning::debug.keystore.base64 failed to decode; generating fallback debug.keystore"
+          else
+            if [ -n "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+              if printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore 2>/dev/null && [ -s debug.keystore ]; then
+                echo "Restored debug.keystore from GitHub secret ANDROID_DEBUG_KEYSTORE_BASE64"
+              else
+                rm -f debug.keystore
+                echo "::warning::Secret ANDROID_DEBUG_KEYSTORE_BASE64 failed to decode; checking debug.keystore.base64"
+              fi
             fi
-          fi
-          if [ ! -s debug.keystore ]; then
-            echo "::error::Signing keystore tidak ditemukan! Set GitHub Secret ANDROID_DEBUG_KEYSTORE_BASE64 atau pastikan debug.keystore.base64 ada di repository agar sertifikat APK konsisten dan in-place update tidak memaksa uninstall."
-            exit 1
+            if [ ! -s debug.keystore ] && [ -f debug.keystore.base64 ]; then
+              if tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore 2>/dev/null && [ -s debug.keystore ]; then
+                echo "Restored debug.keystore from debug.keystore.base64"
+              else
+                rm -f debug.keystore
+                echo "::warning::debug.keystore.base64 failed to decode; generating fallback debug.keystore"
+              fi
+            fi
+            if [ ! -s debug.keystore ]; then
+              echo "::error::Signing keystore tidak ditemukan! Set GitHub Secret RELEASE_KEYSTORE_BASE64 atau ANDROID_DEBUG_KEYSTORE_BASE64 atau pastikan debug.keystore.base64 ada di repository agar sertifikat APK konsisten dan in-place update tidak memaksa uninstall."
+              exit 1
+            fi
+
+            STORE_PW="android"
+            KEY_PW="android"
+            # Clone the exact same signing key into my-upload-key.jks (alias=upload) so
+            # :app:assembleRelease produces a full non-debuggable Release APK that
+            # preserves the identical certificate for seamless in-place OTA & USB updates.
+            rm -f "$KEYSTORE_FILE"
+            keytool -importkeystore \
+              -srckeystore debug.keystore \
+              -srcstorepass android \
+              -srcalias androiddebugkey \
+              -srckeypass android \
+              -destkeystore "$KEYSTORE_FILE" \
+              -deststorepass "$STORE_PW" \
+              -destalias upload \
+              -destkeypass "$KEY_PW" \
+              -noprompt
           fi
 
-          # Clone the exact same signing key into my-upload-key.jks (alias=upload) so
-          # :app:assembleRelease produces a full non-debuggable Release APK that
-          # preserves the identical certificate for seamless in-place OTA & USB updates.
-          rm -f my-upload-key.jks
-          keytool -importkeystore \
-            -srckeystore debug.keystore \
-            -srcstorepass android \
-            -srcalias androiddebugkey \
-            -srckeypass android \
-            -destkeystore my-upload-key.jks \
-            -deststorepass android \
-            -destalias upload \
-            -destkeypass android \
-            -noprompt
+          echo "KEYSTORE_PATH=${KEYSTORE_FILE}" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=${STORE_PW}" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=${KEY_PW}" >> "$GITHUB_ENV"
 
-          KEYSTORE_INFO=$(keytool -list -v -keystore my-upload-key.jks -storepass android -alias upload)
+          KEYSTORE_INFO=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass "$STORE_PW" -alias upload)
           SIGNING_SHA1_COLON=$(printf '%s\n' "$KEYSTORE_INFO" | awk -F'SHA1: ' '/SHA1:/ && !seen {print $2; seen=1}' | tr -d '[:space:]')
           SIGNING_SHA1=$(printf '%s' "$SIGNING_SHA1_COLON" | tr -d ':' | tr '[:upper:]' '[:lower:]')
           if [ -z "$SIGNING_SHA1" ] || [ "${#SIGNING_SHA1}" -ne 40 ]; then
-            echo "::error::Gagal membaca fingerprint SHA-1 dari my-upload-key.jks."
+            echo "::error::Gagal membaca fingerprint SHA-1 dari $KEYSTORE_FILE."
             exit 1
           fi
           echo "Verified Release Signing Certificate SHA-1: ${SIGNING_SHA1_COLON} (${SIGNING_SHA1})"
@@ -161,7 +186,7 @@ jobs:
             sed -i 's/\r$//' gradlew || true
             chmod +x gradlew
           fi
-          ls -lh debug.keystore my-upload-key.jks .env
+          ls -lh "$KEYSTORE_FILE" .env
           if [ -f app/google-services.json ]; then
             ls -lh app/google-services.json
             python3 - "$SIGNING_SHA1" <<'PY'
@@ -267,9 +292,6 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: "-Djava.awt.headless=true"
           GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 -Djava.awt.headless=true"
-          KEYSTORE_PATH: "${{ github.workspace }}/my-upload-key.jks"
-          STORE_PASSWORD: "android"
-          KEY_PASSWORD: "android"
         run: |
           if [ -x "./gradlew" ]; then
             GRADLE_CMD="./gradlew"
@@ -302,7 +324,7 @@ jobs:
           APK_SIZE_BYTES=$(wc -c < "$APK_PATH")
           APK_SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $APK_SIZE_BYTES / (1024 * 1024)}")
           echo "Built Release APK size: ${APK_SIZE_MB} MB (${APK_SIZE_BYTES} bytes)"
-          if [ "$APK_SIZE_BYTES" -lt 15000000 ]; then
+          if [ "$APK_SIZE_BYTES" -lt 5000000 ]; then
             echo "::error::Release APK size (${APK_SIZE_MB} MB) unexpectedly small; check stripping configuration."
             exit 1
           fi

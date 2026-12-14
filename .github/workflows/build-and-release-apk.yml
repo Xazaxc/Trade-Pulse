@@ -462,19 +462,22 @@ jobs:
           rm -f release-notes.md
 
           # Verify the published release is marked latest and includes both TradePulse-latest.apk and latest-version.json
-          PUBLISHED_META=$(gh release view "${TAG}" --json tagName,isLatest,assets)
-          python3 - "$PUBLISHED_META" <<'PY'
+          PUBLISHED_META=$(gh release view "${TAG}" --json tagName,isDraft,isPrerelease,url,assets)
+          LATEST_TAG=$(gh release view --json tagName -q '.tagName' 2>/dev/null || echo "")
+          python3 - "$PUBLISHED_META" "$LATEST_TAG" <<'PY'
           import json, sys
           meta = json.loads(sys.argv[1])
+          latest_tag = sys.argv[2].strip()
           asset_names = {a.get("name") for a in meta.get("assets", [])}
           required = {"TradePulse-latest.apk", "latest-version.json"}
           missing = required - asset_names
           if missing:
               print(f"::error::Rilis GitHub kehilangan aset wajib: {sorted(missing)}")
               sys.exit(1)
-          if not meta.get("isLatest"):
-              print("::warning::Rilis baru tidak ditandai isLatest=true di GitHub; memaksa penandaan --latest.")
-          print(f"Verified GitHub Release {meta.get('tagName')} (isLatest={meta.get('isLatest')}, assets={sorted(asset_names)})")
+          is_latest = (latest_tag == meta.get("tagName"))
+          if not is_latest:
+              print(f"::warning::Latest release di GitHub adalah {latest_tag!r}, bukan {meta.get('tagName')!r}.")
+          print(f"Verified GitHub Release {meta.get('tagName')} (isLatest={is_latest}, assets={sorted(asset_names)})")
           PY
 
           {

@@ -95,6 +95,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -2817,6 +2818,14 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                     language = lang,
                     allSnapshots = mergedSnapshots
                 )
+            } catch (tce: kotlinx.coroutines.TimeoutCancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                geminiAiService.generateAlgorithmicSentimentReport(
+                    headlines = headlines,
+                    indexSnapshots = majorIndices,
+                    language = lang,
+                    allSnapshots = mergedSnapshots
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -3921,6 +3930,15 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                     language = lang,
                     snapshots = mergedSnapshots
                 )
+            } catch (tce: kotlinx.coroutines.TimeoutCancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                geminiAiService.generateAlgorithmicAssetSynthesis(
+                    asset = asset,
+                    analysis = enrichedAnalysis,
+                    recentHeadlines = currentNews,
+                    language = lang,
+                    snapshots = mergedSnapshots
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -4010,6 +4028,17 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                     asset = asset,
                     forecast = forecast,
                     language = lang
+                )
+            } catch (tce: kotlinx.coroutines.TimeoutCancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                Result.failure(
+                    IllegalStateException(
+                        if (lang == AppLanguage.ID) {
+                            "Permintaan Gemini AI timeout. Cek koneksi lalu coba lagi."
+                        } else {
+                            "Gemini AI request timed out. Check connection and retry."
+                        }
+                    )
                 )
             } catch (ce: CancellationException) {
                 throw ce
@@ -4535,6 +4564,54 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                         }
                     }
                 }
+            } catch (tce: kotlinx.coroutines.TimeoutCancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val safeContext = liveMarketContext.ifBlank {
+                    runCatching { buildLiveMarketContextSummary() }.getOrDefault("")
+                }
+                val reason = if (lang == AppLanguage.ID) {
+                    "Permintaan Gemini AI melebihi batas waktu (timeout). Menampilkan analisis kuantitatif lokal."
+                } else {
+                    "Gemini AI request timed out. Showing local quantitative analysis."
+                }
+                val fallbackReport = geminiAiService.generateAlgorithmicResearchReport(
+                    question = question,
+                    liveMarketContext = safeContext,
+                    liveHeadlines = liveNews,
+                    language = lang,
+                    snapshots = effectiveSnapshots,
+                    fallbackReason = reason,
+                    depthOverride = resolvedDepth,
+                    focusedHeadline = focusedHeadline,
+                    critiqueCode = critiqueCode,
+                    customNote = customNote
+                )
+                val fallbackSources = if (isFinanceQuery) {
+                    liveNews
+                        .filter { it.url.startsWith("http") && !it.url.contains("news.google.com/rss", ignoreCase = true) }
+                        .map { GroundedSource(title = it.title, url = it.url) }
+                        .distinctBy { it.url }
+                        .take(5)
+                } else emptyList()
+                val localEngineLabel = if (lang == AppLanguage.ID) "Analisis Kuantitatif Adaptif" else "Adaptive Quant Intelligence"
+                _uiState.update {
+                    it.copy(
+                        researchState = ResearchUiState.Success(
+                            text = fallbackReport,
+                            sources = fallbackSources,
+                            usedCloudAi = false,
+                            engineLabel = localEngineLabel,
+                            fallbackReason = reason,
+                            episodeId = episodeId,
+                            questionAsked = question,
+                            predictedIntent = mlPrediction.predictedIntent,
+                            chosenDepth = resolvedDepth.name,
+                            awaitingFeedback = false,
+                            feedbackGivenHelpful = null,
+                            revisionCount = revisionCount
+                        )
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -4672,6 +4749,16 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                     }
                 )
                 result.getOrNull() ?: geminiAiService.generateAlgorithmicRebalanceAdvice(
+                    plan = plan,
+                    recentHeadlines = state.headlines,
+                    usdToIdrRate = state.usdToIdrRate,
+                    strategyMode = state.strategyMode,
+                    language = lang,
+                    snapshots = mergedSnapshots
+                )
+            } catch (tce: kotlinx.coroutines.TimeoutCancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                geminiAiService.generateAlgorithmicRebalanceAdvice(
                     plan = plan,
                     recentHeadlines = state.headlines,
                     usdToIdrRate = state.usdToIdrRate,

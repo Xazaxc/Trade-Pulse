@@ -1508,7 +1508,7 @@ private fun SettingsCloudBackupCard(
                                     fontSize = 9.5.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (account != null) {
-                                        if (isDark) Color(0xFF4ADE80) else Color(0xFF0A6B30)
+                                        tpColors.greenAccent
                                     } else {
                                         tpColors.textMuted
                                     }
@@ -1661,7 +1661,7 @@ private fun SettingsCloudBackupCard(
                         Triple(
                             if (isId) "Backup Terakhir" else "Last Backup",
                             lastText,
-                            if (isDark) Color(0xFF4ADE80) else Color(0xFF0A6B30)
+                            tpColors.greenAccent
                         )
                     ).forEach { (label, value, accent) ->
                         Column(

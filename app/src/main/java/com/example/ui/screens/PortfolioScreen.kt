@@ -787,7 +787,7 @@ fun PortfolioScreen(
                                     .background(
                                         when {
                                             totalCostUsd <= 0.0 -> Color.White.copy(alpha = 0.22f)
-                                            isProfit -> Color(0xFF248A3D)
+                                            isProfit -> Color(0xFF28B84E)
                                             else -> Color(0xFFFFD8D6)
                                         }
                                     )

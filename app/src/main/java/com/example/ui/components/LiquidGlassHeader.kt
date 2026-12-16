@@ -394,21 +394,15 @@ fun LiquidGlassHeader(
 
                 // Separate Live Toggle Liquid Glass Capsule
                 val boltActiveBg = if (tpColors.isDark) {
-                    Color(0xFF248A3D).copy(alpha = 0.24f)
+                    tpColors.greenAccent.copy(alpha = 0.22f)
                 } else {
-                    tpColors.greenSoft.copy(alpha = 0.88f)
+                    tpColors.greenSoft.copy(alpha = 0.90f)
                 }
-                val boltActiveTint = if (tpColors.isDark) {
-                    Color(0xFF5CD685)
-                } else {
-                    tpColors.greenText
-                }
+                val boltActiveTint = tpColors.greenAccent
                 val boltDotColor = if (isRefreshing) {
                     tpColors.blueAccent
-                } else if (tpColors.isDark) {
-                    Color(0xFF5CD685)
                 } else {
-                    AppleGreen
+                    tpColors.greenAccent
                 }
 
                 LiquidGlassChromeSurface(

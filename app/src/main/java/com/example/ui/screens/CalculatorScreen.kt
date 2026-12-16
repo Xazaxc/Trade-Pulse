@@ -766,7 +766,7 @@ fun CalculatorScreen(
                                         .background(
                                             when {
                                                 !sizing.isValid -> Color(0xFFFFD8A8)
-                                                rrr >= 2.0 -> Color(0xFF248A3D)
+                                                rrr >= 2.0 -> Color(0xFF28B84E)
                                                 else -> Color.White.copy(alpha = 0.22f)
                                             }
                                         )
@@ -1328,7 +1328,7 @@ fun CalculatorScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(Color(0xFF248A3D))
+                                        .background(Color(0xFF28B84E))
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(

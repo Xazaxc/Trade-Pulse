@@ -982,16 +982,25 @@ class AdaptiveMlPersistenceManager(private val context: Context) {
         } else {
             "Summarize in 1 crisp sentence the dominant market theme (USD/IDR ${usdToIdrRate.toInt()}): $digest"
         }
-        val cloudDistilled = withTimeoutOrNull(3_200L) {
+        val cloudDistilled = withTimeoutOrNull(14_000L) {
             runCatching {
+                com.example.data.awaitAppCheckWarmupIfNeeded()
                 val model = Firebase.ai.generativeModel(
                     modelName = AiModelSlot.LITE.modelId,
                     generationConfig = generationConfig {
                         temperature = 0.2f
-                        maxOutputTokens = 90
+                        maxOutputTokens = 1024
+                        thinkingConfig = com.google.firebase.ai.type.thinkingConfig {
+                            thinkingLevel = com.google.firebase.ai.type.ThinkingLevel.MINIMAL
+                        }
                     }
                 )
-                model.generateContent(prompt).text?.trim()?.take(220)
+                val sb = StringBuilder()
+                model.generateContentStream(prompt).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) sb.append(delta)
+                }
+                sb.toString().trim().takeIf { it.isNotBlank() }?.take(220)
             }.getOrNull()
         }
         return cloudDistilled ?: run {

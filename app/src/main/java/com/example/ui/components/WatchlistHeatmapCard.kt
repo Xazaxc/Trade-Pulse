@@ -277,44 +277,45 @@ fun WatchlistHeatmapCard(
                 }
             }
 
-            // 2. Timeframe Morphing Liquid Glass Selector (1D / 1W / 1M / YTD) + Sector Cluster & Zoom Controls
+            // 2. Detached Floating Liquid Glass Timeframe Pills (1D / 1W / 1M / YTD) + Sector Cluster & Zoom Controls
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                LiquidGlassChromeSurface(
-                    shape = CircleShape,
-                    cornerRadius = 50.dp,
-                    elevation = 4.dp
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        HeatmapTimeframe.entries.forEach { tf ->
-                            val active = timeframe == tf
+                    HeatmapTimeframe.entries.forEach { tf ->
+                        val active = timeframe == tf
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = if (active) 5.dp else 3.dp,
+                            tintColor = if (active) tpColors.blueAccent else null,
+                            onClick = {
+                                if (!active) {
+                                    haptics.selectionTick()
+                                    timeframe = tf
+                                }
+                            },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("heatmap_tf_${tf.label}")
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .heightIn(min = 40.dp)
-                                    .testTag("heatmap_tf_${tf.label}")
-                                    .clip(CircleShape)
                                     .background(if (active) tpColors.blueAccent else Color.Transparent)
-                                    .clickable {
-                                        if (!active) {
-                                            haptics.selectionTick()
-                                            timeframe = tf
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    .padding(horizontal = 13.dp, vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = tf.label,
                                     style = TabularMonoTextStyle.copy(
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (active) Color.White else tpColors.textMuted
+                                        color = if (active) Color.White else tpColors.textSecondary
                                     ),
                                     maxLines = 1
                                 )
@@ -325,74 +326,93 @@ fun WatchlistHeatmapCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (zoomScale > 1.03f) {
-                        Row(
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = 4.dp,
+                            tintColor = tpColors.amberAccent,
+                            onClick = {
+                                haptics.selectionTick()
+                                zoomScale = 1f
+                                panOffset = Offset.Zero
+                            },
                             modifier = Modifier
+                                .heightIn(min = 48.dp)
                                 .testTag("heatmap_zoom_reset")
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(tpColors.amberSoft)
-                                .clickable {
-                                    haptics.selectionTick()
-                                    zoomScale = 1f
-                                    panOffset = Offset.Zero
-                                }
-                                .padding(horizontal = 7.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ZoomOutMap,
-                                contentDescription = if (isId) "Reset zoom" else "Reset zoom",
-                                tint = tpColors.amberText,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "${String.format(Locale.US, "%.1f", zoomScale)}×",
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.amberText
-                                ),
-                                maxLines = 1
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .background(tpColors.amberSoft.copy(alpha = 0.72f))
+                                    .padding(horizontal = 11.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ZoomOutMap,
+                                    contentDescription = if (isId) "Reset zoom" else "Reset zoom",
+                                    tint = tpColors.amberAccent,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = "${String.format(Locale.US, "%.1f", zoomScale)}×",
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tpColors.amberAccent
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
 
                     if (hasMultipleClusters) {
-                        Row(
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = if (useSectorClusters) 5.dp else 3.dp,
+                            tintColor = if (useSectorClusters) tpColors.blueAccent else null,
+                            onClick = {
+                                haptics.selectionTick()
+                                useSectorClusters = !useSectorClusters
+                            },
                             modifier = Modifier
+                                .heightIn(min = 48.dp)
                                 .testTag("heatmap_cluster_toggle")
-                                .clip(CircleShape)
-                                .background(if (useSectorClusters) tpColors.blueSoft else tpColors.subtleSurface)
-                                .clickable {
-                                    haptics.selectionTick()
-                                    useSectorClusters = !useSectorClusters
-                                }
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Layers,
-                                contentDescription = null,
-                                tint = if (useSectorClusters) tpColors.blueAccent else tpColors.textMuted,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = if (useSectorClusters) {
-                                    if (isId) "Sektor" else "Sectors"
-                                } else {
-                                    if (isId) "Rata" else "Flat"
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (useSectorClusters) tpColors.blueOnSoft else tpColors.textMuted
-                                ),
-                                maxLines = 1
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .background(
+                                        if (useSectorClusters) tpColors.blueSoft.copy(alpha = 0.72f)
+                                        else Color.Transparent
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Layers,
+                                    contentDescription = null,
+                                    tint = if (useSectorClusters) tpColors.blueAccent else tpColors.textMuted,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = if (useSectorClusters) {
+                                        if (isId) "Sektor" else "Sectors"
+                                    } else {
+                                        if (isId) "Rata" else "Flat"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (useSectorClusters) tpColors.blueAccent else tpColors.textSecondary
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }

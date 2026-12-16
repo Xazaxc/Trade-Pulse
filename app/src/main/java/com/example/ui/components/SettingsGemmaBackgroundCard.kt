@@ -63,6 +63,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AppCheckConnectionStatus
+import com.example.data.FirebaseAiDiagnostics
+import com.example.data.GeminiAiService
 import com.example.domain.GemmaBackgroundRole
 import com.example.domain.GemmaBackgroundState
 import com.example.ui.theme.AppleAmber
@@ -573,6 +576,41 @@ private fun SettingsGemmaBackgroundCard(
                                     fontWeight = FontWeight.Bold,
                                     color = if (state.cloudEngineReady) tpColors.greenText else tpColors.blueOnSoft
                                 )
+                            )
+                        }
+                    }
+
+                    val cloudDiag = GeminiAiService.lastCloudErrorSummary
+                        ?: FirebaseAiDiagnostics.lastDiagnosticMessage.takeIf {
+                            FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.TOKEN_FAILED ||
+                                FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.CONFIG_ERROR
+                        }
+                    if (!cloudDiag.isNullOrBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(tpColors.amberSoft)
+                                .border(0.5.dp, tpColors.amberAccent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Info,
+                                contentDescription = null,
+                                tint = tpColors.amberAccent,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = cloudDiag,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.5.sp,
+                                    color = tpColors.amberText,
+                                    lineHeight = 14.sp
+                                ),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }

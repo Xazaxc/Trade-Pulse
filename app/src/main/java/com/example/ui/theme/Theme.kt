@@ -204,96 +204,96 @@ fun liquidGlassLensSpec(
 ): LiquidGlassLensSpec = when (mode) {
     LiquidGlassMode.CLEAR -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0x6638A0FF),
-            fillMid = Color(0x470A84FF),
-            fillBottom = Color(0x5E0055CC),
+            fillTop = Color(0x665AC8FA),
+            fillMid = Color(0x520A84FF),
+            fillBottom = Color(0x61007AFF),
             specularDome = Color(0xBDFFFFFF),
-            causticGlow = Color(0x6164D2FF),
+            causticGlow = Color(0x6664D2FF),
             rimTop = Color(0xF5FFFFFF),
-            rimBottom = Color(0x8064B5FF),
-            outerContour = Color(0x6680C8FF),
-            dispersionCool = Color(0x5964D2FF),      // Vivid crystal dispersion
-            dispersionWarm = Color(0x38FFD6A5),
-            shadowTint = Color(0x59002B66),
+            rimBottom = Color(0x8A7AC7FF),
+            outerContour = Color(0x6E85CCFF),
+            dispersionCool = Color(0x5964D2FF),
+            dispersionWarm = Color(0x33FFD6A5),
+            shadowTint = Color(0x470A84FF),
             activeInk = Color(0xFFFFFFFF)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0x6B2196FF),
-            fillMid = Color(0x4D007AFF),
-            fillBottom = Color(0x66005EE0),
+            fillTop = Color(0x615AC8FA),
+            fillMid = Color(0x4A007AFF),
+            fillBottom = Color(0x5C0A84FF),
             specularDome = Color(0xF5FFFFFF),
-            causticGlow = Color(0x5938BDF8),
+            causticGlow = Color(0x5964D2FF),
             rimTop = Color(0xFFFFFFFF),
-            rimBottom = Color(0x8F4DA3FF),
-            outerContour = Color(0x590066DB),
+            rimBottom = Color(0x9466B3FF),
+            outerContour = Color(0x5C007AFF),
             dispersionCool = Color(0x4D007AFF),
-            dispersionWarm = Color(0x2EFF9F0A),
-            shadowTint = Color(0x400052B4),
-            activeInk = Color(0xFF003B99)            // High-contrast deep Apple Blue on clear tinted glass
+            dispersionWarm = Color(0x24FF9F0A),
+            shadowTint = Color(0x38007AFF),
+            activeInk = Color(0xFF007AFF)            // Standard bright Apple System Blue ink on airy clear glass
         )
     }
 
     LiquidGlassMode.REGULAR -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0x9E2E9BFF),
-            fillMid = Color(0x800A84FF),
-            fillBottom = Color(0x940055CC),
+            fillTop = Color(0x9940A9FF),
+            fillMid = Color(0x850A84FF),
+            fillBottom = Color(0x94007AFF),
             specularDome = Color(0xCCFFFFFF),
-            causticGlow = Color(0x5964D2FF),
-            rimTop = Color(0xEBFFFFFF),
-            rimBottom = Color(0x8070BEFF),
-            outerContour = Color(0x7064B5FF),
+            causticGlow = Color(0x6164D2FF),
+            rimTop = Color(0xF0FFFFFF),
+            rimBottom = Color(0x8A78C4FF),
+            outerContour = Color(0x7570BEFF),
             dispersionCool = Color(0x4D64D2FF),
-            dispersionWarm = Color(0x2EFFD8A8),
-            shadowTint = Color(0x66002E70),
+            dispersionWarm = Color(0x29FFD8A8),
+            shadowTint = Color(0x520A84FF),
             activeInk = Color(0xFFFFFFFF)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0xA62196FF),
-            fillMid = Color(0x8A007AFF),
-            fillBottom = Color(0x9E0058D6),
-            specularDome = Color(0xF2FFFFFF),
-            causticGlow = Color(0x6164D2FF),
+            fillTop = Color(0x9E38A5FF),
+            fillMid = Color(0x8C007AFF),
+            fillBottom = Color(0x9C0A84FF),
+            specularDome = Color(0xF5FFFFFF),
+            causticGlow = Color(0x6664D2FF),
             rimTop = Color(0xFFFFFFFF),
-            rimBottom = Color(0x9966B3FF),
-            outerContour = Color(0x660055CC),
+            rimBottom = Color(0x9970BEFF),
+            outerContour = Color(0x66007AFF),
             dispersionCool = Color(0x47007AFF),
-            dispersionWarm = Color(0x24FF9F0A),
-            shadowTint = Color(0x4A0052B4),
-            activeInk = Color(0xFFFFFFFF)            // Crisp high-contrast white on tinted Apple Blue glass
+            dispersionWarm = Color(0x20FF9F0A),
+            shadowTint = Color(0x40007AFF),
+            activeInk = Color(0xFFFFFFFF)            // Crisp white ink on standard bright Apple System Blue glass
         )
     }
 
     LiquidGlassMode.TINTED -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0xCC0A84FF),
-            fillMid = Color(0xB80070F0),
-            fillBottom = Color(0xC7004EC2),
-            specularDome = Color(0x99FFFFFF),
-            causticGlow = Color(0x4764D2FF),
-            rimTop = Color(0xD9FFFFFF),
-            rimBottom = Color(0x755EA8FF),
-            outerContour = Color(0x7A70B8FF),
-            dispersionCool = Color(0x3364B5FF),
+            fillTop = Color(0xCC2E9BFF),
+            fillMid = Color(0xBF0A84FF),
+            fillBottom = Color(0xCC007AFF),
+            specularDome = Color(0xA6FFFFFF),
+            causticGlow = Color(0x5264D2FF),
+            rimTop = Color(0xE0FFFFFF),
+            rimBottom = Color(0x806EB8FF),
+            outerContour = Color(0x8075C2FF),
+            dispersionCool = Color(0x3864B5FF),
             dispersionWarm = Color(0x1FFFE0B2),
-            shadowTint = Color(0x73002966),
+            shadowTint = Color(0x5C0A84FF),
             activeInk = Color(0xFFFFFFFF)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0xD60A84FF),
+            fillTop = Color(0xD12E9BFF),
             fillMid = Color(0xC7007AFF),
-            fillBottom = Color(0xD60055D4),
-            specularDome = Color(0xE0FFFFFF),
-            causticGlow = Color(0x4D64D2FF),
+            fillBottom = Color(0xD10A84FF),
+            specularDome = Color(0xE6FFFFFF),
+            causticGlow = Color(0x5264D2FF),
             rimTop = Color(0xF5FFFFFF),
-            rimBottom = Color(0x8F4D9EFF),
-            outerContour = Color(0x73004BB8),
-            dispersionCool = Color(0x33007AFF),
+            rimBottom = Color(0x9466B3FF),
+            outerContour = Color(0x73007AFF),
+            dispersionCool = Color(0x38007AFF),
             dispersionWarm = Color(0x1AFFFFFF),
-            shadowTint = Color(0x520046A8),
+            shadowTint = Color(0x47007AFF),
             activeInk = Color(0xFFFFFFFF)
         )
     }
@@ -321,25 +321,25 @@ object ConcentricTokens {
  * (eliminates harsh white boxes and maroon loss tones on blue hero cards).
  */
 object AppleHigHeroPalette {
-    val LightBlueGradient = listOf(Color(0xFF2196FF), Color(0xFF0A84FF), Color(0xFF0062D6))
-    val DarkBlueGradient = listOf(Color(0xFF0A84FF), Color(0xFF0066D6), Color(0xFF00449E))
+    val LightBlueGradient = listOf(Color(0xFF33A0FF), Color(0xFF0A84FF), Color(0xFF007AFF))
+    val DarkBlueGradient = listOf(Color(0xFF1A8CFF), Color(0xFF0A84FF), Color(0xFF0066E6))
 
-    val GlassWellBg = Color.White.copy(alpha = 0.15f)
+    val GlassWellBg = Color.White.copy(alpha = 0.14f)
     val GlassSubTileBg = Color.White.copy(alpha = 0.12f)
-    val GlassWellBorder = Color.White.copy(alpha = 0.24f)
+    val GlassWellBorder = Color.White.copy(alpha = 0.25f)
     val HeroTextPrimary = Color.White
-    val HeroTextSecondary = Color.White.copy(alpha = 0.86f)
+    val HeroTextSecondary = Color.White.copy(alpha = 0.88f)
     val HeroAddButtonBg = Color.White
-    val HeroAddButtonContent = Color(0xFF0062D6)
+    val HeroAddButtonContent = Color(0xFF007AFF)
 
-    // Gain & Coral Red Loss Badges on Blue Hero (WCAG AA+ legible, never dark maroon)
-    val HeroGainBg = Color(0xFF34C759).copy(alpha = 0.28f)
-    val HeroGainBorder = Color(0xFF86EFAC).copy(alpha = 0.45f)
-    val HeroGainText = Color(0xFFE8FFF0)
+    // Gain & Coral Red Loss Badges on Blue Hero (vivid Apple Chart green/red, WCAG AA+ legible)
+    val HeroGainBg = Color(0xFF30D158).copy(alpha = 0.30f)
+    val HeroGainBorder = Color(0xFF66F08A).copy(alpha = 0.50f)
+    val HeroGainText = Color(0xFFEBFFF1)
 
-    val HeroLossBg = Color(0xFFFF5252).copy(alpha = 0.30f)
-    val HeroLossBorder = Color(0xFFFFA8A8).copy(alpha = 0.50f)
-    val HeroLossText = Color(0xFFFFE8E6)
+    val HeroLossBg = Color(0xFFFF453A).copy(alpha = 0.32f)
+    val HeroLossBorder = Color(0xFFFF9A94).copy(alpha = 0.52f)
+    val HeroLossText = Color(0xFFFFECEA)
 }
 
 /**
@@ -357,16 +357,16 @@ data class QuantBadgeStyle(
 object QuantActionPalette {
     fun buy(isDark: Boolean): QuantBadgeStyle = if (isDark) {
         QuantBadgeStyle(
-            background = Color(0x2E16A34A),
-            foreground = Color(0xFF4ADE80),
-            border = Color(0x574ADE80),
+            background = Color(0x2E30D158),
+            foreground = Color(0xFF30D158),
+            border = Color(0x5C30D158),
             symbol = "▲"
         )
     } else {
         QuantBadgeStyle(
-            background = Color(0xFFE6F7EC),
-            foreground = Color(0xFF0A6B30),
-            border = Color(0x4716A34A),
+            background = Color(0xFFE6F9EC),
+            foreground = Color(0xFF28B84E),
+            border = Color(0x5234C759),
             symbol = "▲"
         )
     }
@@ -374,31 +374,31 @@ object QuantActionPalette {
     fun sell(isDark: Boolean): QuantBadgeStyle = if (isDark) {
         QuantBadgeStyle(
             background = Color(0x33FF453A),
-            foreground = Color(0xFFFF7A72),
-            border = Color(0x57FF7A72),
+            foreground = Color(0xFFFF453A),
+            border = Color(0x5CFF453A),
             symbol = "▼"
         )
     } else {
         QuantBadgeStyle(
-            background = Color(0xFFFEECEB),
-            foreground = Color(0xFFC01E1E),
-            border = Color(0x47EF4444),
+            background = Color(0xFFFFECEB),
+            foreground = Color(0xFFF03227),
+            border = Color(0x52FF3B30),
             symbol = "▼"
         )
     }
 
     fun hold(isDark: Boolean): QuantBadgeStyle = if (isDark) {
         QuantBadgeStyle(
-            background = Color(0x2EF59E0B),
-            foreground = Color(0xFFFBBF24),
-            border = Color(0x52FBBF24),
+            background = Color(0x2EFF9F0A),
+            foreground = Color(0xFFFF9F0A),
+            border = Color(0x57FF9F0A),
             symbol = "●"
         )
     } else {
         QuantBadgeStyle(
-            background = Color(0xFFFEF4E2),
-            foreground = Color(0xFFA15C07),
-            border = Color(0x4DF59E0B),
+            background = Color(0xFFFFF4E2),
+            foreground = Color(0xFFE08600),
+            border = Color(0x52FF9500),
             symbol = "●"
         )
     }

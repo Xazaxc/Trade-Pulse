@@ -339,14 +339,14 @@ fun PortfolioQuantRiskCard(
                         label = "VaR 95% (${mc.horizonDays}D)",
                         value = "-${fmt1(mc.var95Pct)}%",
                         subValue = fmtMoney(mc.var95AmountUsd),
-                        accent = AppleAmber,
+                        accent = tpColors.amberAccent,
                         modifier = Modifier.weight(1f)
                     )
                     QuantRiskWell(
                         label = "CVaR 95% (Tail)",
                         value = "-${fmt1(mc.cvar95Pct)}%",
                         subValue = fmtMoney(mc.cvar95AmountUsd),
-                        accent = AppleRed,
+                        accent = tpColors.redAccent,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -358,14 +358,14 @@ fun PortfolioQuantRiskCard(
                         label = "VaR 99% (Extreme)",
                         value = "-${fmt1(mc.var99Pct)}%",
                         subValue = "Vol ${fmt1(report.annualizedPortfolioVolPct)}%/yr",
-                        accent = AppleRed,
+                        accent = tpColors.redAccent,
                         modifier = Modifier.weight(1f)
                     )
                     QuantRiskWell(
                         label = if (isId) "Skor Diversifikasi" else "Diversification",
                         value = "${corr.diversificationScore}/100",
                         subValue = "Avg r = ${fmt2(corr.averagePairwiseCorrelation)}",
-                        accent = if (corr.diversificationScore >= 60) AppleGreen else AppleAmber,
+                        accent = if (corr.diversificationScore >= 60) tpColors.greenAccent else tpColors.amberAccent,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -394,13 +394,13 @@ fun PortfolioQuantRiskCard(
                     )
                     Text(
                         text = "Risk Par",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = AppleSystemBlue),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = tpColors.blueAccent),
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
                         text = "Black-Lit",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = AppleGreen),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = tpColors.greenAccent),
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(1f)
                     )
@@ -426,13 +426,13 @@ fun PortfolioQuantRiskCard(
                         )
                         Text(
                             text = "${fmt1(row.riskParityWeightPct)}%",
-                            style = TabularMonoTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AppleSystemBlue),
+                            style = TabularMonoTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tpColors.blueAccent),
                             textAlign = TextAlign.End,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = "${fmt1(row.blackLittermanWeightPct)}%",
-                            style = TabularMonoTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AppleGreen),
+                            style = TabularMonoTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = tpColors.greenAccent),
                             textAlign = TextAlign.End,
                             modifier = Modifier.weight(1f)
                         )
@@ -524,10 +524,10 @@ fun PortfolioQuantRiskCard(
                             corr.matrix[r].forEachIndexed { c, corrVal ->
                                 val cellColor = when {
                                     r == c -> tpColors.surfaceWell
-                                    corrVal >= 0.70 -> AppleRed.copy(alpha = 0.28f)
-                                    corrVal >= 0.35 -> AppleAmber.copy(alpha = 0.24f)
-                                    corrVal <= 0.0 -> AppleGreen.copy(alpha = 0.28f)
-                                    else -> AppleSystemBlue.copy(alpha = 0.18f)
+                                    corrVal >= 0.70 -> tpColors.redAccent.copy(alpha = 0.28f)
+                                    corrVal >= 0.35 -> tpColors.amberAccent.copy(alpha = 0.24f)
+                                    corrVal <= 0.0 -> tpColors.greenAccent.copy(alpha = 0.28f)
+                                    else -> tpColors.blueAccent.copy(alpha = 0.20f)
                                 }
                                 Box(
                                     modifier = Modifier

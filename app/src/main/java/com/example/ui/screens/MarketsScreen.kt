@@ -415,7 +415,7 @@ fun MarketsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = bodyStartPad, end = horizPad, top = 10.dp, bottom = 4.dp)
+                            .padding(start = bodyStartPad, end = horizPad, top = 6.dp, bottom = 2.dp)
                     ) {
                         PersistentHoldingsSummaryWidget(
                             summary = holdingsSummary,
@@ -436,7 +436,7 @@ fun MarketsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = bodyStartPad, end = horizPad, top = 8.dp, bottom = 6.dp)
+                            .padding(start = bodyStartPad, end = horizPad, top = 4.dp, bottom = 4.dp)
                             .horizontalScroll(rememberScrollState())
                             .testTag("markets_section_tab_bar"),
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -468,8 +468,8 @@ fun MarketsScreen(
                                             if (isSelected) {
                                                 Modifier.background(
                                                     Brush.horizontalGradient(
-                                                        if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                                        else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                                        if (tpColors.isDark) listOf(Color(0xFF2E9BFF), Color(0xFF0A84FF))
+                                                        else listOf(Color(0xFF33A0FF), Color(0xFF007AFF))
                                                     ),
                                                     CircleShape
                                                 )

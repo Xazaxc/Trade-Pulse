@@ -153,9 +153,9 @@ fun PsychologyStudioCard(
         }
     }
 
-    // Calm, low-glare Apple HIG mindset palette (eye-friendly in both Light & Dark themes)
-    val calmEmerald = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
-    val calmEmeraldSoft = calmEmerald.copy(alpha = if (tpColors.isDark) 0.14f else 0.10f)
+    // Vivid Apple Chart semantic accents matching the candlestick & market palette
+    val chartGreen = tpColors.greenAccent
+    val chartGreenSoft = chartGreen.copy(alpha = if (tpColors.isDark) 0.16f else 0.13f)
 
     Ios3DCard(
         modifier = modifier
@@ -225,15 +225,15 @@ fun PsychologyStudioCard(
 
                 Surface(
                     shape = CircleShape,
-                    color = calmEmeraldSoft,
-                    border = BorderStroke(0.75.dp, calmEmerald.copy(alpha = 0.28f))
+                    color = chartGreenSoft,
+                    border = BorderStroke(0.75.dp, chartGreen.copy(alpha = 0.34f))
                 ) {
                     Text(
                         text = if (isId) "Sinkron App" else "App Synced",
                         style = TabularMonoTextStyle.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = calmEmerald
+                            color = chartGreen
                         ),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
@@ -264,8 +264,8 @@ fun PsychologyStudioCard(
                             .background(
                                 brush = if (selected) {
                                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                                        if (tpColors.isDark) listOf(Color(0xFF1A8CFF), Color(0xFF0A66D6))
-                                        else listOf(Color(0xFF0A84FF), Color(0xFF0062CC))
+                                        if (tpColors.isDark) listOf(Color(0xFF2E9BFF), Color(0xFF0A84FF))
+                                        else listOf(Color(0xFF33A0FF), Color(0xFF007AFF))
                                     )
                                 } else {
                                     androidx.compose.ui.graphics.Brush.verticalGradient(
@@ -421,7 +421,7 @@ private fun PsychologyProfileOverviewSection(
                     )
                 )
                 HorizontalDivider(color = tpColors.hairline.copy(alpha = 0.6f))
-                val calmBlindSpotTone = if (tpColors.isDark) Color(0xFFE5B567) else Color(0xFFA86B1D)
+                val blindSpotAccent = tpColors.amberAccent
                 Text(
                     text = if (isId) {
                         "Titik Buta Utama: ${profile.dominantBlindSpotId}"
@@ -429,7 +429,7 @@ private fun PsychologyProfileOverviewSection(
                         "Primary Blind Spot: ${profile.dominantBlindSpotEn}"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = calmBlindSpotTone,
+                        color = blindSpotAccent,
                         fontWeight = FontWeight.SemiBold,
                         lineHeight = 16.sp
                     )
@@ -448,10 +448,10 @@ private fun PsychologyProfileOverviewSection(
             }
         }
 
-        // 6 Cognitive Bias Bars — Eye-Friendly Calm Semantic Palette
-        val calmGreen = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
-        val calmBlue = if (tpColors.isDark) Color(0xFF72B4FA) else Color(0xFF2B6FD6)
-        val calmRose = if (tpColors.isDark) Color(0xFFE88480) else Color(0xFFC2545B)
+        // 6 Cognitive Bias Bars — Vivid Apple Chart Green / Blue / Red Palette
+        val chartGreen = tpColors.greenAccent
+        val chartBlue = tpColors.blueAccent
+        val chartRed = tpColors.redAccent
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(
                 text = if (isId) "Peta 6 Dimensi Pola Pikir" else "6 Cognitive Bias Dimensions",
@@ -462,12 +462,12 @@ private fun PsychologyProfileOverviewSection(
             )
             profile.biasDimensions().forEach { dim ->
                 val barColor = when {
-                    dim.score >= 70 -> calmGreen
-                    dim.score >= 52 -> calmBlue
-                    else -> calmRose
+                    dim.score >= 70 -> chartGreen
+                    dim.score >= 52 -> chartBlue
+                    else -> chartRed
                 }
-                val softPillBg = barColor.copy(alpha = if (tpColors.isDark) 0.15f else 0.10f)
-                val softTrackBg = barColor.copy(alpha = if (tpColors.isDark) 0.16f else 0.11f)
+                val softPillBg = barColor.copy(alpha = if (tpColors.isDark) 0.18f else 0.13f)
+                val softTrackBg = barColor.copy(alpha = if (tpColors.isDark) 0.18f else 0.13f)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -674,7 +674,7 @@ private fun PsychologyInteractiveQuizSection(
         }
 
         // Clickable step indicators
-        val calmEmerald = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
+        val chartGreen = tpColors.greenAccent
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -690,7 +690,7 @@ private fun PsychologyInteractiveQuizSection(
                         .background(
                             when {
                                 isCurrent -> purpleAccent
-                                isDone -> calmEmerald
+                                isDone -> chartGreen
                                 else -> tpColors.subtleSurface
                             }
                         )
@@ -1174,10 +1174,10 @@ private fun LivePricePredictionLabSection(
                     }
                 }
 
-                // Direction Chips — Calm Eye-Friendly Palette
-                val calmGreen = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
-                val calmRose = if (tpColors.isDark) Color(0xFFE88480) else Color(0xFFC2545B)
-                val calmAmber = if (tpColors.isDark) Color(0xFFE5B567) else Color(0xFFA86B1D)
+                // Direction Chips — Vivid Apple Chart Palette
+                val chartGreen = tpColors.greenAccent
+                val chartRed = tpColors.redAccent
+                val chartAmber = tpColors.amberAccent
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1185,14 +1185,14 @@ private fun LivePricePredictionLabSection(
                     PredictionDirection.entries.forEach { dir ->
                         val active = selectedDir == dir
                         val accent = when (dir) {
-                            PredictionDirection.BULLISH -> calmGreen
-                            PredictionDirection.BEARISH -> calmRose
-                            PredictionDirection.SIDEWAYS -> calmAmber
+                            PredictionDirection.BULLISH -> chartGreen
+                            PredictionDirection.BEARISH -> chartRed
+                            PredictionDirection.SIDEWAYS -> chartAmber
                         }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (active) accent.copy(alpha = if (tpColors.isDark) 0.16f else 0.11f) else tpColors.subtleSurface,
-                            border = BorderStroke(if (active) 1.1.dp else 0.75.dp, if (active) accent.copy(alpha = 0.65f) else tpColors.hairline),
+                            color = if (active) accent.copy(alpha = if (tpColors.isDark) 0.18f else 0.13f) else tpColors.subtleSurface,
+                            border = BorderStroke(if (active) 1.1.dp else 0.75.dp, if (active) accent.copy(alpha = 0.72f) else tpColors.hairline),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { selectedDir = dir }
@@ -1298,14 +1298,14 @@ private fun LivePricePredictionLabSection(
                 text = if (isId) "Riwayat Prediksi & Kalibrasi" else "Prediction Calibration History",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = tpColors.textPrimary)
             )
-            val calmGreen = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
-            val calmRose = if (tpColors.isDark) Color(0xFFE88480) else Color(0xFFC2545B)
-            val calmAmber = if (tpColors.isDark) Color(0xFFE5B567) else Color(0xFFA86B1D)
+            val chartGreen = tpColors.greenAccent
+            val chartRed = tpColors.redAccent
+            val chartAmber = tpColors.amberAccent
             predictions.take(6).forEach { item ->
                 val badgeColor = when (item.wasAccurate) {
-                    true -> calmGreen
-                    false -> calmRose
-                    null -> calmAmber
+                    true -> chartGreen
+                    false -> chartRed
+                    null -> chartAmber
                 }
                 val statusLabel = when (item.wasAccurate) {
                     true -> if (isId) "TEPAT" else "HIT"
@@ -1354,7 +1354,7 @@ private fun LivePricePredictionLabSection(
                             )
                         }
                         IconButton(onClick = { onDeletePrediction(item.id) }) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = calmRose)
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = chartRed)
                         }
                     }
                 }

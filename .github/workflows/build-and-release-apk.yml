@@ -352,14 +352,15 @@ jobs:
           tag = f"v{ver}"
 
           updated_items = [
-              "Model Gemini AI disesuaikan ke Gemini 3.8 Flash & Gemini 3.5 Flash-Lite dengan kuota token output aman dan warm-up App Check reCAPTCHA untuk APK rilis GitHub.",
-              "Kartu depan Total Kekayaan disederhanakan agar fokus menampilkan Total Kekayaan, kurva kekayaan, dan akses cepat Detail Portofolio & Riwayat Harga.",
-              "Palet warna hijau & merah pada Profil Pikir (Psikologi) diperhalus agar lebih nyaman di mata di mode Terang maupun Gelap.",
-              "Tab dan chip Liquid Glass di Pasar, Portofolio, & Detail Aset dipisahkan rapi dengan lensa geser berwarna biru halus."
+              "Perbaikan menyeluruh Gemini AI (streaming Firebase AI Logic, perbaikan penanganan timeout failover, retry App Check otomatis, & pesan error diagnostik jelas).",
+              "Redesain penuh kartu Total Kekayaan dengan teks bahasa Indonesia yang lebih natural, kurva Bezier bercahaya, garis acuan, dan rentang Terendah/Tertinggi.",
+              "Lensa geser Liquid Glass navigasi menggunakan biru standar Apple yang cerah dan jernih.",
+              "Penyegaran warna hijau, merah, dan biru yang lebih cerah sesuai warna chart di Psikologi, badge Beli/Jual, dan Kuantitatif.",
+              "Pemisahan kapsul Liquid Glass pada timeframe (1D/1W/1M/YTD) dan kontrol Heatmap Watchlist agar tidak lagi menyatu."
           ]
           new_items = [
-              "Verifikasi otomatis Firebase AI Logic App Check (recaptcha_site_key) dan sertifikat signing SHA-1 permanen di pipeline GitHub Release.",
-              "Pemulihan otomatis token App Check pada cold-start agar AI langsung aktif setelah update OTA lewat GitHub."
+              "Diagnostik live App Check & Gemini Cloud pada tab Alur Langsung agar status koneksi AI selalu transparan.",
+              "Verifikasi otomatis Firebase AI Logic App Check (recaptcha_site_key) dan sertifikat signing SHA-1 permanen di pipeline GitHub Release."
           ]
 
           manifest = {
@@ -421,14 +422,15 @@ jobs:
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
             echo "#### Yang Diperbarui"
-            echo "- Model Gemini AI disesuaikan ke Gemini 3.8 Flash & Gemini 3.5 Flash-Lite dengan kuota token output aman dan warm-up App Check reCAPTCHA untuk APK rilis GitHub."
-            echo "- Kartu depan Total Kekayaan disederhanakan agar fokus menampilkan Total Kekayaan, kurva kekayaan, dan akses cepat Detail Portofolio & Riwayat Harga."
-            echo "- Palet warna hijau & merah pada Profil Pikir (Psikologi) diperhalus agar lebih nyaman di mata di mode Terang maupun Gelap."
-            echo "- Tab dan chip Liquid Glass di Pasar, Portofolio, & Detail Aset dipisahkan rapi dengan lensa geser berwarna biru halus."
+            echo "- Perbaikan menyeluruh Gemini AI (streaming Firebase AI Logic, perbaikan penanganan timeout failover, retry App Check otomatis, & pesan error diagnostik jelas)."
+            echo "- Redesain penuh kartu Total Kekayaan dengan teks bahasa Indonesia yang lebih natural, kurva Bezier bercahaya, garis acuan, dan rentang Terendah/Tertinggi."
+            echo "- Lensa geser Liquid Glass navigasi menggunakan biru standar Apple yang cerah dan jernih."
+            echo "- Penyegaran warna hijau, merah, dan biru yang lebih cerah sesuai warna chart di Psikologi, badge Beli/Jual, dan Kuantitatif."
+            echo "- Pemisahan kapsul Liquid Glass pada timeframe (1D/1W/1M/YTD) dan kontrol Heatmap Watchlist agar tidak lagi menyatu."
             echo ""
             echo "#### Yang Baru"
+            echo "- Diagnostik live App Check & Gemini Cloud pada tab Alur Langsung agar status koneksi AI selalu transparan."
             echo "- Verifikasi otomatis Firebase AI Logic App Check (recaptcha_site_key) dan sertifikat signing SHA-1 permanen di pipeline GitHub Release."
-            echo "- Pemulihan otomatis token App Check pada cold-start agar AI langsung aktif setelah update OTA lewat GitHub."
             echo ""
             echo "#### Cara Install / Update di Android"
             echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Auto Update via GitHub** lalu tekan **Check Update → Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."

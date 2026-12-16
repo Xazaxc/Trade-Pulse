@@ -189,10 +189,10 @@ fun PersistentHoldingsSummaryWidget(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Top Header Row
+            // Minimal Header Row: Total Kekayaan + Quick Add CTA
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -221,62 +221,35 @@ fun PersistentHoldingsSummaryWidget(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AccountBalanceWallet,
-                            contentDescription = if (isId) "Ringkasan Aset Saya" else "My Holdings Summary",
+                            contentDescription = if (isId) "Total Kekayaan" else "Total Wealth",
                             tint = Color.White,
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                        Text(
-                            text = if (isId) "RINGKASAN KEKAYAAN" else "HOLDINGS SUMMARY",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 0.75.sp,
-                                color = heroHeaderInk
-                            ),
-                            maxLines = 1,
-                            onTextLayout = {
-                                reportSelfHealTextLayout(
-                                    screenId = "markets_wealth_card",
-                                    nodeId = "wealth_header_label",
-                                    role = com.example.domain.UiScreenRole.PORTFOLIO_ANALYTICS,
-                                    maxLines = 1,
-                                    result = it
-                                )
-                            }
-                        )
-                        Text(
-                            text = if (combinedPositionsCount > 0) {
-                                if (isId) {
-                                    if (goldPositionsCount > 0) {
-                                        "$combinedPositionsCount posisi (incl. Emas) • $updatedLabel"
-                                    } else {
-                                        "$combinedPositionsCount posisi aktif • $updatedLabel"
-                                    }
-                                } else {
-                                    if (goldPositionsCount > 0) {
-                                        "$combinedPositionsCount positions (incl. Gold) • $updatedLabel"
-                                    } else {
-                                        "$combinedPositionsCount active positions • $updatedLabel"
-                                    }
-                                }
-                            } else {
-                                if (isId) "Pantau saham, kripto & emas otomatis" else "Track stocks, crypto & gold live"
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = heroHeaderSubInk
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = if (isId) "Total Kekayaan" else "Total Wealth",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 0.2.sp,
+                            color = heroHeaderInk
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = {
+                            reportSelfHealTextLayout(
+                                screenId = "markets_wealth_card",
+                                nodeId = "wealth_header_label",
+                                role = com.example.domain.UiScreenRole.PORTFOLIO_ANALYTICS,
+                                maxLines = 1,
+                                result = it
+                            )
+                        }
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Only contrasting white primary action pill on the all-blue hero card
+                // Contrasting white primary action pill on the all-blue hero card
                 FilledTonalButton(
                     onClick = onQuickAddHolding,
                     shape = CircleShape,
@@ -302,356 +275,142 @@ fun PersistentHoldingsSummaryWidget(
                 }
             }
 
-            if (combinedPositionsCount == 0) {
-                // High-density quick-start translucent blue glass well + 2 live conversion metrics
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(innerWellShape)
-                        .background(glassWellBg)
-                        .border(1.dp, glassBorder, innerWellShape)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = if (isId) "Mulai Catat Kekayaan Anda" else "Start Tracking Your Wealth",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = heroInk
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (isId) {
-                                    "Ketuk + Tambah untuk memantau laba-rugi saham, kripto & emas secara otomatis."
-                                } else {
-                                    "Tap + Add to compute live P&L across stocks, crypto & gold."
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = heroSubInk,
-                                    lineHeight = 15.sp
-                                ),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.22f),
-                            border = BorderStroke(1.dp, glassBorder),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .clip(CircleShape)
-                                .clickable(onClick = onOpenPortfolio)
-                                .testTag("main_holdings_open_portfolio_button")
-                        ) {
-                            Text(
-                                text = if (isId) "Portofolio" else "Portfolio",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = heroInk
-                                ),
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
-                            )
-                        }
+            // Focused Total Wealth Amount + Total Wealth Curve inside translucent glass well
+            val totalWealthFormatted = formatUnifiedCurrency(combinedAssetValueUsd, false)
+            val curveTimeline = remember(summary.historicalValueTimeline, combinedAssetValueUsd, combinedCostBasisUsd) {
+                when {
+                    summary.historicalValueTimeline.size >= 2 -> summary.historicalValueTimeline
+                    combinedAssetValueUsd > 0.0 -> {
+                        val base = combinedCostBasisUsd.takeIf { it > 0.0 } ?: combinedAssetValueUsd
+                        listOf(base, combinedAssetValueUsd)
                     }
-
-                    // Crisp 2-metric Bento bar inside Translucent Blue Glass
-                    EqualHeightBentoRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalSpacing = 8.dp
-                    ) {
-                        WealthMiniStatTile(
-                            label = if (isId) "Total Modal Pokok" else "Cost Basis",
-                            value = formatUnifiedCurrency(0.0, false),
-                            valueColor = heroInk,
-                            bgColor = glassSubTileBg,
-                            borderColor = glassBorder,
-                            shape = subTileShape,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        WealthMiniStatTile(
-                            label = if (isId) "Kurs USD/IDR Live" else "Live USD/IDR",
-                            value = "Rp ${String.format(Locale.US, "%,.0f", effectiveRate)}",
-                            valueColor = Color(0xFFE0F2FE),
-                            bgColor = glassSubTileBg,
-                            borderColor = glassBorder,
-                            shape = subTileShape,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    else -> emptyList()
                 }
-            } else {
-                // Active Holdings: Hero Total Wealth + Sparkline + 2-Stat Bento Strip inside Blue Glass
-                val totalWealthFormatted = formatUnifiedCurrency(combinedAssetValueUsd, false)
-                val stackSparkline = summary.historicalValueTimeline.size >= 2 &&
-                    (adaptive.screenWidthDp < 350f || fontScale >= 1.20f || totalWealthFormatted.length >= 16)
+            }
+            val curvePositive = if (summary.historicalValueTimeline.size >= 2) histPositive else pnlPositive
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(innerWellShape)
-                        .background(glassWellBg)
-                        .border(1.dp, glassBorder, innerWellShape)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = if (goldPositionsCount > 0) {
-                                    if (isId) "Total Kekayaan (Aset + Emas)" else "Total Wealth (Assets + Gold)"
-                                } else {
-                                    if (isId) "Total Nilai Kekayaan Aktif" else "Total Active Asset Value"
-                                },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = heroSubInk,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            AutoFitSingleLineText(
-                                text = totalWealthFormatted,
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 24.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = heroInk,
-                                    letterSpacing = (-0.5).sp
-                                ),
-                                minFontSize = 15.sp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("main_holdings_total_value_text"),
-                                screenId = "markets_wealth_card",
-                                nodeId = "wealth_total_value"
-                            )
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f, fill = false)
-                                        .clip(CircleShape)
-                                        .background(if (pnlPositive) gainBadgeBg else lossBadgeBg)
-                                        .border(
-                                            0.85.dp,
-                                            if (pnlPositive) gainBadgeBorder else lossBadgeBorder,
-                                            CircleShape
-                                        )
-                                ) {
-                                    val sign = if (pnlPositive) "+" else "-"
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.5.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (pnlPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
-                                            contentDescription = null,
-                                            tint = if (pnlPositive) gainBadgeInk else lossBadgeInk,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        AutoFitSingleLineText(
-                                            text = "$sign${formatUnifiedCurrency(abs(combinedPnlUsd), true)} (${PriceFormatter.formatPercent(combinedPnlPct)})",
-                                            style = TabularMonoTextStyle.copy(
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = if (pnlPositive) gainBadgeInk else lossBadgeInk
-                                            ),
-                                            minFontSize = 9.sp,
-                                            screenId = "markets_wealth_card",
-                                            nodeId = "wealth_pnl_badge"
-                                        )
-                                    }
-                                }
-
-                                if (summary.historicalValueTimeline.size >= 2) {
-                                    val hPrefix = if (histPositive) "▲ +" else "▼ "
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(if (histPositive) gainBadgeBg else lossBadgeBg)
-                                            .border(
-                                                0.75.dp,
-                                                if (histPositive) gainBadgeBorder else lossBadgeBorder,
-                                                CircleShape
-                                            )
-                                            .padding(horizontal = 7.dp, vertical = 3.dp)
-                                    ) {
-                                        Text(
-                                            text = "$hPrefix${PriceFormatter.formatPercent(summary.historicalChangePct)}",
-                                            style = TabularMonoTextStyle.copy(
-                                                fontSize = 10.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (histPositive) gainBadgeInk else lossBadgeInk
-                                            ),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (summary.historicalValueTimeline.size >= 2 && !stackSparkline) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            HoldingsHistorySparkline(
-                                values = summary.historicalValueTimeline,
-                                lineColor = if (histPositive) Color(0xFF86EFAC) else Color(0xFFFFB4AE),
-                                modifier = Modifier
-                                    .width(84.dp)
-                                    .height(46.dp)
-                            )
-                        }
-                    }
-
-                    if (stackSparkline) {
-                        HoldingsHistorySparkline(
-                            values = summary.historicalValueTimeline,
-                            lineColor = if (histPositive) Color(0xFF86EFAC) else Color(0xFFFFB4AE),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(34.dp)
-                        )
-                    }
-
-                    // High-density 2-tile Modal Pokok + Emas/Histori Bento strip
-                    EqualHeightBentoRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalSpacing = 8.dp
-                    ) {
-                        WealthMiniStatTile(
-                            label = if (isId) "Total Modal Pokok" else "Total Cost Basis",
-                            value = formatUnifiedCurrency(combinedCostBasisUsd, false),
-                            valueColor = heroInk,
-                            bgColor = glassSubTileBg,
-                            borderColor = glassBorder,
-                            shape = subTileShape,
-                            modifier = Modifier.fillMaxWidth(),
-                            nodeId = "wealth_cost_basis"
-                        )
-                        WealthMiniStatTile(
-                            label = if (goldPositionsCount > 0) {
-                                if (isId) "Porsi Emas (${String.format(Locale.US, "%.2f", goldSummary?.totalGrams ?: 0.0)} gr)" else "Gold (${String.format(Locale.US, "%.2f", goldSummary?.totalGrams ?: 0.0)}g)"
-                            } else {
-                                if (isId) "Kurs & Bar Sinkron" else "FX & Synced Bars"
-                            },
-                            value = if (goldPositionsCount > 0) {
-                                formatUnifiedCurrency(goldValueUsd, false)
-                            } else {
-                                "Rp ${String.format(Locale.US, "%,.0f", effectiveRate)} • ${summary.historicalPriceUpdatesCount}"
-                            },
-                            valueColor = if (goldPositionsCount > 0) Color(0xFFFDE68A) else Color(0xFFE0F2FE),
-                            bgColor = glassSubTileBg,
-                            borderColor = glassBorder,
-                            shape = subTileShape,
-                            modifier = Modifier.fillMaxWidth(),
-                            nodeId = "wealth_secondary_metric"
-                        )
-                    }
-                }
-
-                // Top 3 Positions Pill Strip + Gold Portfolio Strip inside Translucent Blue Glass
-                val topPositions = remember(summary.holdings) { summary.holdings.take(3) }
-                if (topPositions.isNotEmpty() || goldPositionsCount > 0) {
-                    Column(
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(innerWellShape)
+                    .background(glassWellBg)
+                    .border(1.dp, glassBorder, innerWellShape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    AutoFitSingleLineText(
+                        text = totalWealthFormatted,
+                        style = TabularMonoTextStyle.copy(
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = heroInk,
+                            letterSpacing = (-0.5).sp
+                        ),
+                        minFontSize = 16.sp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(innerWellShape)
-                            .background(glassWellBg)
-                            .border(1.dp, glassBorder, innerWellShape)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        if (goldPositionsCount > 0 && goldSummary != null) {
-                            GoldMiniSummaryRow(
-                                goldSummary = goldSummary,
-                                formattedValue = formatUnifiedCurrency(goldValueUsd, false),
-                                isId = isId,
-                                onClick = onOpenGoldTab
-                            )
-                            if (topPositions.isNotEmpty()) {
-                                HorizontalDivider(
-                                    thickness = 0.5.dp,
-                                    color = Color.White.copy(alpha = 0.18f),
-                                    modifier = Modifier.padding(horizontal = 4.dp)
+                            .testTag("main_holdings_total_value_text"),
+                        screenId = "markets_wealth_card",
+                        nodeId = "wealth_total_value"
+                    )
+
+                    if (combinedPositionsCount > 0) {
+                        val sign = if (pnlPositive) "+" else "-"
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (pnlPositive) gainBadgeBg else lossBadgeBg)
+                                .border(
+                                    0.85.dp,
+                                    if (pnlPositive) gainBadgeBorder else lossBadgeBorder,
+                                    CircleShape
                                 )
-                            }
-                        }
-                        topPositions.forEachIndexed { idx, holding ->
-                            HoldingMiniSummaryRow(
-                                holding = holding,
-                                formatCurrency = { usd -> formatUnifiedCurrency(usd, false) },
-                                onClick = {
-                                    onSelectAsset(resolveAssetFromHolding(holding))
-                                }
-                            )
-                            if (idx < topPositions.lastIndex) {
-                                HorizontalDivider(
-                                    thickness = 0.5.dp,
-                                    color = Color.White.copy(alpha = 0.18f),
-                                    modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (pnlPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
+                                    contentDescription = null,
+                                    tint = if (pnlPositive) gainBadgeInk else lossBadgeInk,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                AutoFitSingleLineText(
+                                    text = "$sign${formatUnifiedCurrency(abs(combinedPnlUsd), true)} (${PriceFormatter.formatPercent(combinedPnlPct)})",
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (pnlPositive) gainBadgeInk else lossBadgeInk
+                                    ),
+                                    minFontSize = 9.sp,
+                                    screenId = "markets_wealth_card",
+                                    nodeId = "wealth_pnl_badge"
                                 )
                             }
                         }
                     }
                 }
 
-                // Translucent Glass Footer Action Link into Full Portfolio
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f))
-                        .border(1.dp, glassBorder, CircleShape)
-                        .clickable(onClick = onOpenPortfolio)
-                        .minimumInteractiveComponentSize()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .testTag("main_holdings_open_portfolio_button"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = if (isId) "Lihat detail portofolio & riwayat harga" else "View full portfolio & price history",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = heroInk
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                if (curveTimeline.size >= 2) {
+                    HoldingsHistorySparkline(
+                        values = curveTimeline,
+                        lineColor = if (curvePositive) Color(0xFF86EFAC) else Color(0xFFFFB4AE),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(58.dp)
+                            .testTag("main_holdings_wealth_curve")
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = null,
-                        tint = heroInk,
-                        modifier = Modifier.size(16.dp)
+                } else {
+                    Text(
+                        text = if (isId) {
+                            "Ketuk + Tambah untuk mulai memantau kurva total kekayaan Anda."
+                        } else {
+                            "Tap + Add to start tracking your total wealth curve."
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = heroSubInk,
+                            lineHeight = 16.sp
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+
+            // Clean Footer Action Link: Detail Portofolio & Riwayat Harga
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.18f))
+                    .border(1.dp, glassBorder, CircleShape)
+                    .clickable(onClick = onOpenPortfolio)
+                    .minimumInteractiveComponentSize()
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+                    .testTag("main_holdings_open_portfolio_button"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = if (isId) "Detail Portofolio & Riwayat Harga" else "Portfolio Details & Price History",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = heroInk
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    tint = heroInk,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }

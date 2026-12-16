@@ -102,6 +102,16 @@ class MainActivityCrashReproTest {
             composeRule.waitForIdle()
 
             // 3. Exercise Markets minimal-scroll sub-tabs (News & Global Markets/Assets) and category filters
+            val preScrollNodes = composeRule.onAllNodes(hasScrollToKeyAction()).fetchSemanticsNodes()
+            for (idx in preScrollNodes.indices) {
+                val scrolled = runCatching {
+                    composeRule.onAllNodes(hasScrollToKeyAction())[idx].performScrollToKey("markets_section_subtabs")
+                }.isSuccess
+                if (scrolled) {
+                    composeRule.waitForIdle()
+                    break
+                }
+            }
             if (composeRule.onAllNodesWithTag("markets_subtab_news").fetchSemanticsNodes().isNotEmpty()) {
                 composeRule.onNodeWithTag("markets_subtab_news").performScrollTo().performClick()
                 composeRule.waitForIdle()
@@ -112,9 +122,14 @@ class MainActivityCrashReproTest {
             }
 
             val lazyListNodes = composeRule.onAllNodes(hasScrollToKeyAction()).fetchSemanticsNodes()
-            if (lazyListNodes.isNotEmpty()) {
-                composeRule.onAllNodes(hasScrollToKeyAction()).onFirst().performScrollToKey("markets_header")
-                composeRule.waitForIdle()
+            for (idx in lazyListNodes.indices) {
+                val scrolled = runCatching {
+                    composeRule.onAllNodes(hasScrollToKeyAction())[idx].performScrollToKey("markets_header")
+                }.isSuccess
+                if (scrolled) {
+                    composeRule.waitForIdle()
+                    break
+                }
             }
 
             composeRule.onNodeWithTag("filter_CRYPTO").performScrollTo().performClick()

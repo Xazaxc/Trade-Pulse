@@ -216,6 +216,11 @@ jobs:
           else
             echo "::notice::app/google-services.json not present; building APK cleanly with MissingGoogleServicesStrategy.WARN (offline quant & OTA active; set GOOGLE_SERVICES_JSON_BASE64 secret to enable Google Sign-In/Firebase in CI APKs)."
           fi
+          if [ -f app/src/main/res/values/firebase_applet_config.xml ] && grep -q 'recaptcha_site_key' app/src/main/res/values/firebase_applet_config.xml; then
+            echo "Verified Firebase AI Logic App Check config (recaptcha_site_key) present in app/src/main/res/values/firebase_applet_config.xml."
+          else
+            echo "::warning::recaptcha_site_key tidak ditemukan di app/src/main/res/values/firebase_applet_config.xml — Firebase AI Logic pada Release APK membutuhkan App Check."
+          fi
 
       - name: Compute strictly monotonic app version (2.1.x)
         id: version
@@ -347,15 +352,14 @@ jobs:
           tag = f"v{ver}"
 
           updated_items = [
-              "Geometri membulat konsentris Apple HIG 2026 di seluruh kartu, chip, heatmap, dan grafik tanpa sudut kotak tajam.",
-              "Perbaikan alur Sign-In Google Cloud Backup agar akun langsung ter-load dan tersinkronisasi ke Firestore tanpa macet.",
-              "Redesain Macro & Catalyst Analysis bergaya Apple Stocks dengan bento metrik, daftar katalis, dan panel buka-tutup halus.",
-              "Verifikasi sertifikat signing SHA-1 permanen di CI agar update APK langsung menimpa versi lama tanpa uninstall."
+              "Model Gemini AI disesuaikan ke Gemini 3.8 Flash & Gemini 3.5 Flash-Lite dengan kuota token output aman dan warm-up App Check reCAPTCHA untuk APK rilis GitHub.",
+              "Kartu depan Total Kekayaan disederhanakan agar fokus menampilkan Total Kekayaan, kurva kekayaan, dan akses cepat Detail Portofolio & Riwayat Harga.",
+              "Palet warna hijau & merah pada Profil Pikir (Psikologi) diperhalus agar lebih nyaman di mata di mode Terang maupun Gelap.",
+              "Tab dan chip Liquid Glass di Pasar, Portofolio, & Detail Aset dipisahkan rapi dengan lensa geser berwarna biru halus."
           ]
           new_items = [
-              "Deteksi kecocokan sertifikat SHA-1 pada Auto Update GitHub dengan lencana 'Update Langsung (Data Aman)'.",
-              "Indikator loading dan pesan galat OAuth/jaringan yang jelas pada kartu Cloud Backup & Pengaturan.",
-              "Verifikasi integritas SHA-256 & signingSha1 di latest-version.json serta versionCode monoton."
+              "Verifikasi otomatis Firebase AI Logic App Check (recaptcha_site_key) dan sertifikat signing SHA-1 permanen di pipeline GitHub Release.",
+              "Pemulihan otomatis token App Check pada cold-start agar AI langsung aktif setelah update OTA lewat GitHub."
           ]
 
           manifest = {
@@ -417,15 +421,14 @@ jobs:
             echo "- **Commit:** \`${SHORT_SHA}\` — ${COMMIT_MSG}"
             echo ""
             echo "#### Yang Diperbarui"
-            echo "- Geometri membulat konsentris Apple HIG 2026 di seluruh kartu, chip, heatmap, dan grafik tanpa sudut kotak tajam."
-            echo "- Perbaikan alur Sign-In Google Cloud Backup agar akun langsung ter-load dan tersinkronisasi ke Firestore tanpa macet."
-            echo "- Redesain Macro & Catalyst Analysis bergaya Apple Stocks dengan bento metrik, daftar katalis, dan panel buka-tutup halus."
-            echo "- Verifikasi sertifikat signing SHA-1 permanen di CI agar update APK langsung menimpa versi lama tanpa uninstall."
+            echo "- Model Gemini AI disesuaikan ke Gemini 3.8 Flash & Gemini 3.5 Flash-Lite dengan kuota token output aman dan warm-up App Check reCAPTCHA untuk APK rilis GitHub."
+            echo "- Kartu depan Total Kekayaan disederhanakan agar fokus menampilkan Total Kekayaan, kurva kekayaan, dan akses cepat Detail Portofolio & Riwayat Harga."
+            echo "- Palet warna hijau & merah pada Profil Pikir (Psikologi) diperhalus agar lebih nyaman di mata di mode Terang maupun Gelap."
+            echo "- Tab dan chip Liquid Glass di Pasar, Portofolio, & Detail Aset dipisahkan rapi dengan lensa geser berwarna biru halus."
             echo ""
             echo "#### Yang Baru"
-            echo "- Deteksi kecocokan sertifikat SHA-1 pada Auto Update GitHub dengan lencana 'Update Langsung (Data Aman)'."
-            echo "- Indikator loading dan pesan galat OAuth/jaringan yang jelas pada kartu Cloud Backup & Pengaturan."
-            echo "- Verifikasi integritas SHA-256 & signingSha1 di latest-version.json serta versionCode monoton."
+            echo "- Verifikasi otomatis Firebase AI Logic App Check (recaptcha_site_key) dan sertifikat signing SHA-1 permanen di pipeline GitHub Release."
+            echo "- Pemulihan otomatis token App Check pada cold-start agar AI langsung aktif setelah update OTA lewat GitHub."
             echo ""
             echo "#### Cara Install / Update di Android"
             echo "1. Buka aplikasi Trade Pulse → **Pengaturan → Auto Update via GitHub** lalu tekan **Check Update → Update Sekarang** (atau ketuk aset **\`TradePulse-latest.apk\`** di bawah ini)."

@@ -446,10 +446,10 @@ class UnifiedTimingGoldUiAndNotificationTest {
                             currency = DisplayCurrency.IDR,
                             usdToIdrRate = 16_350.0,
                             language = AppLanguage.ID,
-                            onOpenPortfolio = {},
+                            onOpenPortfolio = { openedGoldTab = true },
                             onQuickAddHolding = {},
                             onSelectAsset = {},
-                            onOpenGoldTab = { openedGoldTab = true }
+                            onOpenGoldTab = {}
                         )
                     }
                 }
@@ -458,8 +458,9 @@ class UnifiedTimingGoldUiAndNotificationTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("persistent_holdings_summary_widget").assertIsDisplayed()
         composeRule.onNodeWithTag("main_holdings_total_value_text").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("main_holdings_gold_summary_row").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("main_holdings_gold_summary_row").performClick()
+        composeRule.onNodeWithTag("main_holdings_wealth_curve").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("main_holdings_open_portfolio_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("main_holdings_open_portfolio_button").performClick()
         assertTrue(openedGoldTab)
     }
 

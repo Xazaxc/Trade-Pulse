@@ -153,8 +153,9 @@ fun PsychologyStudioCard(
         }
     }
 
-    val mindEmerald = tpColors.greenText
-    val mindEmeraldSoft = tpColors.greenSoft
+    // Calm, low-glare Apple HIG mindset palette (eye-friendly in both Light & Dark themes)
+    val calmEmerald = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
+    val calmEmeraldSoft = calmEmerald.copy(alpha = if (tpColors.isDark) 0.14f else 0.10f)
 
     Ios3DCard(
         modifier = modifier
@@ -224,79 +225,79 @@ fun PsychologyStudioCard(
 
                 Surface(
                     shape = CircleShape,
-                    color = mindEmeraldSoft,
-                    border = BorderStroke(0.85.dp, mindEmerald.copy(alpha = 0.40f))
+                    color = calmEmeraldSoft,
+                    border = BorderStroke(0.75.dp, calmEmerald.copy(alpha = 0.28f))
                 ) {
                     Text(
                         text = if (isId) "Sinkron App" else "App Synced",
                         style = TabularMonoTextStyle.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = mindEmerald
+                            color = calmEmerald
                         ),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
 
-            // Internal Liquid Glass Pill Switcher: hides Kuis tab automatically once all 8 questions are answered
-            LiquidGlassChromeSurface(
-                shape = CircleShape,
-                cornerRadius = 50.dp,
-                elevation = 4.dp,
-                modifier = Modifier.fillMaxWidth()
+            // Detached Liquid Glass Pill Switcher: hides Kuis tab automatically once all 8 questions are answered
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val visibleTabs = buildList {
-                        add(0 to (if (isId) "Profil Pikir" else "Mind Profile"))
-                        if (hasPendingQuiz) {
-                            add(1 to (if (isId) "Kuis (${profile.answeredCount}/8)" else "Quiz (${profile.answeredCount}/8)"))
-                        }
-                        add(2 to (if (isId) "Prediksi Live" else "Live Calls"))
+                val visibleTabs = buildList {
+                    add(0 to (if (isId) "Profil Pikir" else "Mind Profile"))
+                    if (hasPendingQuiz) {
+                        add(1 to (if (isId) "Kuis (${profile.answeredCount}/8)" else "Quiz (${profile.answeredCount}/8)"))
                     }
-                    visibleTabs.forEach { (tabId, label) ->
-                        val selected = activeSubTab == tabId
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(38.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    brush = if (selected) {
-                                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                                            if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
-                                        )
-                                    } else {
-                                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                                            listOf(
-                                                tpColors.subtleSurface.copy(alpha = 0.85f),
-                                                tpColors.subtleSurface.copy(alpha = 0.85f)
-                                            )
-                                        )
-                                    }
-                                )
-                                .clickable(role = Role.Tab) { activeSubTab = tabId }
-                                .padding(horizontal = 6.dp)
-                                .testTag("psych_subtab_$tabId"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) Color.White else tpColors.textPrimary
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                    add(2 to (if (isId) "Prediksi Live" else "Live Calls"))
+                }
+                visibleTabs.forEach { (tabId, label) ->
+                    val selected = activeSubTab == tabId
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 38.dp)
+                            .clip(CircleShape)
+                            .background(
+                                brush = if (selected) {
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        if (tpColors.isDark) listOf(Color(0xFF1A8CFF), Color(0xFF0A66D6))
+                                        else listOf(Color(0xFF0A84FF), Color(0xFF0062CC))
+                                    )
+                                } else {
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        if (tpColors.isDark) listOf(Color(0xFF28282D), Color(0xFF212126))
+                                        else listOf(Color(0xFFFFFFFF), Color(0xFFF3F4F8))
+                                    )
+                                }
                             )
-                        }
+                            .border(
+                                width = if (selected) 0.9.dp else 0.75.dp,
+                                color = if (selected) {
+                                    Color.White.copy(alpha = 0.32f)
+                                } else {
+                                    tpColors.hairline.copy(alpha = 0.7f)
+                                },
+                                shape = CircleShape
+                            )
+                            .clickable(role = Role.Tab) { activeSubTab = tabId }
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .testTag("psych_subtab_$tabId"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) Color.White else tpColors.textPrimary
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -420,6 +421,7 @@ private fun PsychologyProfileOverviewSection(
                     )
                 )
                 HorizontalDivider(color = tpColors.hairline.copy(alpha = 0.6f))
+                val calmBlindSpotTone = if (tpColors.isDark) Color(0xFFE5B567) else Color(0xFFA86B1D)
                 Text(
                     text = if (isId) {
                         "Titik Buta Utama: ${profile.dominantBlindSpotId}"
@@ -427,7 +429,7 @@ private fun PsychologyProfileOverviewSection(
                         "Primary Blind Spot: ${profile.dominantBlindSpotEn}"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = tpColors.amberText,
+                        color = calmBlindSpotTone,
                         fontWeight = FontWeight.SemiBold,
                         lineHeight = 16.sp
                     )
@@ -446,8 +448,11 @@ private fun PsychologyProfileOverviewSection(
             }
         }
 
-        // 6 Cognitive Bias Bars
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 6 Cognitive Bias Bars — Eye-Friendly Calm Semantic Palette
+        val calmGreen = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
+        val calmBlue = if (tpColors.isDark) Color(0xFF72B4FA) else Color(0xFF2B6FD6)
+        val calmRose = if (tpColors.isDark) Color(0xFFE88480) else Color(0xFFC2545B)
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text(
                 text = if (isId) "Peta 6 Dimensi Pola Pikir" else "6 Cognitive Bias Dimensions",
                 style = MaterialTheme.typography.labelMedium.copy(
@@ -455,14 +460,15 @@ private fun PsychologyProfileOverviewSection(
                     color = tpColors.textPrimary
                 )
             )
-            val mindEmerald = tpColors.greenText
             profile.biasDimensions().forEach { dim ->
                 val barColor = when {
-                    dim.score >= 70 -> mindEmerald
-                    dim.score >= 52 -> tpColors.blueAccent
-                    else -> tpColors.redText
+                    dim.score >= 70 -> calmGreen
+                    dim.score >= 52 -> calmBlue
+                    else -> calmRose
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                val softPillBg = barColor.copy(alpha = if (tpColors.isDark) 0.15f else 0.10f)
+                val softTrackBg = barColor.copy(alpha = if (tpColors.isDark) 0.16f else 0.11f)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -473,31 +479,43 @@ private fun PsychologyProfileOverviewSection(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 color = tpColors.textPrimary
-                            )
+                            ),
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Text(
-                            text = "${dim.score}/100",
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = barColor
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = softPillBg
+                        ) {
+                            Text(
+                                text = "${dim.score}/100",
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = barColor
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
-                        )
+                        }
                     }
                     LinearProgressIndicator(
                         progress = { (dim.score / 100f).coerceIn(0f, 1f) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(6.dp)
+                            .height(7.dp)
                             .clip(CircleShape),
                         color = barColor,
-                        trackColor = tpColors.subtleSurface
+                        trackColor = softTrackBg,
+                        strokeCap = StrokeCap.Round
                     )
                     Text(
                         text = if (isId) dim.summaryId else dim.summaryEn,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            color = tpColors.textMuted
+                            fontSize = 10.5.sp,
+                            color = tpColors.textSecondary,
+                            lineHeight = 14.sp
                         )
                     )
                 }
@@ -656,7 +674,7 @@ private fun PsychologyInteractiveQuizSection(
         }
 
         // Clickable step indicators
-        val mindEmerald = tpColors.greenAccent
+        val calmEmerald = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -672,7 +690,7 @@ private fun PsychologyInteractiveQuizSection(
                         .background(
                             when {
                                 isCurrent -> purpleAccent
-                                isDone -> mindEmerald
+                                isDone -> calmEmerald
                                 else -> tpColors.subtleSurface
                             }
                         )
@@ -1156,8 +1174,10 @@ private fun LivePricePredictionLabSection(
                     }
                 }
 
-                // Direction Chips
-                val mindEmerald = tpColors.greenText
+                // Direction Chips — Calm Eye-Friendly Palette
+                val calmGreen = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
+                val calmRose = if (tpColors.isDark) Color(0xFFE88480) else Color(0xFFC2545B)
+                val calmAmber = if (tpColors.isDark) Color(0xFFE5B567) else Color(0xFFA86B1D)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1165,14 +1185,14 @@ private fun LivePricePredictionLabSection(
                     PredictionDirection.entries.forEach { dir ->
                         val active = selectedDir == dir
                         val accent = when (dir) {
-                            PredictionDirection.BULLISH -> mindEmerald
-                            PredictionDirection.BEARISH -> tpColors.redText
-                            PredictionDirection.SIDEWAYS -> tpColors.amberText
+                            PredictionDirection.BULLISH -> calmGreen
+                            PredictionDirection.BEARISH -> calmRose
+                            PredictionDirection.SIDEWAYS -> calmAmber
                         }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = if (active) accent.copy(alpha = 0.16f) else tpColors.subtleSurface,
-                            border = BorderStroke(if (active) 1.2.dp else 0.75.dp, if (active) accent else tpColors.hairline),
+                            color = if (active) accent.copy(alpha = if (tpColors.isDark) 0.16f else 0.11f) else tpColors.subtleSurface,
+                            border = BorderStroke(if (active) 1.1.dp else 0.75.dp, if (active) accent.copy(alpha = 0.65f) else tpColors.hairline),
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { selectedDir = dir }
@@ -1278,12 +1298,14 @@ private fun LivePricePredictionLabSection(
                 text = if (isId) "Riwayat Prediksi & Kalibrasi" else "Prediction Calibration History",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, color = tpColors.textPrimary)
             )
-            val mindEmerald = tpColors.greenText
+            val calmGreen = if (tpColors.isDark) Color(0xFF56C994) else Color(0xFF23865F)
+            val calmRose = if (tpColors.isDark) Color(0xFFE88480) else Color(0xFFC2545B)
+            val calmAmber = if (tpColors.isDark) Color(0xFFE5B567) else Color(0xFFA86B1D)
             predictions.take(6).forEach { item ->
                 val badgeColor = when (item.wasAccurate) {
-                    true -> mindEmerald
-                    false -> tpColors.redText
-                    null -> tpColors.amberText
+                    true -> calmGreen
+                    false -> calmRose
+                    null -> calmAmber
                 }
                 val statusLabel = when (item.wasAccurate) {
                     true -> if (isId) "TEPAT" else "HIT"
@@ -1332,7 +1354,7 @@ private fun LivePricePredictionLabSection(
                             )
                         }
                         IconButton(onClick = { onDeletePrediction(item.id) }) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = tpColors.redText)
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = calmRose)
                         }
                     }
                 }

@@ -90,7 +90,7 @@ data class GemmaBackgroundState(
     val lastLatencyMs: Long? = null,
     val localFootprintLabel: String = "~0.1 MB",
     val cloudEngineReady: Boolean = false,
-    val cloudEngineLabel: String = "Gemini 4 Hydrogen • 3.8 Flash • 3.5 Flash-Lite",
+    val cloudEngineLabel: String = "Gemini 3.8 Flash • 3.5 Flash-Lite",
     val lastMacroDigestId: String = "",
     val lastMacroDigestEn: String = "",
     val symbolBiasPct: Map<String, Int> = emptyMap(),

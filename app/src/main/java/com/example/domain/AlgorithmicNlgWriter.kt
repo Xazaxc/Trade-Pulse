@@ -331,19 +331,19 @@ object AlgorithmicNlgWriter {
         val statusLineId = if (!activeCloudModelLabel.isNullOrBlank()) {
             "- Status Real-Time Saat Ini: Jawaban ini DIPROSES oleh Mesin Kuantitatif Lokal + $activeCloudModelLabel (Firebase AI Logic), dengan seluruh angka terkunci secara deterministik."
         } else {
-            "- Status Real-Time Saat Ini: Jawaban ini DIPROSES LANGSUNG oleh Mesin Kuantitatif Lokal (Google PageRank • Filter Kalman State-Space • MCTS-PUCT • Bayesian • Siklus HMM 6-Tahap) dengan dukungan opsional Gemini 4 Hydrogen, Gemini 3.8 Flash, & Gemini 3.5 Flash-Lite."
+            "- Status Real-Time Saat Ini: Jawaban ini DIPROSES LANGSUNG oleh Mesin Kuantitatif Lokal (Google PageRank • Filter Kalman State-Space • MCTS-PUCT • Bayesian • Siklus HMM 6-Tahap) dengan dukungan opsional Gemini 3.8 Flash & Gemini 3.5 Flash-Lite."
         }
         val statusLineEn = if (!activeCloudModelLabel.isNullOrBlank()) {
             "- Real-Time Status Right Now: This response is PROCESSED by the Local Quantitative Engine + $activeCloudModelLabel (Firebase AI Logic), with all numbers deterministically locked."
         } else {
-            "- Real-Time Status Right Now: This response is PROCESSED DIRECTLY by the Local Quantitative Engine (Google PageRank • Kalman State-Space Filter • MCTS-PUCT • Bayesian • 6-Stage HMM) with optional Gemini 4 Hydrogen, Gemini 3.8 Flash, & Gemini 3.5 Flash-Lite support."
+            "- Real-Time Status Right Now: This response is PROCESSED DIRECTLY by the Local Quantitative Engine (Google PageRank • Kalman State-Space Filter • MCTS-PUCT • Bayesian • 6-Stage HMM) with optional Gemini 3.8 Flash & Gemini 3.5 Flash-Lite support."
         }
 
         return if (language == AppLanguage.ID) {
             """
             FAKTA_SISTEM_TRADEPULSE (WAJIB DIJADIKAN ACUAN AKURAT):
             $statusLineId
-            - Model AI Aktif (Firebase AI Logic): `gemini-4-hydrogen` (penalaran utama & riset mendalam), `gemini-3.8-flash` (cadangan cepat & grounding), dan `gemini-3.5-flash-lite` (arbitrase katalis & ringkasan beban tinggi).
+            - Model AI Aktif (Firebase AI Logic): `gemini-3.8-flash` (penalaran utama, riset mendalam & grounding) dan `gemini-3.5-flash-lite` (arbitrase katalis cepat & ringkasan beban tinggi).
             - Arsitektur Pemrosesan Kuantitatif Lokal:
               1. OhlcvDataGuard: Validasi OHLCV & saringan bad-tick Modified Z-Score (Median + MAD).
               2. Pencarian Hibrida (HNSW + BM25 + RRF k=60) + Google PageRank (d=0,85) & MMR: Menyaring berita dan konteks paling relevan dengan pertanyaan.
@@ -354,7 +354,7 @@ object AlgorithmicNlgWriter {
             """
             TRADEPULSE_SYSTEM_FACTS (USE AS HONEST GROUND TRUTH):
             $statusLineEn
-            - Active Cloud AI Models (Firebase AI Logic): `gemini-4-hydrogen` (primary reasoning & synthesis), `gemini-3.8-flash` (fast fallback & grounded reasoning), and `gemini-3.5-flash-lite` (ultra-fast catalyst arbitration & high-volume tasks).
+            - Active Cloud AI Models (Firebase AI Logic): `gemini-3.8-flash` (primary reasoning, synthesis & grounding) and `gemini-3.5-flash-lite` (ultra-fast catalyst arbitration & high-volume tasks).
             - Local Quantitative Architecture:
               1. OhlcvDataGuard: Strict OHLCV invariants & causal bad-tick filtering via Modified Z-Score (Median + MAD).
               2. Hybrid Retrieval (HNSW + BM25 + RRF k=60) + Google PageRank (d=0.85) & MMR: Surfaces only query-relevant news and quotes.
@@ -388,8 +388,8 @@ object AlgorithmicNlgWriter {
             if (isShort) {
                 TextSanitizer.clean(
                     """
-                    1. Mesin Pencari Google, Gemini 4 Hydrogen & Algoritma Kuantitatif Aktif
-                    Menjawab "$cleanQ": Riset TradePulse menggunakan Decomposer Multi-Pertanyaan + Google Search Grounding (`Gemini 4 Hydrogen`, `Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + Scanner Fundamental TradingView yang dipadukan dengan Mesin Kuantitatif 7-Tahap (Filter Kalman, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
+                    1. Mesin Pencari Google, Gemini 3.8 Flash & Algoritma Kuantitatif Aktif
+                    Menjawab "$cleanQ": Riset TradePulse menggunakan Decomposer Multi-Pertanyaan + Google Search Grounding (`Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + Scanner Fundamental TradingView yang dipadukan dengan Mesin Kuantitatif 7-Tahap (Filter Kalman, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
 
                     2. Ringkasan Rumus & Pemrosesan Inti
                     • Pemecah Pertanyaan & Google Search: Setiap kalimat tanya dan masukan user dipecah menjadi sub-pertanyaan kausal (Sebab, Valuasi, Target Harga, Kalkulasi Modal/Lot) lalu dicocokkan dengan bukti web Google Search dan data live TradingView/Yahoo.
@@ -402,7 +402,7 @@ object AlgorithmicNlgWriter {
                 TextSanitizer.clean(
                     """
                     1. Arsitektur Pemikiran AI: Google Search + Decomposer Pertanyaan + 7-Tahap Kuantitatif
-                    Menjawab "$cleanQ": Sistem Riset TradePulse memadukan `Gemini 4 Hydrogen`, `Gemini 3.8 Flash` (+ Google Search Grounding) & `Gemini 3.5 Flash-Lite` bersama Decomposer Multi-Pertanyaan, Google News Search RSS, Scanner Fundamental TradingView (PER, PBV, ROE, Dividen), dan Mesin Kuantitatif Lokal.
+                    Menjawab "$cleanQ": Sistem Riset TradePulse memadukan `Gemini 3.8 Flash` (+ Google Search Grounding) & `Gemini 3.5 Flash-Lite` bersama Decomposer Multi-Pertanyaan, Google News Search RSS, Scanner Fundamental TradingView (PER, PBV, ROE, Dividen), dan Mesin Kuantitatif Lokal.
                     • Bedah Pertanyaan & Pencarian Google Hibrida: Pertanyaan majemuk dipecah per klausa, disaring dengan HNSW + BM25 + Google PageRank (d=0,85), pembobotan TF-IDF, graf sentralitas TextRank & LexRank, serta sintesis kausal Google Search.
                     • Konsensus Algoritma & Proyeksi Candlestick: Filter Kalman State-Space 1D, Ornstein-Uhlenbeck Mean Reversion, VPIN Smart-Money Flow, ARIMA(2,1,1), Prophet, serta kalibrasi Walk-Forward SGD.
 
@@ -418,8 +418,8 @@ object AlgorithmicNlgWriter {
             if (isShort) {
                 TextSanitizer.clean(
                     """
-                    1. Google Search Grounding, Gemini 4 Hydrogen & Quantitative Engine
-                    Addressing "$cleanQ": TradePulse Research combines a Multi-Question Decomposer + Google Search Grounding (`Gemini 4 Hydrogen`, `Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + TradingView Fundamental Scanner with a 7-Stage Quantitative Engine (Kalman Filter, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
+                    1. Google Search Grounding, Gemini 3.8 Flash & Quantitative Engine
+                    Addressing "$cleanQ": TradePulse Research combines a Multi-Question Decomposer + Google Search Grounding (`Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + TradingView Fundamental Scanner with a 7-Stage Quantitative Engine (Kalman Filter, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
 
                     2. Core Formulas & Reasoning Pipeline
                     • Question Decomposition & Google Grounding: Multi-part questions and user feedback notes are decomposed into causal sub-questions and answered with live Google Search evidence and TradingView/Yahoo data.

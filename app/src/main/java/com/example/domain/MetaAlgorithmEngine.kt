@@ -15,8 +15,7 @@ import kotlin.random.Random
 
 /**
  * Orchestration roles & active 2026 model bindings for the Meta-Algorithm pipeline:
- * - Primary Reasoning & Grounded Synthesis: `gemini-4-hydrogen` (Firebase AI Logic)
- * - Fast Fallback Reasoning: `gemini-3.8-flash` (Firebase AI Logic)
+ * - Primary Reasoning & Grounded Synthesis: `gemini-3.8-flash` (Firebase AI Logic)
  * - High-Volume Routing, Catalyst Arbitration & Summary: `gemini-3.5-flash-lite` (Firebase AI Logic)
  */
 enum class PipelineStage {
@@ -43,19 +42,12 @@ enum class OrchestratedModelSpec(
     val thinkingLevel: String? = null,
     val modeTag: String? = null
 ) {
-    HYDROGEN_4(
-        modelId = "gemini-4-hydrogen",
+    FLASH_3_8(
+        modelId = "gemini-3.8-flash",
         stage = PipelineStage.STAGE_4_NUCLEUS_SYNTHESIS,
         supportsSamplingParams = true,
         thinkingLevel = "low",
-        modeTag = "PRIMARY_HYDROGEN"
-    ),
-    FLASH_3_8(
-        modelId = "gemini-3.8-flash",
-        stage = PipelineStage.STAGE_3_MCTS_PRM_REASONING,
-        supportsSamplingParams = true,
-        thinkingLevel = "low",
-        modeTag = "FALLBACK_VERSATILE"
+        modeTag = "PRIMARY_VERSATILE"
     ),
     FLASH_3_5_LITE(
         modelId = "gemini-3.5-flash-lite",

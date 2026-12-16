@@ -40,12 +40,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 
+import android.util.Log
+
 enum class MarketSentimentBias { BULLISH, NEUTRAL, BEARISH }
 enum class AiValidationStatus { VERIFIED, ANOMALY_WARNING, LOCAL_READY }
 
 enum class AiModelSlot(val modelId: String, val displayName: String) {
-    PRIMARY("gemini-4-hydrogen", "Gemini 4 Hydrogen"),
-    FALLBACK("gemini-3.8-flash", "Gemini 3.8 Flash"),
+    PRIMARY("gemini-3.8-flash", "Gemini 3.8 Flash"),
     LITE("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite")
 }
 
@@ -58,7 +59,7 @@ data class RoutePlan(
 class DualModelQuotaRouter(
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val rpmCooldownMs: Long = 35_000L,
-    private val transientCooldownMs: Long = 20_000L,
+    private val transientCooldownMs: Long = 15_000L,
     private val unavailableCooldownMs: Long = 120_000L,
     private val projectBillingCooldownMs: Long = 10 * 60_000L,
     private val liteMinSpacingMs: Long = 6_000L,
@@ -67,12 +68,10 @@ class DualModelQuotaRouter(
     private val lock = Any()
     private val cooldownUntilMs = mutableMapOf(
         AiModelSlot.PRIMARY to 0L,
-        AiModelSlot.FALLBACK to 0L,
         AiModelSlot.LITE to 0L
     )
     private val consecutiveFailures = mutableMapOf(
         AiModelSlot.PRIMARY to 0,
-        AiModelSlot.FALLBACK to 0,
         AiModelSlot.LITE to 0
     )
     private var projectBillingBlockedUntilMs: Long = 0L
@@ -99,7 +98,6 @@ class DualModelQuotaRouter(
         pruneLiteWindowLocked(now)
 
         val primaryCooldownLeft = ((cooldownUntilMs[AiModelSlot.PRIMARY] ?: 0L) - now).coerceAtLeast(0L)
-        val fallbackCooldownLeft = ((cooldownUntilMs[AiModelSlot.FALLBACK] ?: 0L) - now).coerceAtLeast(0L)
         val liteCooldownLeft = ((cooldownUntilMs[AiModelSlot.LITE] ?: 0L) - now).coerceAtLeast(0L)
         val liteSpacingLeft = if (lastLiteCallMs == 0L) 0L else (liteMinSpacingMs - (now - lastLiteCallMs)).coerceAtLeast(0L)
         val liteWindowLeft = if (liteCallTimestamps.size >= liteMaxRequestsPerMinute) {
@@ -111,11 +109,9 @@ class DualModelQuotaRouter(
         val candidates = mutableListOf<AiModelSlot>()
         if (preferLiteFirst) {
             if (liteEffectiveWaitMs == 0L) candidates.add(AiModelSlot.LITE)
-            if (fallbackCooldownLeft == 0L) candidates.add(AiModelSlot.FALLBACK)
             if (primaryCooldownLeft == 0L) candidates.add(AiModelSlot.PRIMARY)
         } else {
             if (primaryCooldownLeft == 0L) candidates.add(AiModelSlot.PRIMARY)
-            if (fallbackCooldownLeft == 0L) candidates.add(AiModelSlot.FALLBACK)
             if (liteEffectiveWaitMs == 0L) candidates.add(AiModelSlot.LITE)
         }
 
@@ -126,13 +122,12 @@ class DualModelQuotaRouter(
         if (allowForceProbeWhenCoolingDown && now >= projectBillingBlockedUntilMs) {
             val probeOrder = listOf(
                 AiModelSlot.PRIMARY to primaryCooldownLeft,
-                AiModelSlot.FALLBACK to fallbackCooldownLeft,
                 AiModelSlot.LITE to liteCooldownLeft
             ).sortedBy { it.second }.map { it.first }
             return RoutePlan(candidates = probeOrder, retryAfterSeconds = 0, isForceProbe = true)
         }
 
-        val waits = listOf(primaryCooldownLeft, fallbackCooldownLeft, liteEffectiveWaitMs).filter { it > 0L }
+        val waits = listOf(primaryCooldownLeft, liteEffectiveWaitMs).filter { it > 0L }
         val minWaitMs = waits.minOrNull() ?: Long.MAX_VALUE
         val waitSec = if (minWaitMs == Long.MAX_VALUE) 15 else ceil(minWaitMs / 1000.0).toInt().coerceIn(2, 90)
         return RoutePlan(candidates = emptyList(), retryAfterSeconds = waitSec, isForceProbe = false)
@@ -254,13 +249,14 @@ data class TimesFmAiScenarioAnalysis(
 class GeminiAiService {
 
     companion object {
-        private const val HYBRID_CLOUD_TIMEOUT_MS = 14_000L
-        private const val FEEDBACK_CLOUD_TIMEOUT_MS = 12_000L
-        private const val CATALYST_ARBITRATION_TIMEOUT_MS = 10_000L
-        private const val SENTIMENT_CLOUD_TIMEOUT_MS = 8_000L
-        private const val SYNTHESIS_CLOUD_TIMEOUT_MS = 9_000L
-        private const val REBALANCE_CLOUD_TIMEOUT_MS = 8_000L
-        private const val TIMESFM_CLOUD_TIMEOUT_MS = 9_000L
+        private const val LOG_TAG = "GeminiAiService"
+        private const val HYBRID_CLOUD_TIMEOUT_MS = 24_000L
+        private const val FEEDBACK_CLOUD_TIMEOUT_MS = 22_000L
+        private const val CATALYST_ARBITRATION_TIMEOUT_MS = 16_000L
+        private const val SENTIMENT_CLOUD_TIMEOUT_MS = 16_000L
+        private const val SYNTHESIS_CLOUD_TIMEOUT_MS = 18_000L
+        private const val REBALANCE_CLOUD_TIMEOUT_MS = 16_000L
+        private const val TIMESFM_CLOUD_TIMEOUT_MS = 18_000L
         private val quotaRouter = DualModelQuotaRouter()
     }
 
@@ -279,12 +275,37 @@ class GeminiAiService {
 
     private fun googleAiBackend() = Firebase.ai(backend = GenerativeBackend.googleAI())
 
+    private fun recordCloudError(slot: AiModelSlot, err: Throwable, context: String) {
+        val raw = err.message.orEmpty()
+        val msg = raw.lowercase(Locale.US)
+        Log.w(LOG_TAG, "[$context] slot=${slot.modelId} failed: ${err::class.java.simpleName}: $raw")
+        when {
+            msg.contains("billing") || msg.contains("blaze") || msg.contains("payment") -> {
+                quotaRouter.markProjectBillingRequired()
+            }
+            msg.contains("app check") || msg.contains("attestation") || msg.contains("403") || msg.contains("permission_denied") -> {
+                triggerAppCheckTokenRefreshAsync()
+                quotaRouter.markTransientFailure(slot)
+            }
+            msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") -> {
+                quotaRouter.markRateLimited(slot)
+            }
+            msg.contains("not found") || msg.contains("404") || msg.contains("unsupported") -> {
+                quotaRouter.markUnavailable(slot)
+            }
+            else -> {
+                quotaRouter.markTransientFailure(slot)
+            }
+        }
+    }
+
+    // Primary versatile model: gemini-3.8-flash (requires ThinkingLevel.LOW; generous maxOutputTokens for thinking + text)
     private val primaryResearchModel: GenerativeModel by lazy {
         googleAiBackend().generativeModel(
             modelName = AiModelSlot.PRIMARY.modelId,
             generationConfig = generationConfig {
                 temperature = 0.14f
-                maxOutputTokens = 1400
+                maxOutputTokens = 4096
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = ThinkingLevel.LOW
                 }
@@ -298,7 +319,7 @@ class GeminiAiService {
             tools = listOf(Tool.googleSearch()),
             generationConfig = generationConfig {
                 temperature = 0.14f
-                maxOutputTokens = 1400
+                maxOutputTokens = 4096
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = ThinkingLevel.LOW
                 }
@@ -306,39 +327,13 @@ class GeminiAiService {
         )
     }
 
-    private val fallbackResearchModel: GenerativeModel by lazy {
-        googleAiBackend().generativeModel(
-            modelName = AiModelSlot.FALLBACK.modelId,
-            generationConfig = generationConfig {
-                temperature = 0.14f
-                maxOutputTokens = 1400
-                thinkingConfig = thinkingConfig {
-                    thinkingLevel = ThinkingLevel.LOW
-                }
-            }
-        )
-    }
-
-    private val fallbackGroundedResearchModel: GenerativeModel by lazy {
-        googleAiBackend().generativeModel(
-            modelName = AiModelSlot.FALLBACK.modelId,
-            tools = listOf(Tool.googleSearch()),
-            generationConfig = generationConfig {
-                temperature = 0.14f
-                maxOutputTokens = 1400
-                thinkingConfig = thinkingConfig {
-                    thinkingLevel = ThinkingLevel.LOW
-                }
-            }
-        )
-    }
-
+    // Ultra-fast high-volume model: gemini-3.5-flash-lite (ThinkingLevel.MINIMAL + no-thinking retry)
     private val ultraLiteJudgeModel: GenerativeModel by lazy {
         googleAiBackend().generativeModel(
             modelName = AiModelSlot.LITE.modelId,
             generationConfig = generationConfig {
                 temperature = 0.14f
-                maxOutputTokens = 1400
+                maxOutputTokens = 4096
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = ThinkingLevel.MINIMAL
                 }
@@ -351,7 +346,7 @@ class GeminiAiService {
             modelName = AiModelSlot.LITE.modelId,
             generationConfig = generationConfig {
                 temperature = 0.14f
-                maxOutputTokens = 1400
+                maxOutputTokens = 4096
             }
         )
     }
@@ -361,10 +356,20 @@ class GeminiAiService {
             modelName = AiModelSlot.LITE.modelId,
             generationConfig = generationConfig {
                 temperature = 0.12f
-                maxOutputTokens = 260
+                maxOutputTokens = 2048
                 thinkingConfig = thinkingConfig {
                     thinkingLevel = ThinkingLevel.MINIMAL
                 }
+            }
+        )
+    }
+
+    private val timesFmScenarioNoThinkingModel: GenerativeModel by lazy {
+        googleAiBackend().generativeModel(
+            modelName = AiModelSlot.LITE.modelId,
+            generationConfig = generationConfig {
+                temperature = 0.12f
+                maxOutputTokens = 2048
             }
         )
     }
@@ -381,17 +386,16 @@ class GeminiAiService {
     )
 
     /**
-     * Pillar 6: Structured JSON Cloud Catalyst Arbitrator (`gemini-3.5-flash-lite`, <= 10s timeout)
+     * Pillar 6: Structured JSON Cloud Catalyst Arbitrator (`gemini-3.5-flash-lite`)
      * with automatic retry without `thinkingConfig` and fallback to `gemini-3.8-flash` (`ThinkingLevel.LOW`).
-     * Extracts catalystType, severity, trapWarning, and brief rationale strictly for
-     * `UnifiedRegimeAndTrapState`, `computeUnifiedKellyHaircut`, and `hotInsights`.
+     * Uses generous `maxOutputTokens` so internal thinking tokens never trigger `ResponseStoppedException`.
      */
     private val catalystArbitrationModel: GenerativeModel by lazy {
         googleAiBackend().generativeModel(
             modelName = AiModelSlot.LITE.modelId,
             generationConfig = generationConfig {
                 temperature = 0.05f
-                maxOutputTokens = 240
+                maxOutputTokens = 2048
                 responseMimeType = "application/json"
                 responseSchema = buildCatalystSchema()
                 thinkingConfig = thinkingConfig {
@@ -406,19 +410,19 @@ class GeminiAiService {
             modelName = AiModelSlot.LITE.modelId,
             generationConfig = generationConfig {
                 temperature = 0.05f
-                maxOutputTokens = 240
+                maxOutputTokens = 2048
                 responseMimeType = "application/json"
                 responseSchema = buildCatalystSchema()
             }
         )
     }
 
-    private val catalystArbitrationFallbackModel: GenerativeModel by lazy {
+    private val catalystArbitrationPrimaryModel: GenerativeModel by lazy {
         googleAiBackend().generativeModel(
-            modelName = AiModelSlot.FALLBACK.modelId,
+            modelName = AiModelSlot.PRIMARY.modelId,
             generationConfig = generationConfig {
                 temperature = 0.05f
-                maxOutputTokens = 240
+                maxOutputTokens = 4096
                 responseMimeType = "application/json"
                 responseSchema = buildCatalystSchema()
                 thinkingConfig = thinkingConfig {
@@ -459,8 +463,10 @@ class GeminiAiService {
             return fallback
         }
 
+        awaitAppCheckWarmupIfNeeded()
+
         val plan = quotaRouter.planCandidates(preferLiteFirst = true, allowForceProbeWhenCoolingDown = false)
-        val candidateSlots = plan.candidates.filter { it == AiModelSlot.LITE || it == AiModelSlot.FALLBACK }
+        val candidateSlots = plan.candidates
         if (candidateSlots.isEmpty()) {
             GemmaBackgroundEngine.recordCloudCatalystAssessment(fallback)
             return fallback
@@ -480,7 +486,7 @@ class GeminiAiService {
         for (slot in candidateSlots) {
             if (!quotaRouter.tryAcquireSlot(slot, forceProbe = false)) continue
             val attempt = try {
-                val model = if (slot == AiModelSlot.LITE) catalystArbitrationModel else catalystArbitrationFallbackModel
+                val model = if (slot == AiModelSlot.LITE) catalystArbitrationModel else catalystArbitrationPrimaryModel
                 val rawText = withTimeout(CATALYST_ARBITRATION_TIMEOUT_MS) {
                     model.generateContent(prompt).text.orEmpty()
                 }
@@ -496,18 +502,13 @@ class GeminiAiService {
                         CloudCatalystAssessment.parseStrictJson(symbol = cleanSym, rawJson = rawRetry)
                     }.getOrNull()
                 } else {
-                    val msg = (err.message ?: "").lowercase(Locale.US)
-                    when {
-                        msg.contains("billing") || msg.contains("permission_denied") -> quotaRouter.markProjectBillingRequired()
-                        msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") -> quotaRouter.markRateLimited(slot)
-                        msg.contains("not found") || msg.contains("unsupported") -> quotaRouter.markUnavailable(slot)
-                        else -> quotaRouter.markTransientFailure(slot)
-                    }
+                    recordCloudError(slot, err, "arbitrateCloudCatalyst")
                     null
                 }
             }
             if (attempt != null) {
                 quotaRouter.markSuccess(slot)
+                GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
                 parsed = attempt
                 break
             }
@@ -546,6 +547,7 @@ class GeminiAiService {
         timeoutMs: Long = HYBRID_CLOUD_TIMEOUT_MS,
         maxTokens: Int = 520
     ): GroundedInferenceResult? {
+        awaitAppCheckWarmupIfNeeded()
         val plan = quotaRouter.planCandidates(
             preferLiteFirst = preferLiteFirst,
             allowForceProbeWhenCoolingDown = true
@@ -558,7 +560,6 @@ class GeminiAiService {
             try {
                 val model = when (slot) {
                     AiModelSlot.PRIMARY -> if (useSearchGrounding) groundedResearchModel else primaryResearchModel
-                    AiModelSlot.FALLBACK -> if (useSearchGrounding) fallbackGroundedResearchModel else fallbackResearchModel
                     AiModelSlot.LITE -> ultraLiteJudgeModel
                 }
                 val response = withTimeout(timeoutMs) {
@@ -567,6 +568,7 @@ class GeminiAiService {
                 val text = response.text?.trim()
                 if (!text.isNullOrBlank() && text.length >= 24) {
                     quotaRouter.markSuccess(slot)
+                    GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
                     com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
                         approxBytes = (prompt.length + text.length).toLong().coerceAtLeast(1_024L)
                     )
@@ -585,16 +587,16 @@ class GeminiAiService {
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Throwable) {
-                if (useSearchGrounding && (slot == AiModelSlot.PRIMARY || slot == AiModelSlot.FALLBACK)) {
-                    val directModel = if (slot == AiModelSlot.PRIMARY) primaryResearchModel else fallbackResearchModel
+                if (useSearchGrounding && slot == AiModelSlot.PRIMARY) {
                     val fallbackDirect = runCatching {
-                        withTimeout((timeoutMs / 2).coerceAtLeast(5_000L)) {
-                            directModel.generateContent(prompt)
+                        withTimeout((timeoutMs * 7L / 10L).coerceAtLeast(12_000L)) {
+                            primaryResearchModel.generateContent(prompt)
                         }
                     }.getOrNull()
                     val fallbackText = fallbackDirect?.text?.trim()
                     if (!fallbackText.isNullOrBlank() && fallbackText.length >= 24) {
                         quotaRouter.markSuccess(slot)
+                        GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
                         com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
                             approxBytes = (prompt.length + fallbackText.length).toLong().coerceAtLeast(1_024L)
                         )
@@ -602,35 +604,22 @@ class GeminiAiService {
                     }
                 } else if (slot == AiModelSlot.LITE && isThinkingConfigUnsupportedError(e)) {
                     val noThinkDirect = runCatching {
-                        withTimeout((timeoutMs / 2).coerceAtLeast(5_000L)) {
+                        withTimeout((timeoutMs * 7L / 10L).coerceAtLeast(10_000L)) {
                             ultraLiteNoThinkingModel.generateContent(prompt)
                         }
                     }.getOrNull()
                     val noThinkText = noThinkDirect?.text?.trim()
                     if (!noThinkText.isNullOrBlank() && noThinkText.length >= 24) {
                         quotaRouter.markSuccess(slot)
+                        GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
                         com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
                             approxBytes = (prompt.length + noThinkText.length).toLong().coerceAtLeast(1_024L)
                         )
                         return GroundedInferenceResult(slot = slot, text = noThinkText, webSources = emptyList())
                     }
                 }
-                val msg = (e.message ?: "").lowercase(Locale.US)
-                when {
-                    msg.contains("billing") || msg.contains("permission_denied") -> {
-                        quotaRouter.markProjectBillingRequired()
-                        return null
-                    }
-                    msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") -> {
-                        quotaRouter.markRateLimited(slot)
-                    }
-                    msg.contains("not found") || msg.contains("unsupported") -> {
-                        quotaRouter.markUnavailable(slot)
-                    }
-                    else -> {
-                        quotaRouter.markTransientFailure(slot)
-                    }
-                }
+                recordCloudError(slot, e, "tryRequestGroundedCloudSynthesis")
+                if (quotaRouter.isInProjectBillingCooldown()) return null
             }
         }
         return null
@@ -654,9 +643,10 @@ class GeminiAiService {
 
     suspend fun distillBackgroundMacroTheme(prompt: String): String? {
         if (quotaRouter.isInProjectBillingCooldown()) return null
+        awaitAppCheckWarmupIfNeeded()
         if (quotaRouter.tryAcquireSlot(AiModelSlot.LITE, forceProbe = false)) {
             val direct = try {
-                val response = withTimeout(8_500L) {
+                val response = withTimeout(16_000L) {
                     ultraLiteJudgeModel.generateContent(prompt)
                 }
                 val text = response.text?.trim()
@@ -675,7 +665,7 @@ class GeminiAiService {
             } catch (e: Throwable) {
                 if (isThinkingConfigUnsupportedError(e)) {
                     val retryText = runCatching {
-                        withTimeout(6_000L) { ultraLiteNoThinkingModel.generateContent(prompt).text?.trim() }
+                        withTimeout(12_000L) { ultraLiteNoThinkingModel.generateContent(prompt).text?.trim() }
                     }.getOrNull()
                     if (!retryText.isNullOrBlank() && retryText.length >= 18) {
                         quotaRouter.markSuccess(AiModelSlot.LITE)
@@ -683,21 +673,15 @@ class GeminiAiService {
                         return retryText
                     }
                 }
-                val msg = (e.message ?: "").lowercase(Locale.US)
-                when {
-                    msg.contains("billing") || msg.contains("permission_denied") -> quotaRouter.markProjectBillingRequired()
-                    msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") -> quotaRouter.markRateLimited(AiModelSlot.LITE)
-                    msg.contains("not found") || msg.contains("unsupported") -> quotaRouter.markUnavailable(AiModelSlot.LITE)
-                    else -> quotaRouter.markTransientFailure(AiModelSlot.LITE)
-                }
+                recordCloudError(AiModelSlot.LITE, e, "distillBackgroundMacroTheme")
                 null
             }
             if (!direct.isNullOrBlank()) return direct
         }
         val fallback = tryRequestCloudSynthesis(
             prompt = prompt,
-            preferLiteFirst = true,
-            timeoutMs = 8_500L,
+            preferLiteFirst = false,
+            timeoutMs = 16_000L,
             maxTokens = 140
         )?.text?.trim()?.takeIf { it.length >= 18 }
         if (!fallback.isNullOrBlank()) {
@@ -983,7 +967,7 @@ class GeminiAiService {
     /**
      * Synthesizes a concise risk & scenario commentary anchored directly to TimesFM quantile bands
      * (`q10` downside support/stop-loss, `q50` median target, `q90` upside resistance/take-profit)
-     * via Gemini cloud AI (`gemini-4-hydrogen` / `gemini-3.5-flash-lite`).
+     * via Gemini cloud AI (`gemini-3.5-flash-lite` / `gemini-3.8-flash`).
      */
     suspend fun analyzeTimesFmQuantileScenario(
         asset: ResolvedAsset,
@@ -1027,6 +1011,7 @@ class GeminiAiService {
         }
 
         return try {
+            awaitAppCheckWarmupIfNeeded()
             val fastCloudRes = if (!quotaRouter.isInProjectBillingCooldown()) {
                 try {
                     val rawText = withTimeout(TIMESFM_CLOUD_TIMEOUT_MS) {
@@ -1034,6 +1019,7 @@ class GeminiAiService {
                     }
                     if (rawText.length >= 20) {
                         quotaRouter.markSuccess(AiModelSlot.LITE)
+                        GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
                         com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
                             approxBytes = (prompt.length + rawText.length).toLong().coerceAtLeast(1_024L)
                         )
@@ -1042,29 +1028,35 @@ class GeminiAiService {
                 } catch (ce: CancellationException) {
                     throw ce
                 } catch (e: Throwable) {
-                    val msg = (e.message ?: "").lowercase(Locale.US)
-                    when {
-                        msg.contains("billing") || msg.contains("permission_denied") ->
-                            quotaRouter.markProjectBillingRequired()
-                        msg.contains("429") || msg.contains("quota") || msg.contains("resource_exhausted") ->
-                            quotaRouter.markRateLimited(AiModelSlot.LITE)
-                        else -> quotaRouter.markTransientFailure(AiModelSlot.LITE)
+                    if (isThinkingConfigUnsupportedError(e)) {
+                        val retryText = runCatching {
+                            withTimeout(TIMESFM_CLOUD_TIMEOUT_MS) {
+                                timesFmScenarioNoThinkingModel.generateContent(prompt).text?.trim().orEmpty()
+                            }
+                        }.getOrNull().orEmpty()
+                        if (retryText.length >= 20) {
+                            quotaRouter.markSuccess(AiModelSlot.LITE)
+                            GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
+                            CloudSynthesisResult(slot = AiModelSlot.LITE, text = retryText)
+                        } else null
+                    } else {
+                        recordCloudError(AiModelSlot.LITE, e, "analyzeTimesFmQuantileScenario")
+                        null
                     }
-                    null
                 }
             } else null
 
             val cloudRes = fastCloudRes ?: tryRequestCloudSynthesis(
                 prompt = prompt,
-                preferLiteFirst = true,
+                preferLiteFirst = false,
                 timeoutMs = TIMESFM_CLOUD_TIMEOUT_MS,
                 maxTokens = 240
             )
             if (cloudRes == null || cloudRes.text.isBlank()) {
                 Result.failure(
                     IllegalStateException(
-                        if (isId) "Gemini AI belum merespons dalam 9 detik. Ketuk Coba Lagi."
-                        else "Gemini AI did not respond within 9s. Tap Retry AI."
+                        if (isId) "Gemini AI belum merespons. Periksa koneksi lalu ketuk Coba Lagi."
+                        else "Gemini AI did not respond. Check connection and tap Retry AI."
                     )
                 )
             } else {

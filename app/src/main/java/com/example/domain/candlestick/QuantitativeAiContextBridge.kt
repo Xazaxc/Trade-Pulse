@@ -346,7 +346,7 @@ object QuantitativeAiContextBridge {
     }
 
     /**
-     * Pillar 6: Builds a compact, verified JSON contract for Cloud Gemini (`gemini-4-hydrogen` /
+     * Pillar 6: Builds a compact, verified JSON contract for Cloud Gemini (`gemini-3.8-flash` /
      * `gemini-3.5-flash-lite`) combining:
      *  - Swarm consensus & top node debate (`peerMessages`)
      *  - HMM regime + `UnifiedRegimeAndTrapState` (ADWIN, BOCPD, Historical Trap, VPIN-Hawkes, Cloud Trap Veto)

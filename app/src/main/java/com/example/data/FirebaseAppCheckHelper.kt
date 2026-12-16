@@ -8,12 +8,21 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+
 private const val APP_CHECK_TAG = "AppCheckInit"
 private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
 private const val DEFAULT_DEBUG_STORE = "com.google.firebase.appcheck.debug.store"
 private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
+
+@Volatile
+private var releaseProviderInstalled = false
+
+@Volatile
+private var appCheckWarmupDeferred: CompletableDeferred<Boolean>? = null
 
 enum class AppCheckConnectionStatus {
     UNINITIALIZED,
@@ -95,17 +104,28 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 message = "Debug App Check provider active"
             )
         } else {
-            val recaptchaInstalled = installRecaptchaProviderIfAvailable(context)
+            val recaptchaInstalled = if (releaseProviderInstalled) {
+                true
+            } else {
+                installRecaptchaProviderIfAvailable(context).also { installed ->
+                    if (installed) releaseProviderInstalled = true
+                }
+            }
             providerName = if (recaptchaInstalled) "RecaptchaAppCheckProvider" else "MissingRecaptchaKey"
-            FirebaseAiDiagnostics.record(
-                projectId = projectId,
-                providerName = providerName,
-                status = if (recaptchaInstalled) AppCheckConnectionStatus.PROVIDER_INSTALLED else AppCheckConnectionStatus.CONFIG_ERROR,
-                message = if (recaptchaInstalled) "reCAPTCHA Enterprise App Check provider active" else "Missing recaptcha_site_key"
-            )
+            if (FirebaseAiDiagnostics.connectionStatus != AppCheckConnectionStatus.TOKEN_VERIFIED) {
+                FirebaseAiDiagnostics.record(
+                    projectId = projectId,
+                    providerName = providerName,
+                    status = if (recaptchaInstalled) AppCheckConnectionStatus.PROVIDER_INSTALLED else AppCheckConnectionStatus.CONFIG_ERROR,
+                    message = if (recaptchaInstalled) "reCAPTCHA Enterprise App Check provider active" else "Missing recaptcha_site_key"
+                )
+            }
         }
 
-        // Probe App Check attestation asynchronously to log real connection readiness
+        val warmup = CompletableDeferred<Boolean>()
+        appCheckWarmupDeferred = warmup
+
+        // Probe App Check attestation asynchronously to warm up reCAPTCHA/Debug token before Gemini calls
         FirebaseAppCheck.getInstance().getAppCheckToken(false)
             .addOnSuccessListener { appCheckToken ->
                 val valid = appCheckToken?.token?.isNotBlank() == true
@@ -118,6 +138,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 if (valid) {
                     com.example.domain.GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
                 }
+                warmup.complete(valid)
                 if (BuildConfig.DEBUG) {
                     Log.i(
                         APP_CHECK_TAG,
@@ -132,6 +153,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     status = AppCheckConnectionStatus.TOKEN_FAILED,
                     message = "App Check token verification failed"
                 )
+                warmup.complete(false)
                 if (BuildConfig.DEBUG) {
                     Log.e(
                         APP_CHECK_TAG,
@@ -139,10 +161,11 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                         e
                     )
                 } else {
-                    Log.w(APP_CHECK_TAG, "[ConnectionState] AppCheck token verification failed.")
+                    Log.w(APP_CHECK_TAG, "[ConnectionState] AppCheck token verification failed: ${e.message}")
                 }
             }
     } catch (e: Exception) {
+        appCheckWarmupDeferred?.complete(false)
         FirebaseAiDiagnostics.record(
             projectId = "",
             providerName = "ERROR",
@@ -154,6 +177,42 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         } else {
             Log.w(APP_CHECK_TAG, "[ConnectionState] Firebase App Check initialization error.")
         }
+    }
+}
+
+/**
+ * Briefly waits for initial App Check attestation on cold start (critical for Release APKs using
+ * reCAPTCHA Enterprise so the first Gemini AI request does not race ahead of token acquisition).
+ */
+suspend fun awaitAppCheckWarmupIfNeeded(maxWaitMs: Long = 2_800L) {
+    if (FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.TOKEN_VERIFIED) return
+    val pending = appCheckWarmupDeferred ?: return
+    if (pending.isCompleted) return
+    withTimeoutOrNull(maxWaitMs) {
+        pending.await()
+    }
+}
+
+/**
+ * Triggers a non-blocking App Check token refresh when a transient 403/App Check error occurs.
+ */
+fun triggerAppCheckTokenRefreshAsync() {
+    runCatching {
+        FirebaseAppCheck.getInstance().getAppCheckToken(true)
+            .addOnSuccessListener { token ->
+                if (token?.token?.isNotBlank() == true) {
+                    FirebaseAiDiagnostics.record(
+                        projectId = FirebaseAiDiagnostics.projectId,
+                        providerName = FirebaseAiDiagnostics.providerName,
+                        status = AppCheckConnectionStatus.TOKEN_VERIFIED,
+                        message = "App Check token refreshed"
+                    )
+                    com.example.domain.GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
+                }
+            }
+            .addOnFailureListener { err ->
+                Log.w(APP_CHECK_TAG, "[ConnectionState] Async App Check refresh failed: ${err.message}")
+            }
     }
 }
 

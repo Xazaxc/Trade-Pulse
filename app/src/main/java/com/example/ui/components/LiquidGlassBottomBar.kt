@@ -251,9 +251,11 @@ fun FloatingLiquidGlassNavBar(
                 .fillMaxSize()
                 .padding(horizontal = lensPadding + 1.dp, vertical = lensPadding)
                 .pointerInput(tabCount) {
+                    if (size.width <= 0 || tabCount <= 1) return@pointerInput
                     val slotWidthPx = size.width.toFloat() / tabCount.toFloat()
+                    if (!slotWidthPx.isFinite() || slotWidthPx <= 1f) return@pointerInput
                     val touchSlop = viewConfiguration.touchSlop
-                    val cancelMarginPx = 18.dp.toPx()
+                    val cancelMarginPx = 22.dp.toPx()
 
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -261,8 +263,10 @@ fun FloatingLiquidGlassNavBar(
                         val startY = down.position.y
                         val downTimeMs = down.uptimeMillis
                         val downSlotIdx = (startX / slotWidthPx)
-                            .toInt()
-                            .coerceIn(0, tabCount - 1)
+                            .takeIf { it.isFinite() }
+                            ?.toInt()
+                            ?.coerceIn(0, tabCount - 1)
+                            ?: latestSelectedIndex
                         var dragged = false
                         var cancelled = false
                         var movedBeyondTap = false
@@ -285,8 +289,10 @@ fun FloatingLiquidGlassNavBar(
                                     dragged -> lastNotifiedIdx
                                     !movedBeyondTap -> {
                                         val upSlotIdx = (change.position.x / slotWidthPx)
-                                            .toInt()
-                                            .coerceIn(0, tabCount - 1)
+                                            .takeIf { it.isFinite() }
+                                            ?.toInt()
+                                            ?.coerceIn(0, tabCount - 1)
+                                            ?: latestSelectedIndex
                                         if (upSlotIdx == downSlotIdx) upSlotIdx else latestSelectedIndex
                                     }
                                     else -> latestSelectedIndex
@@ -304,12 +310,13 @@ fun FloatingLiquidGlassNavBar(
                                     latestOnSelectTab(tabs[releaseIdx])
                                 }
                                 scope.launch {
+                                    val safeTarget = releaseIdx.toFloat().coerceIn(0f, (tabCount - 1).toFloat())
                                     if (prefersReducedMotion) {
-                                        pillPosition.snapTo(releaseIdx.toFloat())
+                                        pillPosition.snapTo(safeTarget)
                                     } else {
                                         pillPosition.animateTo(
-                                            targetValue = releaseIdx.toFloat(),
-                                            animationSpec = spring(dampingRatio = 0.80f, stiffness = 230f)
+                                            targetValue = safeTarget,
+                                            animationSpec = spring(dampingRatio = 0.80f, stiffness = 260f)
                                         )
                                     }
                                 }
@@ -318,9 +325,8 @@ fun FloatingLiquidGlassNavBar(
 
                             val dx = change.position.x - startX
                             val dy = change.position.y - startY
-                            val heldMs = change.uptimeMillis - downTimeMs
 
-                            if (abs(dx) > touchSlop * 1.1f || abs(dy) > touchSlop * 1.1f) {
+                            if (abs(dx) > touchSlop * 1.05f || abs(dy) > touchSlop * 1.05f) {
                                 movedBeyondTap = true
                             }
 
@@ -329,11 +335,10 @@ fun FloatingLiquidGlassNavBar(
                                 cancelled = true
                             }
 
-                            // Require deliberate horizontal intent + slight dwell delay (~110ms) before engaging Liquid Glass slide
+                            // Engage continuous finger slide immediately on deliberate horizontal drag
                             if (!dragged && !cancelled &&
-                                abs(dx) > touchSlop * 2.1f &&
-                                abs(dx) > abs(dy) * 1.65f &&
-                                heldMs >= 110L
+                                abs(dx) > touchSlop * 1.3f &&
+                                abs(dx) > abs(dy) * 1.35f
                             ) {
                                 dragged = true
                                 isDragging = true
@@ -344,19 +349,22 @@ fun FloatingLiquidGlassNavBar(
                             if (dragged) {
                                 change.consume()
                                 val rawSlot = ((change.position.x / slotWidthPx) - 0.5f)
+                                    .takeIf { it.isFinite() }
+                                    ?.coerceIn(0f, (tabCount - 1).toFloat())
+                                    ?: lastNotifiedIdx.toFloat()
+                                val currentVisual = pillPosition.value.takeIf { it.isFinite() }
+                                    ?: lastNotifiedIdx.toFloat()
+                                val dampedSlot = (currentVisual + (rawSlot - currentVisual) * 0.34f)
                                     .coerceIn(0f, (tabCount - 1).toFloat())
-                                // Viscous fluid damping so the Liquid Glass lens glides smoothly behind the finger
-                                val currentVisual = pillPosition.value
-                                val dampedSlot = currentVisual + (rawSlot - currentVisual) * 0.24f
                                 scope.launch { pillPosition.snapTo(dampedSlot) }
 
-                                // Responsive preview tracking so the active tab highlights bold immediately as the lens glides over it
+                                // Hysteresis 0.48f prevents oscillation near tab boundaries
                                 val deltaFromActive = rawSlot - lastNotifiedIdx.toFloat()
-                                val canStep = (change.uptimeMillis - lastStepChangeMs) >= 55L
+                                val canStep = (change.uptimeMillis - lastStepChangeMs) >= 45L
                                 val hoveredIdx = if (canStep) {
                                     when {
-                                        deltaFromActive > 0.52f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
-                                        deltaFromActive < -0.52f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
+                                        deltaFromActive > 0.48f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
+                                        deltaFromActive < -0.48f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
                                         else -> lastNotifiedIdx
                                     }
                                 } else {
@@ -376,6 +384,9 @@ fun FloatingLiquidGlassNavBar(
             val slotWidthDp = maxWidth / tabCount
             val slotWidthPx = with(density) { slotWidthDp.toPx() }
             val activeIdx = if (isDragging) dragPreviewIndex else currentSelectedIndex
+            val safePillPos = pillPosition.value.takeIf { it.isFinite() }
+                ?.coerceIn(0f, (tabCount - 1).coerceAtLeast(0).toFloat())
+                ?: currentSelectedIndex.toFloat()
 
             // Sliding Concentric Apple iOS 26 Liquid Glass Optical Lens
             LiquidGlassSlidingLens(
@@ -388,7 +399,7 @@ fun FloatingLiquidGlassNavBar(
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            x = (pillPosition.value * slotWidthPx).roundToInt(),
+                            x = (safePillPos * slotWidthPx).roundToInt(),
                             y = 0
                         )
                     }
@@ -532,8 +543,9 @@ fun FloatingLiquidGlassNavBar(
 }
 
 /**
- * Adaptive Vertical Liquid Glass Sidebar Rail for Expanded / Tablet screens
- * with concentric sliding WWDC25 Liquid Glass lens.
+ * Adaptive Vertical Liquid Glass Sidebar Rail for Expanded / Tablet screens:
+ * Separated individual Liquid Glass capsules (never joined in one tall bar),
+ * matching Apple HIG floating chrome with 48.dp+ touch targets and luminous active lens highlight.
  */
 @Composable
 fun FloatingLiquidGlassSideRail(
@@ -543,11 +555,8 @@ fun FloatingLiquidGlassSideRail(
     modifier: Modifier = Modifier
 ) {
     val tabs = MainTab.entries
-    val tabCount = tabs.size
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
-    val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
     val tpColors = TradePulseTheme.colors
     val uiSpec = TradePulseTheme.adaptive.uiSpec
     val isDark = tpColors.isDark
@@ -555,360 +564,106 @@ fun FloatingLiquidGlassSideRail(
     val railGlassMode = TradePulseTheme.liquidGlassMode
     val railRefractionEnabled = TradePulseTheme.liquidGlassRefraction
     val railReduceTransparency = TradePulseTheme.reduceTransparency
-    val railGlassSpec = remember(isDark, railGlassMode) { liquidGlassSpec(isDark = isDark, mode = railGlassMode) }
     val railLensSpec = remember(isDark, railGlassMode) { liquidGlassLensSpec(isDark = isDark, mode = railGlassMode) }
     val activeInk by animateColorAsState(railLensSpec.activeInk, tween(180), label = "railActiveInk")
-    // True semicircular capsule geometry identical to Phone FloatingLiquidGlassNavBar
-    val railShape = androidx.compose.foundation.shape.CircleShape
-    val lensShape = androidx.compose.foundation.shape.CircleShape
-    val railOuterWidthDp = maxOf(136.dp, uiSpec.sideRailWidthDp.dp)
+    val railOuterWidthDp = maxOf(132.dp, uiSpec.sideRailWidthDp.dp)
     val labelFontSizeSp = uiSpec.sideRailLabelFontSp.sp
-
-    val currentSelectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
-    val latestOnSelectTab by rememberUpdatedState(onSelectTab)
-    val latestSelectedIndex by rememberUpdatedState(currentSelectedIndex)
-
-    val pillPosition = remember { Animatable(currentSelectedIndex.toFloat()) }
-    var isDragging by remember { mutableStateOf(false) }
-    var dragPreviewIndex by remember { mutableIntStateOf(currentSelectedIndex) }
-
-    LaunchedEffect(currentSelectedIndex, prefersReducedMotion) {
-        if (!isDragging) {
-            dragPreviewIndex = currentSelectedIndex
-            if (prefersReducedMotion) {
-                pillPosition.snapTo(currentSelectedIndex.toFloat())
-            } else {
-                pillPosition.animateTo(
-                    targetValue = currentSelectedIndex.toFloat(),
-                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 230f)
-                )
-            }
-        }
-    }
-
-    val itemHeightDp = 72.dp
-    val totalInnerHeightDp = itemHeightDp * tabCount
-
-    val railFillTop by animateColorAsState(railGlassSpec.fillTop, tween(220), label = "railFillTop")
-    val railFillBottom by animateColorAsState(railGlassSpec.fillBottom, tween(220), label = "railFillBottom")
-    val railOuterHairline by animateColorAsState(railGlassSpec.outerHairline, tween(220), label = "railBorder")
-    val railSpecTop by animateColorAsState(railGlassSpec.specularTopRim, tween(220), label = "railSpecTop")
-    val railSpecBottom by animateColorAsState(railGlassSpec.specularBottomCaustic, tween(220), label = "railSpecBottom")
-    val railInnerRim by animateColorAsState(railGlassSpec.innerRefractionRim, tween(220), label = "railInnerRim")
-    val railDispCool by animateColorAsState(railGlassSpec.dispersionCool, tween(220), label = "railDispCool")
-    val railDispWarm by animateColorAsState(railGlassSpec.dispersionWarm, tween(220), label = "railDispWarm")
-    val railShadowElev by animateDpAsState(railGlassSpec.shadowElevation, tween(220), label = "railShadow")
-    val railRefractionScale by animateFloatAsState(
-        targetValue = if (railRefractionEnabled && !railReduceTransparency) railGlassMode.refractionIntensity else 0f,
-        animationSpec = tween(240),
-        label = "railRefraction"
-    )
-    val railDispStroke by animateDpAsState(railGlassMode.dispersionStrokeDp, tween(240), label = "railDispStroke")
-    val railFresnelStroke by animateDpAsState(railGlassMode.fresnelStrokeDp, tween(240), label = "railFresnelStroke")
-    val railBackground = if (railReduceTransparency) {
-        val solidBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
-        Brush.verticalGradient(listOf(solidBg, solidBg))
-    } else {
-        Brush.verticalGradient(listOf(railFillTop, railFillBottom))
-    }
+    val capsuleShape = RoundedCornerShape(24.dp)
 
     Column(
         modifier = modifier
             .width(railOuterWidthDp)
-            .padding(vertical = 8.dp, horizontal = 3.dp),
+            .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .liquidGlassOpticalRefraction(
-                    glassMode = railGlassMode,
-                    refractionEnabled = railRefractionEnabled,
-                    isDark = isDark,
-                    cornerRadiusPx = 999f,
-                    isDragging = isDragging,
-                    reduceTransparency = railReduceTransparency
-                )
-                .shadow(
-                    elevation = railShadowElev,
-                    shape = railShape,
-                    ambientColor = if (isDark) Color(0xB3000000) else Color(0x22000000),
-                    spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
-                )
-                .clip(railShape)
-                .background(railBackground)
-        ) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val r = size.minDimension * 0.5f
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            railSpecTop.copy(alpha = railSpecTop.alpha * 0.20f),
-                            Color.Transparent,
-                            railSpecBottom.copy(alpha = railSpecBottom.alpha * 0.24f)
-                        ),
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, size.height)
-                    ),
-                    cornerRadius = CornerRadius(r, r)
-                )
-                if (railRefractionScale > 0.01f) {
-                    val inset = 1.15.dp.toPx()
-                    val innerR = (r - inset).coerceAtLeast(0f)
-                    val clampedScale = railRefractionScale.coerceAtMost(1.25f)
-                    drawRoundRect(
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                railDispCool.copy(alpha = (railDispCool.alpha * clampedScale).coerceAtMost(0.32f)),
-                                Color.Transparent,
-                                railDispWarm.copy(alpha = (railDispWarm.alpha * clampedScale).coerceAtMost(0.24f))
-                            ),
-                            start = Offset(0f, 0f),
-                            end = Offset(size.width, size.height)
-                        ),
-                        topLeft = Offset(inset, inset),
-                        size = Size((size.width - inset * 2f).coerceAtLeast(0f), (size.height - inset * 2f).coerceAtLeast(0f)),
-                        cornerRadius = CornerRadius(innerR, innerR),
-                        style = Stroke(width = railDispStroke.toPx())
-                    )
-                    val rimPx = railFresnelStroke.toPx()
-                    val halfRim = rimPx * 0.5f
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.00f to railSpecTop.copy(alpha = (railSpecTop.alpha * clampedScale).coerceAtMost(0.95f)),
-                                0.22f to railInnerRim.copy(alpha = (railInnerRim.alpha * 0.40f * clampedScale).coerceAtMost(0.55f)),
-                                0.78f to Color.Transparent,
-                                1.00f to railSpecBottom.copy(alpha = (railSpecBottom.alpha * clampedScale).coerceAtMost(0.50f))
-                            )
-                        ),
-                        topLeft = Offset(halfRim, halfRim),
-                        size = Size((size.width - rimPx).coerceAtLeast(0f), (size.height - rimPx).coerceAtLeast(0f)),
-                        cornerRadius = CornerRadius((r - halfRim).coerceAtLeast(0f), (r - halfRim).coerceAtLeast(0f)),
-                        style = Stroke(width = rimPx)
-                    )
-                }
-                val borderPx = 0.8.dp.toPx()
-                val halfBorder = borderPx * 0.5f
-                drawRoundRect(
-                    color = railOuterHairline,
-                    topLeft = Offset(halfBorder, halfBorder),
-                    size = Size((size.width - borderPx).coerceAtLeast(0f), (size.height - borderPx).coerceAtLeast(0f)),
-                    cornerRadius = CornerRadius((r - halfBorder).coerceAtLeast(0f), (r - halfBorder).coerceAtLeast(0f)),
-                    style = Stroke(width = borderPx)
-                )
-            }
+        tabs.forEachIndexed { idx, tab ->
+            val isSelected = tab == selectedTab
+            val opticalState = liquidGlassTabOpticalState(
+                tabIndex = idx,
+                activeIndex = tabs.indexOf(selectedTab).coerceAtLeast(0),
+                pillPosition = tabs.indexOf(selectedTab).coerceAtLeast(0).toFloat(),
+                isDragging = false,
+                glassMode = railGlassMode,
+                activeInk = activeInk,
+                isDark = isDark,
+                prefersReducedMotion = prefersReducedMotion
+            )
+            val railTabInk = opticalState.inkColor
+            val railIconScale by animateFloatAsState(
+                targetValue = if (isSelected && !prefersReducedMotion) 1.07f else 1.0f,
+                animationSpec = spring(dampingRatio = 0.74f, stiffness = 320f),
+                label = "rail_capsule_scale_$idx"
+            )
 
-            Box(
+            LiquidGlassChromeSurface(
+                shape = capsuleShape,
+                cornerRadius = 24.dp,
+                elevation = if (isSelected) 12.dp else 6.dp,
+                onClick = {
+                    if (!isSelected) {
+                        haptics.selectionTick()
+                        onSelectTab(tab)
+                    } else {
+                        haptics.tap()
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 10.dp, horizontal = 6.dp)
-                    .height(totalInnerHeightDp)
-                    .pointerInput(tabCount) {
-                        val slotHeightPx = size.height.toFloat() / tabCount.toFloat()
-                        val touchSlop = viewConfiguration.touchSlop
-                        val cancelMarginPx = 18.dp.toPx()
-
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            val startX = down.position.x
-                            val startY = down.position.y
-                            val downTimeMs = down.uptimeMillis
-                            val downSlotIdx = (startY / slotHeightPx)
-                                .toInt()
-                                .coerceIn(0, tabCount - 1)
-                            var dragged = false
-                            var cancelled = false
-                            var movedBeyondTap = false
-                            var lastNotifiedIdx = latestSelectedIndex
-                            var lastStepChangeMs = downTimeMs
-
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
-
-                                if (!change.pressed) {
-                                    val insideRailBounds =
-                                        change.position.x >= -cancelMarginPx &&
-                                            change.position.x <= size.width + cancelMarginPx &&
-                                            change.position.y >= -cancelMarginPx &&
-                                            change.position.y <= size.height + cancelMarginPx
-
-                                    val releaseIdx = when {
-                                        cancelled || !insideRailBounds -> latestSelectedIndex
-                                        dragged -> lastNotifiedIdx
-                                        !movedBeyondTap -> {
-                                            val upSlotIdx = (change.position.y / slotHeightPx)
-                                                .toInt()
-                                                .coerceIn(0, tabCount - 1)
-                                            if (upSlotIdx == downSlotIdx) upSlotIdx else latestSelectedIndex
-                                        }
-                                        else -> latestSelectedIndex
-                                    }
-
-                                    val shouldCommit = !cancelled && insideRailBounds && (
-                                        (dragged && releaseIdx != latestSelectedIndex) ||
-                                            (!dragged && !movedBeyondTap && releaseIdx == downSlotIdx)
-                                        )
-
-                                    isDragging = false
-                                    dragPreviewIndex = releaseIdx
-                                    if (shouldCommit) {
-                                        haptics.tap()
-                                        latestOnSelectTab(tabs[releaseIdx])
-                                    }
-                                    scope.launch {
-                                        if (prefersReducedMotion) {
-                                            pillPosition.snapTo(releaseIdx.toFloat())
-                                        } else {
-                                            pillPosition.animateTo(
-                                                targetValue = releaseIdx.toFloat(),
-                                                animationSpec = spring(dampingRatio = 0.80f, stiffness = 230f)
-                                            )
-                                        }
-                                    }
-                                    break
-                                }
-
-                                val dx = change.position.x - startX
-                                val dy = change.position.y - startY
-                                val heldMs = change.uptimeMillis - downTimeMs
-
-                                if (abs(dx) > touchSlop * 1.1f || abs(dy) > touchSlop * 1.1f) {
-                                    movedBeyondTap = true
-                                }
-
-                                if (!dragged && !cancelled && abs(dx) > touchSlop * 1.15f && abs(dx) > abs(dy) * 1.15f) {
-                                    cancelled = true
-                                }
-
-                                if (!dragged && !cancelled &&
-                                    abs(dy) > touchSlop * 2.1f &&
-                                    abs(dy) > abs(dx) * 1.65f &&
-                                    heldMs >= 110L
-                                ) {
-                                    dragged = true
-                                    isDragging = true
-                                    lastNotifiedIdx = latestSelectedIndex
-                                    haptics.bounceImpact()
-                                }
-
-                                if (dragged) {
-                                    change.consume()
-                                    val rawSlot = ((change.position.y / slotHeightPx) - 0.5f)
-                                        .coerceIn(0f, (tabCount - 1).toFloat())
-                                    val currentVisual = pillPosition.value
-                                    val dampedSlot = currentVisual + (rawSlot - currentVisual) * 0.24f
-                                    scope.launch { pillPosition.snapTo(dampedSlot) }
-
-                                    val deltaFromActive = rawSlot - lastNotifiedIdx.toFloat()
-                                    val canStep = (change.uptimeMillis - lastStepChangeMs) >= 55L
-                                    val hoveredIdx = if (canStep) {
-                                        when {
-                                            deltaFromActive > 0.52f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
-                                            deltaFromActive < -0.52f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
-                                            else -> lastNotifiedIdx
-                                        }
-                                    } else {
-                                        lastNotifiedIdx
-                                    }
-                                    if (hoveredIdx != lastNotifiedIdx) {
-                                        lastNotifiedIdx = hoveredIdx
-                                        lastStepChangeMs = change.uptimeMillis
-                                        dragPreviewIndex = hoveredIdx
-                                        haptics.selectionTick()
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    .height(68.dp)
+                    .testTag("${tab.tag}_rail")
             ) {
-                val slotHeightPx = with(density) { itemHeightDp.toPx() }
-                val activeIdx = if (isDragging) dragPreviewIndex else currentSelectedIndex
-
-                LiquidGlassSlidingLens(
-                    lensSpec = railLensSpec,
-                    glassMode = railGlassMode,
-                    isDragging = isDragging,
-                    refractionEnabled = railRefractionEnabled,
-                    shape = lensShape,
-                    reduceTransparency = railReduceTransparency,
-                    modifier = Modifier
-                        .offset {
-                            IntOffset(
-                                x = 0,
-                                y = (pillPosition.value * slotHeightPx).roundToInt()
-                            )
-                        }
-                        .fillMaxWidth()
-                        .height(itemHeightDp)
-                )
-
-                Column(
+                Box(
                     modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    contentAlignment = Alignment.Center
                 ) {
-                    tabs.forEachIndexed { idx, tab ->
-                        val opticalState = liquidGlassTabOpticalState(
-                            tabIndex = idx,
-                            activeIndex = activeIdx,
-                            pillPosition = pillPosition.value,
-                            isDragging = isDragging,
+                    if (isSelected) {
+                        LiquidGlassSlidingLens(
+                            lensSpec = railLensSpec,
                             glassMode = railGlassMode,
-                            activeInk = activeInk,
-                            isDark = isDark,
-                            prefersReducedMotion = prefersReducedMotion
-                        )
-                        val railTabInk = opticalState.inkColor
-                        val railIconScale by animateFloatAsState(
-                            targetValue = opticalState.scale,
-                            animationSpec = spring(dampingRatio = 0.74f, stiffness = 320f),
-                            label = "rail_icon_scale_$idx"
-                        )
-                        Box(
+                            isDragging = false,
+                            refractionEnabled = railRefractionEnabled,
+                            shape = RoundedCornerShape(20.dp),
+                            reduceTransparency = railReduceTransparency,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(itemHeightDp)
-                                .testTag("${tab.tag}_rail"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = if (isId) tab.labelId else tab.labelEn,
-                                    tint = railTabInk,
-                                    modifier = Modifier
-                                        .size(23.dp)
-                                        .graphicsLayer {
-                                            scaleX = railIconScale
-                                            scaleY = railIconScale
-                                        }
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = if (isId) tab.labelId else tab.labelEn,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = labelFontSizeSp,
-                                        letterSpacing = (-0.2).sp,
-                                        fontWeight = opticalState.fontWeight,
-                                        color = railTabInk
-                                    ),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.graphicsLayer {
-                                        val txtScale = 1f + (railIconScale - 1f) * 0.45f
-                                        scaleX = txtScale
-                                        scaleY = txtScale
-                                    }
-                                )
+                                .fillMaxSize()
+                                .padding(4.dp)
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = if (isId) tab.labelId else tab.labelEn,
+                            tint = railTabInk,
+                            modifier = Modifier
+                                .size(23.dp)
+                                .graphicsLayer {
+                                    scaleX = railIconScale
+                                    scaleY = railIconScale
+                                }
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (isId) tab.labelId else tab.labelEn,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = labelFontSizeSp,
+                                letterSpacing = (-0.2).sp,
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                color = railTabInk
+                            ),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.graphicsLayer {
+                                val txtScale = 1f + (railIconScale - 1f) * 0.45f
+                                scaleX = txtScale
+                                scaleY = txtScale
                             }
-                        }
+                        )
                     }
                 }
             }

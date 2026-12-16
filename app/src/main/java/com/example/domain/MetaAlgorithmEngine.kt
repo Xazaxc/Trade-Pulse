@@ -14,11 +14,10 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * Orchestration roles & active model bindings for the Meta-Algorithm pipeline:
- * - General & Deep Reasoning / Synthesis: `gemini-3.8-flash` (Firebase AI Logic, billing not required)
- * - Fast High-Volume Routing & Summary: `gemini-3.5-flash-lite` (Firebase AI Logic, billing not required)
- * All deprecated (`gemini-2.5-flash`, `gemini-3.6-flash`, `gemini-3-flash-preview`) and
- * non-client/unimplementable experimental IDs have been removed.
+ * Orchestration roles & active 2026 model bindings for the Meta-Algorithm pipeline:
+ * - Primary Reasoning & Grounded Synthesis: `gemini-4-hydrogen` (Firebase AI Logic)
+ * - Fast Fallback Reasoning: `gemini-3.8-flash` (Firebase AI Logic)
+ * - High-Volume Routing, Catalyst Arbitration & Summary: `gemini-3.5-flash-lite` (Firebase AI Logic)
  */
 enum class PipelineStage {
     STAGE_0_VOICE_TRANSCRIPTION,
@@ -44,17 +43,25 @@ enum class OrchestratedModelSpec(
     val thinkingLevel: String? = null,
     val modeTag: String? = null
 ) {
+    HYDROGEN_4(
+        modelId = "gemini-4-hydrogen",
+        stage = PipelineStage.STAGE_4_NUCLEUS_SYNTHESIS,
+        supportsSamplingParams = true,
+        thinkingLevel = "low",
+        modeTag = "PRIMARY_HYDROGEN"
+    ),
     FLASH_3_8(
         modelId = "gemini-3.8-flash",
         stage = PipelineStage.STAGE_3_MCTS_PRM_REASONING,
         supportsSamplingParams = true,
-        thinkingLevel = "medium",
-        modeTag = "PRIMARY_VERSATILE"
+        thinkingLevel = "low",
+        modeTag = "FALLBACK_VERSATILE"
     ),
     FLASH_3_5_LITE(
         modelId = "gemini-3.5-flash-lite",
         stage = PipelineStage.STAGE_2_SPARSE_MOE_ROUTING,
         supportsSamplingParams = true,
+        thinkingLevel = "minimal",
         modeTag = "ULTRA_FAST_LITE"
     )
 }

@@ -362,91 +362,88 @@ fun LiquidGlassHeader(
         val controlCluster: @Composable () -> Unit = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(if (isLandscape || headerCompact) 5.dp else 6.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (isLandscape || headerCompact) 6.dp else 7.dp)
             ) {
-                // Paired Search + Live Toggle Liquid Glass Pill
+                // Separate Search Liquid Glass Capsule
                 LiquidGlassChromeSurface(
                     shape = CircleShape,
                     cornerRadius = 50.dp,
-                    elevation = 8.dp
+                    elevation = 8.dp,
+                    onClick = {
+                        haptics.tap()
+                        onToggleSearch()
+                    },
+                    modifier = Modifier
+                        .size(pillHeight)
+                        .testTag("header_search_button")
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(pillHeight)
+                            .background(if (isSearchActive) tpColors.blueSoft.copy(alpha = 0.72f) else Color.Transparent),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 46.dp, height = pillHeight - 4.dp)
-                                .clip(CircleShape)
-                                .background(if (isSearchActive) tpColors.blueSoft else Color.Transparent)
-                                .clickable {
-                                    haptics.tap()
-                                    onToggleSearch()
-                                }
-                                .testTag("header_search_button"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (isSearchActive) Icons.Rounded.Close else Icons.Rounded.Search,
-                                contentDescription = if (isId) "Cari aset" else "Search assets",
-                                tint = if (isSearchActive) tpColors.blueAccent else tpColors.textPrimary,
-                                modifier = Modifier.size(iconSize)
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .width(0.6.dp)
-                                .height(18.dp)
-                                .background(tpColors.hairline)
+                        Icon(
+                            imageVector = if (isSearchActive) Icons.Rounded.Close else Icons.Rounded.Search,
+                            contentDescription = if (isId) "Cari aset" else "Search assets",
+                            tint = if (isSearchActive) tpColors.blueAccent else tpColors.textPrimary,
+                            modifier = Modifier.size(iconSize)
                         )
+                    }
+                }
 
-                        val boltActiveBg = if (tpColors.isDark) {
-                            Color(0xFF248A3D).copy(alpha = 0.24f)
-                        } else {
-                            tpColors.greenSoft.copy(alpha = 0.88f)
-                        }
-                        val boltActiveTint = if (tpColors.isDark) {
-                            Color(0xFF5CD685)
-                        } else {
-                            tpColors.greenText
-                        }
-                        val boltDotColor = if (isRefreshing) {
-                            tpColors.blueAccent
-                        } else if (tpColors.isDark) {
-                            Color(0xFF5CD685)
-                        } else {
-                            AppleGreen
-                        }
+                // Separate Live Toggle Liquid Glass Capsule
+                val boltActiveBg = if (tpColors.isDark) {
+                    Color(0xFF248A3D).copy(alpha = 0.24f)
+                } else {
+                    tpColors.greenSoft.copy(alpha = 0.88f)
+                }
+                val boltActiveTint = if (tpColors.isDark) {
+                    Color(0xFF5CD685)
+                } else {
+                    tpColors.greenText
+                }
+                val boltDotColor = if (isRefreshing) {
+                    tpColors.blueAccent
+                } else if (tpColors.isDark) {
+                    Color(0xFF5CD685)
+                } else {
+                    AppleGreen
+                }
 
-                        Box(
-                            modifier = Modifier
-                                .size(width = 46.dp, height = pillHeight - 4.dp)
-                                .clip(CircleShape)
-                                .background(if (isLiveEnabled) boltActiveBg else Color.Transparent)
-                                .clickable {
-                                    haptics.toggle(!isLiveEnabled)
-                                    onToggleLive()
-                                }
-                                .testTag("live_toggle_pill"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Bolt,
-                                    contentDescription = if (isLiveEnabled) "Live aktif" else "Live dijeda",
-                                    tint = if (isLiveEnabled) boltActiveTint else tpColors.textMuted,
-                                    modifier = Modifier.size(iconSize + 1.dp)
+                LiquidGlassChromeSurface(
+                    shape = CircleShape,
+                    cornerRadius = 50.dp,
+                    elevation = 8.dp,
+                    onClick = {
+                        haptics.toggle(!isLiveEnabled)
+                        onToggleLive()
+                    },
+                    modifier = Modifier
+                        .size(pillHeight)
+                        .testTag("live_toggle_pill")
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(pillHeight)
+                            .background(if (isLiveEnabled) boltActiveBg else Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bolt,
+                                contentDescription = if (isLiveEnabled) "Live aktif" else "Live dijeda",
+                                tint = if (isLiveEnabled) boltActiveTint else tpColors.textMuted,
+                                modifier = Modifier.size(iconSize + 1.dp)
+                            )
+                            if (isLiveEnabled) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(boltDotColor)
                                 )
-                                if (isLiveEnabled) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.TopEnd)
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(boltDotColor)
-                                    )
-                                }
                             }
                         }
                     }

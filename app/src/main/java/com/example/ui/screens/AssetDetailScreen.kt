@@ -156,6 +156,7 @@ import com.example.ui.theme.AppleGreen
 import com.example.ui.theme.ApplePurple
 import com.example.ui.theme.AppleRed
 import com.example.ui.theme.ConcentricTokens
+import com.example.ui.theme.QuantActionPalette
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
 import com.example.ui.theme.rememberPrefersReducedMotion
@@ -228,10 +229,13 @@ fun AssetDetailScreen(
     var showQuickJournalDialog by remember { mutableStateOf(false) }
     val activeEnabledAlertCount = remember(priceAlertsForAsset) { priceAlertsForAsset.count { it.enabled } }
 
-    val backtestCandles = detail.dailyCandles.takeIf { it.size >= 40 } ?: detail.chartCandles
+    val backtestCandles = remember(asset.tvSymbol, detail.selectedTimeframe, detail.chartCandles.size, detail.dailyCandles.size) {
+        if (detail.chartCandles.size >= 20) detail.chartCandles
+        else detail.dailyCandles.takeIf { it.size >= 40 } ?: detail.chartCandles
+    }
     val walkForwardReport by produceState<com.example.domain.WalkForwardBacktestReport?>(
         initialValue = null,
-        key1 = asset.tvSymbol,
+        key1 = "${asset.tvSymbol}_${detail.selectedTimeframe.name}",
         key2 = backtestCandles.size
     ) {
         if (backtestCandles.size >= 20) {
@@ -253,7 +257,15 @@ fun AssetDetailScreen(
             scheduleSnapshot = scheduleSnapshot
         )
     }
-    val unifiedTimingPlan = remember(analysis, walkForwardReport, detailSession, language) {
+    val unifiedTimingPlan = remember(
+        asset.tvSymbol,
+        detail.selectedTimeframe,
+        detail.chartCandles.size,
+        analysis,
+        walkForwardReport,
+        detailSession,
+        language
+    ) {
         analysis?.let {
             com.example.domain.UnifiedExecutionTimingEngine.evaluate(
                 analysis = it,
@@ -655,32 +667,48 @@ fun AssetDetailScreen(
                                     com.example.ui.components.MarketSessionPhase.HOLIDAY ->
                                         com.example.domain.candlestick.LiveSessionMode.MARKET_CLOSED_NEXT_OPEN
                                 }
-                                val activeCandles = detail.chartCandles.takeIf { it.size >= 10 }
-                                    ?: detail.dailyCandles.ifEmpty { detail.chartCandles }
-                                val historicalCandles = detail.dailyCandles.takeIf { it.size >= 5 }
-                                    ?: detail.chartCandles.ifEmpty { detail.dailyCandles }
+                                val activeCandles = remember(
+                                    asset.tvSymbol,
+                                    detail.selectedTimeframe,
+                                    detail.chartCandles.size,
+                                    detail.chartCandles.lastOrNull()?.close
+                                ) {
+                                    detail.chartCandles.takeIf { it.size >= 10 }
+                                        ?: detail.dailyCandles.ifEmpty { detail.chartCandles }
+                                }
+                                val historicalCandles = remember(
+                                    asset.tvSymbol,
+                                    detail.selectedTimeframe,
+                                    detail.dailyCandles.size,
+                                    detail.chartCandles.size
+                                ) {
+                                    detail.dailyCandles.takeIf { it.size >= 5 }
+                                        ?: detail.chartCandles.ifEmpty { detail.dailyCandles }
+                                }
 
-                                TechnicalSwipeableCompartmentSection(
-                                    asset = asset,
-                                    analysis = analysis,
-                                    activeCandles = activeCandles,
-                                    historicalCandles = historicalCandles,
-                                    isLoadingChart = detail.isLoadingChart,
-                                    walkForwardReport = walkForwardReport,
-                                    timingPlan = unifiedTimingPlan,
-                                    livePrice = livePrice,
-                                    liveSessionMode = liveSessionMode,
-                                    sessionBadgeLabel = if (isId) detailSession.titleId else detailSession.titleEn,
-                                    timeframeLabel = detail.selectedTimeframe.label,
-                                    assetNews = detail.assetNews,
-                                    liveClockMillis = liveClockMillis,
-                                    selectedPart = selectedTechnicalPart,
-                                    onSelectPart = { selectedTechnicalPart = it },
-                                    timesFmAiRiskState = detail.timesFmAiRiskState,
-                                    onAnalyzeTimesFmRisk = onAnalyzeTimesFmRisk,
-                                    language = language,
-                                    formatPrice = ::fmtPrice
-                                )
+                                androidx.compose.runtime.key(asset.tvSymbol, detail.selectedTimeframe.name) {
+                                    TechnicalSwipeableCompartmentSection(
+                                        asset = asset,
+                                        analysis = analysis,
+                                        activeCandles = activeCandles,
+                                        historicalCandles = historicalCandles,
+                                        isLoadingChart = detail.isLoadingChart,
+                                        walkForwardReport = walkForwardReport,
+                                        timingPlan = unifiedTimingPlan,
+                                        livePrice = livePrice,
+                                        liveSessionMode = liveSessionMode,
+                                        sessionBadgeLabel = if (isId) detailSession.titleId else detailSession.titleEn,
+                                        timeframeLabel = detail.selectedTimeframe.label,
+                                        assetNews = detail.assetNews,
+                                        liveClockMillis = liveClockMillis,
+                                        selectedPart = selectedTechnicalPart,
+                                        onSelectPart = { selectedTechnicalPart = it },
+                                        timesFmAiRiskState = detail.timesFmAiRiskState,
+                                        onAnalyzeTimesFmRisk = onAnalyzeTimesFmRisk,
+                                        language = language,
+                                        formatPrice = ::fmtPrice
+                                    )
+                                }
                             }
 
                             if (onLogToJournal != null) {
@@ -781,32 +809,34 @@ fun AssetDetailScreen(
                                 .weight(1.18f)
                                 .fillMaxHeight()
                         ) {
-                            AssetChartSection(
-                                asset = asset,
-                                candles = detail.chartCandles,
-                                lastPrice = livePrice,
-                                changePercent = changePct,
-                                selectedTimeframe = detail.selectedTimeframe,
-                                isLoadingChart = detail.isLoadingChart,
-                                isTradingViewExpanded = detail.isTradingViewExpanded,
-                                currency = currency,
-                                usdToIdrRate = usdToIdrRate,
-                                language = language,
-                                onSelectTimeframe = onSelectTimeframe,
-                                onSetTradingViewExpanded = onSetTradingViewExpanded,
-                                analysis = analysis,
-                                isCandlestickStyle = isCandlestickStyle,
-                                onToggleChartStyle = onToggleChartStyle,
-                                onRefreshSchedule = onRefreshSchedule,
-                                priceScale = activePriceScale,
-                                chartDrawings = chartDrawings,
-                                onSaveChartDrawing = onSaveChartDrawing,
-                                onClearChartDrawings = onClearChartDrawings,
-                                fillMaxHeight = true,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                            )
+                            androidx.compose.runtime.key(asset.tvSymbol, detail.selectedTimeframe.name) {
+                                AssetChartSection(
+                                    asset = asset,
+                                    candles = detail.chartCandles,
+                                    lastPrice = livePrice,
+                                    changePercent = changePct,
+                                    selectedTimeframe = detail.selectedTimeframe,
+                                    isLoadingChart = detail.isLoadingChart,
+                                    isTradingViewExpanded = detail.isTradingViewExpanded,
+                                    currency = currency,
+                                    usdToIdrRate = usdToIdrRate,
+                                    language = language,
+                                    onSelectTimeframe = onSelectTimeframe,
+                                    onSetTradingViewExpanded = onSetTradingViewExpanded,
+                                    analysis = analysis,
+                                    isCandlestickStyle = isCandlestickStyle,
+                                    onToggleChartStyle = onToggleChartStyle,
+                                    onRefreshSchedule = onRefreshSchedule,
+                                    priceScale = activePriceScale,
+                                    chartDrawings = chartDrawings,
+                                    onSaveChartDrawing = onSaveChartDrawing,
+                                    onClearChartDrawings = onClearChartDrawings,
+                                    fillMaxHeight = true,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                )
+                            }
                         }
 
                         Column(
@@ -862,7 +892,7 @@ fun AssetDetailScreen(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        item(key = "asset_chart_section") {
+                        item(key = "asset_chart_section_${asset.tvSymbol}_${detail.selectedTimeframe.name}") {
                             AssetChartSection(
                                 asset = asset,
                                 candles = detail.chartCandles,
@@ -1065,9 +1095,11 @@ private fun DetailSectionTabBar(
                 .fillMaxSize()
                 .padding(horizontal = 4.dp, vertical = 4.dp)
                 .pointerInput(tabCount) {
+                    if (size.width <= 0 || tabCount <= 1) return@pointerInput
                     val slotWidthPx = size.width.toFloat() / tabCount.toFloat()
+                    if (!slotWidthPx.isFinite() || slotWidthPx <= 1f) return@pointerInput
                     val touchSlop = viewConfiguration.touchSlop
-                    val cancelMarginPx = 18.dp.toPx()
+                    val cancelMarginPx = 20.dp.toPx()
 
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -1075,8 +1107,10 @@ private fun DetailSectionTabBar(
                         val startY = down.position.y
                         val downTimeMs = down.uptimeMillis
                         val downSlotIdx = (startX / slotWidthPx)
-                            .toInt()
-                            .coerceIn(0, tabCount - 1)
+                            .takeIf { it.isFinite() }
+                            ?.toInt()
+                            ?.coerceIn(0, tabCount - 1)
+                            ?: latestSelectedIndex
                         var dragged = false
                         var cancelled = false
                         var movedBeyondTap = false
@@ -1099,8 +1133,10 @@ private fun DetailSectionTabBar(
                                     dragged -> lastNotifiedIdx
                                     !movedBeyondTap -> {
                                         val upSlotIdx = (change.position.x / slotWidthPx)
-                                            .toInt()
-                                            .coerceIn(0, tabCount - 1)
+                                            .takeIf { it.isFinite() }
+                                            ?.toInt()
+                                            ?.coerceIn(0, tabCount - 1)
+                                            ?: latestSelectedIndex
                                         if (upSlotIdx == downSlotIdx) upSlotIdx else latestSelectedIndex
                                     }
                                     else -> latestSelectedIndex
@@ -1118,12 +1154,13 @@ private fun DetailSectionTabBar(
                                     latestOnSelectTab(tabs[releaseIdx].first)
                                 }
                                 scope.launch {
+                                    val safeTarget = releaseIdx.toFloat().coerceIn(0f, (tabCount - 1).toFloat())
                                     if (prefersReducedMotion) {
-                                        pillPosition.snapTo(releaseIdx.toFloat())
+                                        pillPosition.snapTo(safeTarget)
                                     } else {
                                         pillPosition.animateTo(
-                                            targetValue = releaseIdx.toFloat(),
-                                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 220f)
+                                            targetValue = safeTarget,
+                                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 250f)
                                         )
                                     }
                                 }
@@ -1132,9 +1169,8 @@ private fun DetailSectionTabBar(
 
                             val dx = change.position.x - startX
                             val dy = change.position.y - startY
-                            val heldMs = change.uptimeMillis - downTimeMs
 
-                            if (kotlin.math.abs(dx) > touchSlop * 1.1f || kotlin.math.abs(dy) > touchSlop * 1.1f) {
+                            if (kotlin.math.abs(dx) > touchSlop * 1.05f || kotlin.math.abs(dy) > touchSlop * 1.05f) {
                                 movedBeyondTap = true
                             }
 
@@ -1146,9 +1182,8 @@ private fun DetailSectionTabBar(
                             }
 
                             if (!dragged && !cancelled &&
-                                kotlin.math.abs(dx) > touchSlop * 2.0f &&
-                                kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.6f &&
-                                heldMs >= 110L
+                                kotlin.math.abs(dx) > touchSlop * 1.3f &&
+                                kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.35f
                             ) {
                                 dragged = true
                                 isDragging = true
@@ -1159,17 +1194,21 @@ private fun DetailSectionTabBar(
                             if (dragged) {
                                 change.consume()
                                 val rawSlot = ((change.position.x / slotWidthPx) - 0.5f)
+                                    .takeIf { it.isFinite() }
+                                    ?.coerceIn(0f, (tabCount - 1).toFloat())
+                                    ?: lastNotifiedIdx.toFloat()
+                                val currentVisual = pillPosition.value.takeIf { it.isFinite() }
+                                    ?: lastNotifiedIdx.toFloat()
+                                val dampedSlot = (currentVisual + (rawSlot - currentVisual) * 0.34f)
                                     .coerceIn(0f, (tabCount - 1).toFloat())
-                                val currentVisual = pillPosition.value
-                                val dampedSlot = currentVisual + (rawSlot - currentVisual) * 0.24f
                                 scope.launch { pillPosition.snapTo(dampedSlot) }
 
                                 val deltaFromActive = rawSlot - lastNotifiedIdx.toFloat()
-                                val canStep = (change.uptimeMillis - lastStepChangeMs) >= 120L
+                                val canStep = (change.uptimeMillis - lastStepChangeMs) >= 45L
                                 val hoveredIdx = if (canStep) {
                                     when {
-                                        deltaFromActive > 0.72f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
-                                        deltaFromActive < -0.72f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
+                                        deltaFromActive > 0.48f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
+                                        deltaFromActive < -0.48f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
                                         else -> lastNotifiedIdx
                                     }
                                 } else {
@@ -1189,13 +1228,16 @@ private fun DetailSectionTabBar(
             val slotWidthDp = maxWidth / tabCount
             val slotWidthPx = with(density) { slotWidthDp.toPx() }
             val activeIdx = if (isDragging) dragPreviewIndex else currentSelectedIndex
+            val safePillPos = pillPosition.value.takeIf { it.isFinite() }
+                ?.coerceIn(0f, (tabCount - 1).coerceAtLeast(0).toFloat())
+                ?: currentSelectedIndex.toFloat()
 
             // Sliding WWDC25 Liquid Glass Capsule Lens
             Box(
                 modifier = Modifier
                     .offset {
                         androidx.compose.ui.unit.IntOffset(
-                            x = (pillPosition.value * slotWidthPx).roundToInt(),
+                            x = (safePillPos * slotWidthPx).roundToInt(),
                             y = 0
                         )
                     }
@@ -2360,10 +2402,19 @@ private fun UnifiedAssetSummaryCard(
     val fg = analysis.assetFearAndGreed
     val plan = analysis.tradingPlan
 
-    val (decisionBg, decisionInk, scoreColor) = when (analysis.decision) {
-        TradeDecision.STRONG_BUY -> Triple(tpColors.greenSoft, tpColors.greenText, AppleGreen)
-        TradeDecision.WAIT_AND_SEE -> Triple(tpColors.amberSoft, tpColors.amberText, AppleAmber)
-        TradeDecision.AVOID -> Triple(tpColors.redSoft, tpColors.redText, AppleRed)
+    val decisionBadgeStyle = when (analysis.decision) {
+        TradeDecision.STRONG_BUY -> QuantActionPalette.buy(tpColors.isDark)
+        TradeDecision.WAIT_AND_SEE -> QuantActionPalette.hold(tpColors.isDark)
+        TradeDecision.AVOID -> QuantActionPalette.sell(tpColors.isDark)
+    }
+    val decisionBg = decisionBadgeStyle.background
+    val decisionInk = decisionBadgeStyle.foreground
+    val decisionBorder = decisionBadgeStyle.border
+    val decisionSymbol = decisionBadgeStyle.symbol
+    val scoreColor = when (analysis.decision) {
+        TradeDecision.STRONG_BUY -> decisionBadgeStyle.foreground
+        TradeDecision.WAIT_AND_SEE -> decisionBadgeStyle.foreground
+        TradeDecision.AVOID -> decisionBadgeStyle.foreground
     }
 
     val fgColor = when (fg.zone) {
@@ -2593,13 +2644,14 @@ private fun UnifiedAssetSummaryCard(
                                     modifier = Modifier
                                         .clip(CircleShape)
                                         .background(decisionBg)
+                                        .border(0.85.dp, decisionBorder, CircleShape)
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
                                     Text(
-                                        text = analysis.decisionLabel,
+                                        text = "$decisionSymbol ${analysis.decisionLabel}",
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontSize = adaptive.constrainedBadgeSp(11f).sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.ExtraBold,
                                             color = decisionInk
                                         ),
                                         maxLines = 1,
@@ -2841,18 +2893,6 @@ private fun UnifiedAssetSummaryCard(
                                         )
                                     )
                                 }
-                                if (s.catalystAndNews.isNotBlank()) {
-                                    add(
-                                        SmartInsightSpec(
-                                            tabLabel = if (isId) "Katalis" else "Catalysts",
-                                            title = if (isId) "Katalis & Sentimen Berita" else "Catalysts & News",
-                                            body = s.catalystAndNews,
-                                            icon = Icons.Rounded.Public,
-                                            accentColor = tpColors.amberAccent,
-                                            accentBg = tpColors.amberSoft
-                                        )
-                                    )
-                                }
                                 if (s.riskGuard.isNotBlank()) {
                                     add(
                                         SmartInsightSpec(
@@ -2900,37 +2940,20 @@ private fun UnifiedAssetSummaryCard(
                                         .testTag("smart_summary_insight_pager")
                                 ) { pageIdx ->
                                     val spec = insightPages[pageIdx]
-                                    val isCatalystTab = spec.icon == Icons.Rounded.Public
-                                    if (isCatalystTab) {
-                                        MacroCatalystInsightCard(
-                                            body = spec.body,
-                                            analysis = analysis,
-                                            isId = isId,
-                                            updatedAt = aiUpdatedAt,
-                                            pageNumber = pageIdx + 1,
-                                            totalPages = insightPages.size,
-                                            engineBadge = if (s.usedCloudAi) {
-                                                s.engineLabel.ifBlank { "Gemini AI" }
-                                            } else {
-                                                if (isId) "Kuantitatif 7-Tahap" else "7-Stage Quant"
-                                            }
-                                        )
-                                    } else {
-                                        SmartSummaryInsightTile(
-                                            title = spec.title,
-                                            body = spec.body,
-                                            icon = spec.icon,
-                                            accentColor = spec.accentColor,
-                                            accentBg = spec.accentBg,
-                                            pageNumber = pageIdx + 1,
-                                            totalPages = insightPages.size,
-                                            engineBadge = if (s.usedCloudAi) {
-                                                s.engineLabel.ifBlank { "Gemini AI" }
-                                            } else {
-                                                if (isId) "Kuantitatif 7-Tahap" else "7-Stage Quant"
-                                            }
-                                        )
-                                    }
+                                    SmartSummaryInsightTile(
+                                        title = spec.title,
+                                        body = spec.body,
+                                        icon = spec.icon,
+                                        accentColor = spec.accentColor,
+                                        accentBg = spec.accentBg,
+                                        pageNumber = pageIdx + 1,
+                                        totalPages = insightPages.size,
+                                        engineBadge = if (s.usedCloudAi) {
+                                            s.engineLabel.ifBlank { "Gemini AI" }
+                                        } else {
+                                            if (isId) "Kuantitatif 7-Tahap" else "7-Stage Quant"
+                                        }
+                                    )
                                 }
 
                                 GoogleStylePagerProgressTrack(
@@ -3234,326 +3257,6 @@ private fun SmartSummaryInsightTile(
     }
 }
 
-@Composable
-private fun MacroCatalystInsightCard(
-    body: String,
-    analysis: TechnicalAnalysisResult,
-    isId: Boolean,
-    updatedAt: String,
-    pageNumber: Int,
-    totalPages: Int,
-    engineBadge: String
-) {
-    if (body.isBlank()) return
-    val tpColors = TradePulseTheme.colors
-    val isDark = tpColors.isDark
-    val haptics = rememberTactileHaptics()
-    var isDetailsExpanded by rememberSaveable(analysis.symbol) { mutableStateOf(false) }
-
-    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
-    val nestedBg = if (isDark) Color(0xFF2C2C2E) else Color(0xFFF5F5F7)
-    val digestInk = if (isDark) Color(0xFFF5F5F7) else Color(0xFF1D1D1F)
-
-    val fgScore = analysis.assetFearAndGreed.score
-    val isBullish = analysis.decision == TradeDecision.STRONG_BUY || fgScore >= 58
-    val isRiskOff = analysis.decision == TradeDecision.AVOID || fgScore <= 38
-    val (statusLabel, statusColor) = when {
-        isRiskOff -> "• Risk-Off" to (if (isDark) Color(0xFFFF453A) else AppleRed)
-        isBullish -> "• Bullish Catalyst" to (if (isDark) Color(0xFF30D158) else AppleGreen)
-        else -> "• Neutral" to tpColors.textSecondary
-    }
-    val macroRiskPct = (100 - fgScore).coerceIn(15, 92)
-    val macroRiskColor = when {
-        macroRiskPct >= 65 -> if (isDark) Color(0xFFFF453A) else AppleRed
-        macroRiskPct >= 48 -> AppleAmber
-        else -> if (isDark) Color(0xFF30D158) else AppleGreen
-    }
-    val sentimentLabel = when {
-        fgScore >= 58 -> if (isId) "Bullish" else "Bullish"
-        fgScore <= 40 -> if (isId) "Bearish" else "Bearish"
-        else -> if (isId) "Netral" else "Neutral"
-    }
-    val sentimentColor = when {
-        fgScore >= 58 -> if (isDark) Color(0xFF30D158) else AppleGreen
-        fgScore <= 40 -> if (isDark) Color(0xFFFF453A) else AppleRed
-        else -> tpColors.blueAccent
-    }
-    val impactLabel = when {
-        analysis.totalScore >= 72 -> if (isId) "Tinggi" else "High"
-        analysis.totalScore >= 48 -> if (isId) "Moderat" else "Moderate"
-        else -> if (isId) "Defensif" else "Defensive"
-    }
-
-    val sentences = remember(body) {
-        body.split(Regex("(?<=[.!?])\\s+"))
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-    }
-    val headlineDigest = sentences.firstOrNull() ?: body.trim()
-    val catalystBullets = remember(sentences, body) {
-        val list = if (sentences.size > 1) sentences.take(3) else listOf(body.trim())
-        list.take(3)
-    }
-    val syncMeta = updatedAt.ifBlank { if (isId) "Live" else "Live" }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
-            .background(cardBg)
-            .border(0.5.dp, tpColors.hairline, RoundedCornerShape(26.dp))
-            .testTag("detail_macro_catalyst_card")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // 1. Compact Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(statusColor.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Public,
-                            contentDescription = "Macro & Catalyst Analysis",
-                            tint = statusColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            text = "Macro & Catalyst Analysis",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontSize = 14.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = tpColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(statusColor.copy(alpha = 0.14f))
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = statusLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = statusColor
-                                    ),
-                                    maxLines = 1
-                                )
-                            }
-                            Text(
-                                text = "$syncMeta • $pageNumber/$totalPages",
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 10.sp,
-                                    color = tpColors.textMuted
-                                ),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 2. Headline Digest (2 lines, high contrast)
-            Text(
-                text = headlineDigest,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = digestInk
-                ),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            // 3. Bento Metric Row (3 Sub-Wells 16.dp)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(
-                    Triple(if (isId) "Risiko Makro" else "Macro Stress", "$macroRiskPct%", macroRiskColor),
-                    Triple(if (isId) "Sentimen Berita" else "News Sentiment", sentimentLabel, sentimentColor),
-                    Triple(if (isId) "Dampak Katalis" else "Catalyst Impact", impactLabel, tpColors.blueAccent)
-                ).forEach { (metricLabel, metricVal, metricTint) ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(metricTint.copy(alpha = if (isDark) 0.15f else 0.12f))
-                            .border(0.5.dp, metricTint.copy(alpha = 0.22f), RoundedCornerShape(16.dp))
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = metricLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
-                                color = tpColors.textSecondary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = metricVal,
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = metricTint
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            // 4. Inset Grouped Catalyst List (Max 3 key points)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(nestedBg)
-                    .border(0.5.dp, tpColors.hairline, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                catalystBullets.forEachIndexed { idx, bullet ->
-                    if (idx > 0) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = 16.dp),
-                            thickness = 0.5.dp,
-                            color = tpColors.hairline
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 5.dp)
-                                .size(6.5.dp)
-                                .clip(CircleShape)
-                                .background(statusColor)
-                        )
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = bullet,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 17.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = tpColors.textPrimary
-                                ),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${engineBadge.ifBlank { "TradePulse AI" }} • $syncMeta",
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 9.5.sp,
-                                    color = tpColors.textMuted
-                                ),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 5. Expandable Disclosure (Smooth AnimatedVisibility + spring)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(nestedBg)
-                    .border(0.5.dp, tpColors.hairline, RoundedCornerShape(16.dp))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .clickable {
-                            haptics.selectionTick()
-                            isDetailsExpanded = !isDetailsExpanded
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                        .testTag("detail_macro_catalyst_disclosure"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = if (isId) "Detail Lengkap Katalis & Sumber" else "Full Catalyst Breakdown & Context",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            color = tpColors.textPrimary
-                        )
-                    )
-                    Icon(
-                        imageVector = if (isDetailsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = tpColors.textMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                AnimatedVisibility(
-                    visible = isDetailsExpanded,
-                    enter = expandVertically(animationSpec = spring(stiffness = 380f)) + fadeIn(),
-                    exit = shrinkVertically(animationSpec = spring(stiffness = 380f)) + fadeOut()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        HorizontalDivider(thickness = 0.5.dp, color = tpColors.hairline)
-                        Text(
-                            text = body,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
-                                color = tpColors.textSecondary
-                            )
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun TradingPlanCard(

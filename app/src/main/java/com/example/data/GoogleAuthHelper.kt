@@ -290,15 +290,47 @@ object GoogleAuthHelper {
                     }
                 }
 
-                // Phase 2: Parse Google ID token (direct or CustomCredential) & complete Firebase Auth handshake on IO with 15s timeout.
+                // Phase 2: Parse Google ID token (direct or CustomCredential) & complete Firebase Auth handshake on IO with 15s timeout + safe 1x auto-retry on transient network/timeout.
                 val idToken = extractGoogleIdToken(credential)
                 if (idToken != null) {
+                    val firebaseCred = GoogleAuthProvider.getCredential(idToken, null)
                     withContext(NonCancellable + Dispatchers.IO) {
-                        withTimeout(FIREBASE_SIGN_IN_TIMEOUT_MS) {
-                            firebaseAuth.signInWithCredential(
-                                GoogleAuthProvider.getCredential(idToken, null)
-                            ).await()
+                        var attempt = 0
+                        var lastErr: Throwable? = null
+                        while (attempt < 2) {
+                            try {
+                                withTimeout(FIREBASE_SIGN_IN_TIMEOUT_MS) {
+                                    firebaseAuth.signInWithCredential(firebaseCred).await()
+                                }
+                                lastErr = null
+                                break
+                            } catch (ce: CancellationException) {
+                                if (ce is TimeoutCancellationException && attempt == 0) {
+                                    Log.w(TAG, "Firebase signInWithCredential timed out on attempt 1; retrying once...")
+                                    lastErr = ce
+                                    attempt++
+                                    kotlinx.coroutines.delay(600L)
+                                } else {
+                                    throw ce
+                                }
+                            } catch (e: Exception) {
+                                val msg = (e.message ?: "").lowercase()
+                                val isTransientNetwork = e is com.google.firebase.FirebaseNetworkException ||
+                                    msg.contains("network") ||
+                                    msg.contains("timeout") ||
+                                    msg.contains("unable to resolve") ||
+                                    msg.contains("connection")
+                                if (isTransientNetwork && attempt == 0) {
+                                    Log.w(TAG, "Transient network error during Firebase sign-in; retrying once...", e)
+                                    lastErr = e
+                                    attempt++
+                                    kotlinx.coroutines.delay(600L)
+                                } else {
+                                    throw e
+                                }
+                            }
                         }
+                        if (lastErr != null) throw lastErr
                     }
                     withContext(Dispatchers.Main.immediate) { onAuthSuccess() }
                 } else {

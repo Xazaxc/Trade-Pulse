@@ -84,6 +84,7 @@ import com.example.ui.theme.AppleGreen
 import com.example.ui.theme.AppleRed
 import com.example.ui.theme.AppleSystemBlue
 import com.example.ui.theme.ConcentricTokens
+import com.example.ui.theme.QuantActionPalette
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
 import com.example.util.AppLanguage
@@ -1245,23 +1246,19 @@ private fun RebalanceRecommendationTile(
     val tpColors = TradePulseTheme.colors
     var showRationale by remember(rec.asset.tvSymbol) { mutableStateOf(false) }
 
-    val (actionLabel, actionBg, actionFg) = when (rec.action) {
-        RebalanceAction.BUY -> Triple(
-            if (isId) "BELI" else "BUY",
-            tpColors.greenSoft,
-            tpColors.greenText
-        )
-        RebalanceAction.SELL -> Triple(
-            if (isId) "JUAL" else "SELL",
-            tpColors.redSoft,
-            tpColors.redText
-        )
-        RebalanceAction.HOLD -> Triple(
-            if (isId) "TAHAN" else "HOLD",
-            tpColors.pillBg,
-            tpColors.textSecondary
-        )
+    val badgeStyle = when (rec.action) {
+        RebalanceAction.BUY -> QuantActionPalette.buy(tpColors.isDark)
+        RebalanceAction.SELL -> QuantActionPalette.sell(tpColors.isDark)
+        RebalanceAction.HOLD -> QuantActionPalette.hold(tpColors.isDark)
     }
+    val actionLabel = when (rec.action) {
+        RebalanceAction.BUY -> "${badgeStyle.symbol} ${if (isId) "BELI" else "BUY"}"
+        RebalanceAction.SELL -> "${badgeStyle.symbol} ${if (isId) "JUAL" else "SELL"}"
+        RebalanceAction.HOLD -> "${badgeStyle.symbol} ${if (isId) "TAHAN" else "HOLD"}"
+    }
+    val actionBg = badgeStyle.background
+    val actionFg = badgeStyle.foreground
+    val actionBorder = badgeStyle.border
 
     val tradeDisplayUsd = rec.recommendedTrancheUsd
     val tradeMoney = if (currency == DisplayCurrency.IDR) {
@@ -1350,20 +1347,24 @@ private fun RebalanceRecommendationTile(
                     modifier = Modifier
                         .clip(CircleShape)
                         .background(actionBg)
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                        .border(0.85.dp, actionBorder, CircleShape)
+                        .padding(horizontal = 9.dp, vertical = 3.5.dp)
                 ) {
                     Text(
                         text = actionLabel,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             color = actionFg,
-                            fontWeight = FontWeight.Bold
-                        )
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .minimumInteractiveComponentSize()
+                        .size(32.dp)
                         .clip(CircleShape)
                         .clickable { showRationale = !showRationale },
                     contentAlignment = Alignment.Center

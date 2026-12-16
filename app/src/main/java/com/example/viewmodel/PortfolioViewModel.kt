@@ -134,11 +134,14 @@ class PortfolioViewModel(
         _performanceChartMode.value = mode
     }
 
+    val cloudSyncError: StateFlow<String?> = repository.cloudSyncError
+
     fun clearActionMessage() {
         _actionMessage.value = null
     }
 
     fun retryCloudSync() {
+        repository.clearCloudSyncError()
         retrySyncTrigger.value = retrySyncTrigger.value + 1
     }
 

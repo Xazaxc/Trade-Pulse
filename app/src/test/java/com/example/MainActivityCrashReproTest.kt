@@ -101,7 +101,16 @@ class MainActivityCrashReproTest {
             composeRule.onNodeWithTag("tab_markets").assertIsDisplayed().performClick()
             composeRule.waitForIdle()
 
-            // 3. Scroll LazyColumn to Markets category bar and exercise category filters
+            // 3. Exercise Markets minimal-scroll sub-tabs (News & Global Markets/Assets) and category filters
+            if (composeRule.onAllNodesWithTag("markets_subtab_news").fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithTag("markets_subtab_news").performScrollTo().performClick()
+                composeRule.waitForIdle()
+            }
+            if (composeRule.onAllNodesWithTag("markets_subtab_assets").fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithTag("markets_subtab_assets").performScrollTo().performClick()
+                composeRule.waitForIdle()
+            }
+
             val lazyListNodes = composeRule.onAllNodes(hasScrollToKeyAction()).fetchSemanticsNodes()
             if (lazyListNodes.isNotEmpty()) {
                 composeRule.onAllNodes(hasScrollToKeyAction()).onFirst().performScrollToKey("markets_header")

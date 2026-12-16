@@ -23,9 +23,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -109,6 +113,13 @@ class PortfolioRepository(
     private val roomMirrorScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val userHoldingDao: UserHoldingDao? = null
 ) {
+    private val _cloudSyncError = MutableStateFlow<String?>(null)
+    val cloudSyncError: StateFlow<String?> = _cloudSyncError.asStateFlow()
+
+    fun clearCloudSyncError() {
+        _cloudSyncError.value = null
+    }
+
     companion object {
         const val LOCAL_USER_ID = "local_device_user"
         const val HOLDINGS_QUERY_LIMIT = 200L
@@ -296,15 +307,28 @@ class PortfolioRepository(
 
     private fun observeCloudHoldings(db: FirebaseFirestore, uid: String): Flow<List<PortfolioHolding>> = callbackFlow {
         val path = "users/$uid/holdings"
+        var fallbackJob: Job? = null
         val registration = db.collection("users").document(uid).collection("holdings")
             .orderBy("updatedAt", Query.Direction.DESCENDING)
             .limit(HOLDINGS_QUERY_LIMIT)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     handleFirestoreError(error, OperationType.LIST, path)
-                    close(error)
+                    _cloudSyncError.value = error.localizedMessage
+                        ?: "Sinkronisasi Cloud tertunda — menampilkan data lokal Room SQLite."
+                    if (fallbackJob == null) {
+                        fallbackJob = launch(Dispatchers.IO) {
+                            localPortfolioDao.observeHoldingsForUser(LOCAL_USER_ID).collect { localList ->
+                                trySend(localList.map { it.toDomain() })
+                            }
+                        }
+                    }
                     return@addSnapshotListener
                 }
+                fallbackJob?.cancel()
+                fallbackJob = null
+                _cloudSyncError.value = null
+
                 val parsed = snapshot?.documents?.mapNotNull { doc ->
                     documentToHolding(doc, uid)
                 }.orEmpty()
@@ -336,6 +360,7 @@ class PortfolioRepository(
                 trySend(parsed)
             }
         awaitClose {
+            fallbackJob?.cancel()
             registration.remove()
         }
     }
@@ -361,15 +386,28 @@ class PortfolioRepository(
 
     private fun observeCloudWatchlist(db: FirebaseFirestore, uid: String): Flow<List<WatchlistItem>> = callbackFlow {
         val path = "users/$uid/watchlist"
+        var fallbackJob: Job? = null
         val registration = db.collection("users").document(uid).collection("watchlist")
             .orderBy("updatedAt", Query.Direction.DESCENDING)
             .limit(WATCHLIST_QUERY_LIMIT)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     handleFirestoreError(error, OperationType.LIST, path)
-                    close(error)
+                    _cloudSyncError.value = error.localizedMessage
+                        ?: "Sinkronisasi Watchlist Cloud tertunda — menampilkan data lokal Room SQLite."
+                    if (fallbackJob == null) {
+                        fallbackJob = launch(Dispatchers.IO) {
+                            localPortfolioDao.observeWatchlist().collect { localList ->
+                                trySend(localList.map { it.toDomain() })
+                            }
+                        }
+                    }
                     return@addSnapshotListener
                 }
+                fallbackJob?.cancel()
+                fallbackJob = null
+                _cloudSyncError.value = null
+
                 val parsed = snapshot?.documents?.mapNotNull { doc ->
                     documentToWatchlistItem(doc, uid)
                 }?.sortedWith(
@@ -405,6 +443,7 @@ class PortfolioRepository(
                 trySend(parsed)
             }
         awaitClose {
+            fallbackJob?.cancel()
             registration.remove()
         }
     }

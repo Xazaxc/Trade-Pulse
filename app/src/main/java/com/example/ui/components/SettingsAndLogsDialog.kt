@@ -1360,6 +1360,17 @@ private fun SettingsCloudBackupCard(
     val tpColors = TradePulseTheme.colors
     val isDark = tpColors.isDark
     val account = status.account
+    val initials = remember(account?.displayName, account?.email) {
+        val raw = account?.displayName?.trim().takeIf { !it.isNullOrBlank() }
+            ?: account?.email?.substringBefore('@')?.trim()
+            ?: "TP"
+        val parts = raw.split(Regex("\\s+")).filter { it.isNotBlank() }
+        when {
+            parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+            parts.isNotEmpty() -> parts[0].take(2).uppercase(Locale.US)
+            else -> "TP"
+        }
+    }
 
     AppleInsetGroupedCard(
         cornerRadius = ConcentricTokens.HeroRadius,
@@ -1372,81 +1383,184 @@ private fun SettingsCloudBackupCard(
                 .fillMaxWidth()
                 .background(tpColors.cardBg)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Header: Initial Avatar + Display Name/Email + Status Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
-                        .background(if (account != null) tpColors.greenSoft else tpColors.blueSoft),
+                        .background(
+                            if (account != null) {
+                                Brush.linearGradient(
+                                    colors = listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    colors = listOf(tpColors.blueSoft, tpColors.subtleSurface)
+                                )
+                            }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSigningIn && account == null) {
                         IosActivityIndicator(
-                            size = 19.dp,
+                            size = 20.dp,
                             color = tpColors.blueAccent
+                        )
+                    } else if (account != null) {
+                        Text(
+                            text = initials,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                fontSize = 15.sp
+                            ),
+                            maxLines = 1
                         )
                     } else {
                         Icon(
-                            imageVector = if (account != null) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+                            imageVector = Icons.Rounded.CloudOff,
                             contentDescription = null,
-                            tint = if (account != null) tpColors.greenAccent else tpColors.blueAccent,
-                            modifier = Modifier.size(20.dp)
+                            tint = tpColors.blueAccent,
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
+
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = if (account != null) {
+                                account.displayName.ifBlank { if (isId) "Akun Google" else "Google Account" }
+                            } else if (isSigningIn) {
+                                if (isId) "Menghubungkan akun Google..." else "Connecting Google account..."
+                            } else {
+                                if (isId) "Mode Lokal Perangkat" else "Local Device Mode"
+                            },
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.textPrimary
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    if (account != null) {
+                                        if (isDark) Color(0xFF16A34A).copy(alpha = 0.22f) else Color(0xFFE6F7EC)
+                                    } else {
+                                        tpColors.subtleSurface
+                                    }
+                                )
+                                .border(
+                                    0.8.dp,
+                                    if (account != null) {
+                                        if (isDark) Color(0xFF4ADE80).copy(alpha = 0.42f) else Color(0xFF16A34A).copy(alpha = 0.30f)
+                                    } else {
+                                        tpColors.cardBorder
+                                    },
+                                    CircleShape
+                                )
+                                .padding(horizontal = 8.dp, vertical = 2.5.dp)
+                        ) {
+                            Text(
+                                text = if (account != null) {
+                                    if (status.isSyncing) {
+                                        if (isId) "SYNC..." else "SYNCING"
+                                    } else {
+                                        if (isId) "TERHUBUNG" else "CONNECTED"
+                                    }
+                                } else {
+                                    if (isId) "MODE LOKAL" else "LOCAL MODE"
+                                },
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (account != null) {
+                                        if (isDark) Color(0xFF4ADE80) else Color(0xFF0A6B30)
+                                    } else {
+                                        tpColors.textMuted
+                                    }
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                    }
+
                     Text(
                         text = if (account != null) {
-                            account.displayName
-                        } else if (isSigningIn) {
-                            if (isId) "Menghubungkan akun Google..." else "Connecting Google account..."
-                        } else {
-                            if (isId) "Belum Terhubung ke Cloud" else "Not Connected to Cloud"
-                        },
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = tpColors.textPrimary
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (account != null) {
-                            val idText = account.email.ifBlank { account.uid.take(12) }
-                            if (isId) "$idText • Portofolio, Jurnal & Psikologi Tersinkron" else "$idText • Portfolio, Journal & Mindset Synced"
+                            account.email.ifBlank { account.uid.take(16) }
                         } else if (isSigningIn) {
                             if (isId) "Memverifikasi sesi Firebase & Firestore..." else "Verifying Firebase & Firestore session..."
                         } else {
-                            if (isId) "Sinkronisasi otomatis Portofolio, Watchlist & Jurnal di Cloud" else "Unified Cloud sync for Portfolio, Watchlist & Journal"
+                            if (isId) "Masuk Google untuk sinkronisasi otomatis Portofolio, Emas & Jurnal" else "Sign in with Google for automatic Portfolio, Gold & Journal sync"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             color = tpColors.textMuted
                         ),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
+
+            // Room SQLite Mirror indicator badge (always visible so users know offline backup is active)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(tpColors.blueSoft)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = null,
+                        tint = tpColors.blueOnSoft,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = if (isId) "Room SQLite Mirror Aktif" else "Room SQLite Mirror Active",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = tpColors.blueOnSoft
+                        ),
+                        maxLines = 1
+                    )
+                }
 
                 if (account == null) {
                     Row(
                         modifier = Modifier
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
                                     colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                    else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                    else listOf(Color(0xFF2196FF), Color(0xFF0062D6))
                                 )
                             )
                             .clickable(enabled = !status.isSyncing && !isSigningIn, onClick = onSignInClick)
-                            .padding(horizontal = 14.dp, vertical = 9.dp)
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
                             .testTag("settings_google_signin_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1503,68 +1617,68 @@ private fun SettingsCloudBackupCard(
             }
 
             if (account != null) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(if (isDark) Color(0xFF2C2C2E) else Color(0xFFF2F2F7))
-                        .border(0.5.dp, tpColors.hairline, RoundedCornerShape(18.dp))
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                val lastText = if (status.lastBackupEpochMs > 0L) {
+                    formatSettingsTimestamp(status.lastBackupEpochMs, isId)
+                } else {
+                    if (isId) "Siap" else "Ready"
+                }
+
+                // 3 Compact Sub-Tiles: Portofolio | Emas Antam | Backup Terakhir
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val lastText = if (status.lastBackupEpochMs > 0L) {
-                        formatSettingsTimestamp(status.lastBackupEpochMs, isId)
-                    } else {
-                        if (isId) "Menunggu sinkronisasi otomatis..." else "Awaiting automatic sync..."
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (isId) "Cadangan terakhir: $lastText" else "Last backup: $lastText",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                color = tpColors.textPrimary
-                            ),
-                            modifier = Modifier.weight(1f)
+                    listOf(
+                        Triple(
+                            if (isId) "Portofolio" else "Portfolio",
+                            "${status.backedUpHoldingsCount} ${if (isId) "aset" else "assets"}",
+                            tpColors.blueAccent
+                        ),
+                        Triple(
+                            if (isId) "Emas Antam" else "Antam Gold",
+                            "${status.backedUpGoldCount} ${if (isId) "item" else "items"}",
+                            AppleAmber
+                        ),
+                        Triple(
+                            if (isId) "Backup Terakhir" else "Last Backup",
+                            lastText,
+                            if (isDark) Color(0xFF4ADE80) else Color(0xFF0A6B30)
                         )
-                        Box(
+                    ).forEach { (label, value, accent) ->
+                        Column(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(tpColors.greenSoft)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .weight(1f)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (isDark) Color(0xFF2C2C2E) else Color(0xFFF2F2F7))
+                                .border(0.75.dp, tpColors.cardBorder, RoundedCornerShape(16.dp))
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Text(
-                                text = if (status.isSyncing) {
-                                    if (isId) "Menyinkronkan" else "Syncing"
-                                } else {
-                                    if (isId) "Firestore Aktif" else "Firestore Active"
-                                },
+                                text = label,
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.greenText
-                                )
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tpColors.textMuted
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = value,
+                                style = TabularMonoTextStyle.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = accent
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    if (status.lastBackupEpochMs > 0L) {
-                        Text(
-                            text = if (isId) {
-                                "${status.backedUpHoldingsCount} portofolio • ${status.backedUpWatchlistCount} watchlist • ${status.backedUpMlUpdates} bobot ML"
-                            } else {
-                                "${status.backedUpHoldingsCount} holdings • ${status.backedUpWatchlistCount} watchlist • ${status.backedUpMlUpdates} ML updates"
-                            },
-                            style = TabularMonoTextStyle.copy(
-                                fontSize = 10.5.sp,
-                                color = tpColors.textMuted
-                            )
-                        )
-                    }
                 }
 
+                // Pill Actions: Backup | Pulihkan | Keluar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1573,16 +1687,16 @@ private fun SettingsCloudBackupCard(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.horizontalGradient(
                                     colors = if (isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                    else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                    else listOf(Color(0xFF2196FF), Color(0xFF0062D6))
                                 )
                             )
                             .clickable(enabled = !status.isSyncing, onClick = onBackupClick)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                             .testTag("settings_cloud_backup_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -1597,12 +1711,12 @@ private fun SettingsCloudBackupCard(
                                 imageVector = Icons.Rounded.CloudUpload,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = if (isId) "Cadangkan" else "Back Up",
+                            text = if (isId) "Backup" else "Back Up",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -1614,11 +1728,11 @@ private fun SettingsCloudBackupCard(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .clip(CircleShape)
                             .background(tpColors.blueSoft)
                             .clickable(enabled = !status.isSyncing, onClick = onRestoreClick)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                             .testTag("settings_cloud_restore_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -1627,7 +1741,7 @@ private fun SettingsCloudBackupCard(
                             imageVector = Icons.Rounded.CloudDownload,
                             contentDescription = null,
                             tint = tpColors.blueOnSoft,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
@@ -1642,11 +1756,11 @@ private fun SettingsCloudBackupCard(
 
                     Row(
                         modifier = Modifier
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .clip(CircleShape)
                             .background(tpColors.subtleSurface)
                             .clickable(enabled = !status.isSyncing, onClick = onSignOutClick)
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
                             .testTag("settings_cloud_signout_btn"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1655,7 +1769,7 @@ private fun SettingsCloudBackupCard(
                             imageVector = Icons.AutoMirrored.Rounded.Logout,
                             contentDescription = null,
                             tint = tpColors.redText,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = if (isId) "Keluar" else "Out",

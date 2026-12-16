@@ -215,16 +215,24 @@ object PortfolioRebalancingEngine {
                 else -> RebalanceExecutionPacing.IMMEDIATE_SINGLE
             }
 
-            val unifiedRegimeTrap = quantGuard?.regimeAndTrap
+            val fallbackMacroTrap = if (quantGuard == null) {
+                UnifiedRegimeAndTrapState.evaluate(
+                    macroRiskScorePct = GemmaBackgroundEngine.getActiveMacroRiskScorePct(),
+                    catalystAssessment = GemmaBackgroundEngine.getCloudCatalystAssessment(resolved.symbol)
+                )
+            } else {
+                null
+            }
+            val unifiedRegimeTrap = quantGuard?.regimeAndTrap ?: fallbackMacroTrap
             // Enforce staged execution (1x/2x/3x) consistently from UnifiedRegimeAndTrapState (Pillar 4)
-            val pacing = if (action == RebalanceAction.BUY && quantGuard != null) {
+            val pacing = if (action == RebalanceAction.BUY && unifiedRegimeTrap != null) {
                 when {
-                    unifiedRegimeTrap?.isTrapDetected == true || quantGuard.isTrapWarning ->
+                    unifiedRegimeTrap.isTrapDetected || quantGuard?.isTrapWarning == true ->
                         RebalanceExecutionPacing.DCA_THREE_TRANCHES
-                    (unifiedRegimeTrap?.isRegimeShift == true || quantGuard.isDriftDetected ||
-                        quantGuard.isFalsePositiveElevated ||
-                        unifiedRegimeTrap?.macroStressLevel == MacroStressLevel.ELEVATED ||
-                        unifiedRegimeTrap?.macroStressLevel == MacroStressLevel.CRITICAL) &&
+                    (unifiedRegimeTrap.isRegimeShift || quantGuard?.isDriftDetected == true ||
+                        quantGuard?.isFalsePositiveElevated == true ||
+                        unifiedRegimeTrap.macroStressLevel == MacroStressLevel.ELEVATED ||
+                        unifiedRegimeTrap.macroStressLevel == MacroStressLevel.CRITICAL) &&
                         basePacing == RebalanceExecutionPacing.IMMEDIATE_SINGLE ->
                         RebalanceExecutionPacing.DCA_TWO_TRANCHES
                     else -> basePacing
@@ -241,28 +249,39 @@ object PortfolioRebalancingEngine {
 
             // Pillar 3: Single UnifiedPositionSizingService haircut (bounded non-compounding stress envelope)
             var riskAdjustmentNote = ""
-            val trancheUsd = if (action == RebalanceAction.BUY && quantGuard != null && rawTrancheUsd > 0.0) {
+            val trancheUsd = if (action == RebalanceAction.BUY && rawTrancheUsd > 0.0 && (quantGuard != null || unifiedRegimeTrap != null)) {
                 val unifiedHaircut = UnifiedPositionSizingService.computeUnifiedKellyHaircut(
                     regimeAndTrap = unifiedRegimeTrap ?: UnifiedRegimeAndTrapState(),
-                    falsePositiveRatePct = if (quantGuard.isFalsePositiveElevated) 35 else 0
+                    falsePositiveRatePct = if (quantGuard?.isFalsePositiveElevated == true) 35 else 0
                 )
                 val isRiskRestricted = unifiedHaircut.multiplier < 0.99
                 val riskScaledUsd = rawTrancheUsd * unifiedHaircut.multiplier
-                val effectiveAllocPct = if (isRiskRestricted) {
-                    quantGuard.kellyAllocationPct.coerceIn(2.0, 25.0)
+                val cappedUsd = if (quantGuard != null) {
+                    val effectiveAllocPct = if (isRiskRestricted) {
+                        quantGuard.kellyAllocationPct.coerceIn(2.0, 25.0)
+                    } else {
+                        max(quantGuard.kellyAllocationPct, quantGuard.volTargetAllocationPct * 0.75).coerceIn(8.0, 25.0)
+                    }
+                    val maxTrancheUsd = totalPortfolioUsd * (effectiveAllocPct / 100.0)
+                    val trimmed = min(riskScaledUsd, maxTrancheUsd)
+                    if (trimmed < rawTrancheUsd * 0.96) {
+                        riskAdjustmentNote = buildQuantRiskAdjustmentNote(
+                            guard = quantGuard,
+                            effectiveAllocPct = effectiveAllocPct,
+                            wasAllocCapped = riskScaledUsd > maxTrancheUsd,
+                            isId = isId
+                        )
+                    }
+                    trimmed
                 } else {
-                    max(quantGuard.kellyAllocationPct, quantGuard.volTargetAllocationPct * 0.75).coerceIn(8.0, 25.0)
-                }
-                val maxTrancheUsd = totalPortfolioUsd * (effectiveAllocPct / 100.0)
-                val cappedUsd = min(riskScaledUsd, maxTrancheUsd)
-                val wasTrimmed = cappedUsd < rawTrancheUsd * 0.96
-                if (wasTrimmed) {
-                    riskAdjustmentNote = buildQuantRiskAdjustmentNote(
-                        guard = quantGuard,
-                        effectiveAllocPct = effectiveAllocPct,
-                        wasAllocCapped = riskScaledUsd > maxTrancheUsd,
-                        isId = isId
-                    )
+                    if (unifiedHaircut.multiplier < 0.99) {
+                        riskAdjustmentNote = if (isId) {
+                            " Penyesuaian risiko makro/katalis aktif (x${String.format(Locale.US, "%.2f", unifiedHaircut.multiplier)})."
+                        } else {
+                            " Macro/catalyst risk haircut active (${String.format(Locale.US, "%.2f", unifiedHaircut.multiplier)}x)."
+                        }
+                    }
+                    riskScaledUsd
                 }
                 val gemmaNote = if (GemmaBackgroundEngine.getPortfolioKellyRiskMultiplier() < 1.0) {
                     GemmaBackgroundEngine.getRebalanceMacroNote(isId).orEmpty()
@@ -270,14 +289,14 @@ object PortfolioRebalancingEngine {
                 riskAdjustmentNote += gemmaNote
                 cappedUsd
             } else {
-                if (action == RebalanceAction.SELL && quantGuard != null &&
+                if (action == RebalanceAction.SELL &&
                     (unifiedRegimeTrap?.isTrapDetected == true || unifiedRegimeTrap?.isRegimeShift == true ||
-                        quantGuard.isTrapWarning || quantGuard.isDriftDetected)
+                        quantGuard?.isTrapWarning == true || quantGuard?.isDriftDetected == true)
                 ) {
                     riskAdjustmentNote = if (isId) {
-                        " Prioritas pangkas dinaikkan karena deteksi ${if (quantGuard.isTrapWarning || unifiedRegimeTrap?.isTrapDetected == true) "pola jebakan terpadu" else "pergeseran rezim"}."
+                        " Prioritas pangkas dinaikkan karena deteksi ${if (quantGuard?.isTrapWarning == true || unifiedRegimeTrap?.isTrapDetected == true) "pola jebakan terpadu" else "pergeseran rezim"}."
                     } else {
-                        " Trim priority boosted due to ${if (quantGuard.isTrapWarning || unifiedRegimeTrap?.isTrapDetected == true) "unified trap warning" else "regime shift detection"}."
+                        " Trim priority boosted due to ${if (quantGuard?.isTrapWarning == true || unifiedRegimeTrap?.isTrapDetected == true) "unified trap warning" else "regime shift detection"}."
                     }
                 }
                 rawTrancheUsd

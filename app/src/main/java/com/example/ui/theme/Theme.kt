@@ -313,7 +313,95 @@ object ConcentricTokens {
     val BadgeRadius: Dp = 10.dp
 
     fun innerCorner(outerCorner: Dp, insetPadding: Dp): Dp =
-        (outerCorner - insetPadding).coerceAtLeast(8.dp)
+        (outerCorner - insetPadding).coerceAtLeast(10.dp)
+}
+
+/**
+ * Apple HIG Light Blue Hero Surface & Translucent Glass Well Tokens
+ * (eliminates harsh white boxes and maroon loss tones on blue hero cards).
+ */
+object AppleHigHeroPalette {
+    val LightBlueGradient = listOf(Color(0xFF2196FF), Color(0xFF0A84FF), Color(0xFF0062D6))
+    val DarkBlueGradient = listOf(Color(0xFF0A84FF), Color(0xFF0066D6), Color(0xFF00449E))
+
+    val GlassWellBg = Color.White.copy(alpha = 0.15f)
+    val GlassSubTileBg = Color.White.copy(alpha = 0.12f)
+    val GlassWellBorder = Color.White.copy(alpha = 0.24f)
+    val HeroTextPrimary = Color.White
+    val HeroTextSecondary = Color.White.copy(alpha = 0.86f)
+    val HeroAddButtonBg = Color.White
+    val HeroAddButtonContent = Color(0xFF0062D6)
+
+    // Gain & Coral Red Loss Badges on Blue Hero (WCAG AA+ legible, never dark maroon)
+    val HeroGainBg = Color(0xFF34C759).copy(alpha = 0.28f)
+    val HeroGainBorder = Color(0xFF86EFAC).copy(alpha = 0.45f)
+    val HeroGainText = Color(0xFFE8FFF0)
+
+    val HeroLossBg = Color(0xFFFF5252).copy(alpha = 0.30f)
+    val HeroLossBorder = Color(0xFFFFA8A8).copy(alpha = 0.50f)
+    val HeroLossText = Color(0xFFFFE8E6)
+}
+
+/**
+ * WCAG 2.2 AA+ Quantitative Decision Badge Tokens (BELI / JUAL / TAHAN)
+ * paired with non-color directional symbols (▲ / ▼ / ●) for color-blind accessibility.
+ */
+@Immutable
+data class QuantBadgeStyle(
+    val background: Color,
+    val foreground: Color,
+    val border: Color,
+    val symbol: String
+)
+
+object QuantActionPalette {
+    fun buy(isDark: Boolean): QuantBadgeStyle = if (isDark) {
+        QuantBadgeStyle(
+            background = Color(0x2E16A34A),
+            foreground = Color(0xFF4ADE80),
+            border = Color(0x574ADE80),
+            symbol = "▲"
+        )
+    } else {
+        QuantBadgeStyle(
+            background = Color(0xFFE6F7EC),
+            foreground = Color(0xFF0A6B30),
+            border = Color(0x4716A34A),
+            symbol = "▲"
+        )
+    }
+
+    fun sell(isDark: Boolean): QuantBadgeStyle = if (isDark) {
+        QuantBadgeStyle(
+            background = Color(0x33FF453A),
+            foreground = Color(0xFFFF7A72),
+            border = Color(0x57FF7A72),
+            symbol = "▼"
+        )
+    } else {
+        QuantBadgeStyle(
+            background = Color(0xFFFEECEB),
+            foreground = Color(0xFFC01E1E),
+            border = Color(0x47EF4444),
+            symbol = "▼"
+        )
+    }
+
+    fun hold(isDark: Boolean): QuantBadgeStyle = if (isDark) {
+        QuantBadgeStyle(
+            background = Color(0x2EF59E0B),
+            foreground = Color(0xFFFBBF24),
+            border = Color(0x52FBBF24),
+            symbol = "●"
+        )
+    } else {
+        QuantBadgeStyle(
+            background = Color(0xFFFEF4E2),
+            foreground = Color(0xFFA15C07),
+            border = Color(0x4DF59E0B),
+            symbol = "●"
+        )
+    }
 }
 
 /**

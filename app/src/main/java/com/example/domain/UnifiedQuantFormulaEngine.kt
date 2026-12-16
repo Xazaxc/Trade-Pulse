@@ -513,7 +513,94 @@ object UnifiedQuantFormulaEngine {
 
         return insertBulletBeforeFollowUpQuestion(report, normalizedBullet)
     }
+
+    /**
+     * Regime-adaptive ATR / CVaR Stop-Loss & Take-Profit bands:
+     * Baseline: SL = -1.45 * atrPct, TP = +3.0 * atrPct, scaled cleanly to HMM regime
+     * (BULL / BEAR / SIDEWAYS) with strict finite & bounds guards.
+     */
+    fun computeRegimeCvarSlTp(
+        atrPct: Double,
+        regime: String,
+        spotPrice: Double = 0.0
+    ): RegimeCvarSlTpResult {
+        val safeAtrPct = if (atrPct.isFinite() && atrPct > 0.0) atrPct.coerceIn(0.35, 18.0) else 2.0
+        val upper = regime.trim().uppercase(Locale.US)
+        val (slMult, tpMult, normalizedRegime) = when {
+            upper.contains("BULL") || upper.contains("MARKUP") || upper.contains("UP") ->
+                Triple(1.35, 3.25, "BULL")
+            upper.contains("BEAR") || upper.contains("MARKDOWN") || upper.contains("DOWN") ->
+                Triple(1.60, 2.55, "BEAR")
+            else ->
+                Triple(1.45, 3.00, "SIDEWAYS")
+        }
+        val slPct = -(slMult * safeAtrPct).coerceIn(0.8, 22.0)
+        val tpPct = (tpMult * safeAtrPct).coerceIn(1.6, 48.0)
+        val rrRatio = (tpPct / abs(slPct)).coerceIn(1.1, 4.5)
+        val safeSpot = if (spotPrice.isFinite() && spotPrice > 0.0) spotPrice else 0.0
+        val slPrice = if (safeSpot > 0.0) safeSpot * (1.0 + slPct / 100.0) else 0.0
+        val tpPrice = if (safeSpot > 0.0) safeSpot * (1.0 + tpPct / 100.0) else 0.0
+        return RegimeCvarSlTpResult(
+            regime = normalizedRegime,
+            atrPct = safeAtrPct,
+            stopLossPct = slPct,
+            takeProfitPct = tpPct,
+            riskRewardRatio = rrRatio,
+            stopLossPrice = slPrice,
+            takeProfitPrice = tpPrice
+        )
+    }
+
+    /**
+     * Multi-Horizon Confluence Score (0..100) combining short-term (1H/intraday),
+     * swing (1D), and macro/trend (1W/1M) scores into one unified signal badge.
+     */
+    fun computeMultiHorizonConfluence(
+        shortTermScore: Int,
+        swingScore: Int,
+        macroTrendScore: Int,
+        macroRiskPct: Int = 35
+    ): MultiHorizonConfluenceResult {
+        val s1 = shortTermScore.coerceIn(0, 100)
+        val s2 = swingScore.coerceIn(0, 100)
+        val s3 = macroTrendScore.coerceIn(0, 100)
+        val raw = (0.25 * s1 + 0.45 * s2 + 0.30 * s3)
+        val stressPenalty = if (macroRiskPct >= 65) ((macroRiskPct - 60) * 0.25) else 0.0
+        val score = (raw - stressPenalty).roundToInt().coerceIn(5, 96)
+        val agreementSpread = max(s1, max(s2, s3)) - min(s1, min(s2, s3))
+        val aligned = agreementSpread <= 18
+        val (badgeId, badgeEn) = when {
+            score >= 66 -> "▲ BELI KUAT" to "▲ STRONG BUY"
+            score >= 56 -> "▲ BELI" to "▲ BUY"
+            score <= 34 -> "▼ JUAL KUAT" to "▼ STRONG SELL"
+            score <= 44 -> "▼ JUAL" to "▼ SELL"
+            else -> "● TAHAN" to "● HOLD"
+        }
+        return MultiHorizonConfluenceResult(
+            confluenceScore = score,
+            isMultiHorizonAligned = aligned,
+            badgeLabelId = badgeId,
+            badgeLabelEn = badgeEn
+        )
+    }
 }
+
+data class RegimeCvarSlTpResult(
+    val regime: String,
+    val atrPct: Double,
+    val stopLossPct: Double,
+    val takeProfitPct: Double,
+    val riskRewardRatio: Double,
+    val stopLossPrice: Double,
+    val takeProfitPrice: Double
+)
+
+data class MultiHorizonConfluenceResult(
+    val confluenceScore: Int,
+    val isMultiHorizonAligned: Boolean,
+    val badgeLabelId: String,
+    val badgeLabelEn: String
+)
 
 data class CalculatorRiskGuidance(
     val symbol: String,

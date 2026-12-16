@@ -145,6 +145,7 @@ fun GlobalMarketsDashboardCard(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val fullWidth = maxWidth
         val isWideLandscape = fullWidth >= 600.dp
+        val isThreeColTablet = fullWidth >= 840.dp
         val halfCardWidth = (fullWidth - 10.dp) / 2f
 
         if (isWideLandscape) {
@@ -153,7 +154,7 @@ fun GlobalMarketsDashboardCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Top Bento Row: Crash-proof equal-height pair (zero IntrinsicSize.Min / zero vertical dead space)
+                    // Top Bento Row: Crash-proof equal-height pair
                     EqualHeightBentoRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalSpacing = 10.dp
@@ -195,11 +196,48 @@ fun GlobalMarketsDashboardCard(
                         )
                     }
                 }
-            } else {
+            } else if (isThreeColTablet) {
+                // Symmetric 3-Column Landscape Tablet Layout: Indeks Utama | Fear & Greed | Emas & Komoditas
                 EqualHeightBentoRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalSpacing = 10.dp,
-                    weights = listOf(0.95f, 1.12f)
+                    weights = listOf(1f, 1f, 1f)
+                ) {
+                    MajorIndicesSummaryCard(
+                        majorIndices = majorIndices,
+                        mergedSnapshots = mergedSnapshots,
+                        isUsingOfflineCacheOnly = isUsingOfflineCacheOnly,
+                        currency = currency,
+                        usdToIdrRate = usdToIdrRate,
+                        isId = isId,
+                        onSelectAsset = onSelectAsset,
+                        allowThreeColumns = false,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    FearAndGreedDashboardCard(
+                        fearAndGreed = fearAndGreed,
+                        sentimentState = sentimentState,
+                        language = language,
+                        onRefresh = onRefreshSentiment,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    GlobalGoldAndCommoditiesCard(
+                        goldAsset = goldAsset,
+                        commodities = globalCommodities,
+                        mergedSnapshots = mergedSnapshots,
+                        currency = currency,
+                        usdToIdrRate = usdToIdrRate,
+                        isId = isId,
+                        onSelectAsset = onSelectAsset,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            } else {
+                // Balanced 2-Column Landscape Layout (600dp–839dp) preventing dial clipping
+                EqualHeightBentoRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalSpacing = 10.dp,
+                    weights = listOf(1f, 1f)
                 ) {
                     FearAndGreedDashboardCard(
                         fearAndGreed = fearAndGreed,

@@ -212,6 +212,7 @@ fun TradePulseApp(
     val goldSummary by tradePulseVm.goldSummary.collectAsStateWithLifecycle()
     val holdingsState by portfolioVm.holdingsState.collectAsStateWithLifecycle()
     val watchlistState by portfolioVm.watchlistState.collectAsStateWithLifecycle()
+    val cloudSyncError by portfolioVm.cloudSyncError.collectAsStateWithLifecycle()
     val actionMessage by portfolioVm.actionMessage.collectAsStateWithLifecycle()
     val featureStatusMessage by featuresVm.statusMessage.collectAsStateWithLifecycle()
     val cloudAccount by portfolioVm.cloudAccountState.collectAsStateWithLifecycle()
@@ -720,6 +721,7 @@ fun TradePulseApp(
                                         },
                                         onSignOutCloud = { tradePulseVm.signOutCloudAccount() },
                                         onRetryCloudSync = { portfolioVm.retryCloudSync() },
+                                        cloudSyncError = cloudSyncError,
                                         journalEntries = journalEntries,
                                         journalAnalytics = journalAnalytics,
                                         onAddJournalEntry = { resolved, dir, ep, xp, qty, er, xr, psych, sig, score ->

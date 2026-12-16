@@ -24,9 +24,11 @@ class MetaAlgorithmEngineTest {
 
     @Test
     fun `active supported orchestrated models are registered cleanly`() {
-        assertEquals(2, OrchestratedModelSpec.entries.size)
+        assertEquals(3, OrchestratedModelSpec.entries.size)
+        assertEquals("gemini-4-hydrogen", OrchestratedModelSpec.HYDROGEN_4.modelId)
         assertEquals("gemini-3.8-flash", OrchestratedModelSpec.FLASH_3_8.modelId)
         assertEquals("gemini-3.5-flash-lite", OrchestratedModelSpec.FLASH_3_5_LITE.modelId)
+        assertTrue(OrchestratedModelSpec.HYDROGEN_4.supportsSamplingParams)
         assertTrue(OrchestratedModelSpec.FLASH_3_8.supportsSamplingParams)
         assertTrue(OrchestratedModelSpec.FLASH_3_5_LITE.supportsSamplingParams)
     }

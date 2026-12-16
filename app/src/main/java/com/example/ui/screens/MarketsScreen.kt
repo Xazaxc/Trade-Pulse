@@ -136,6 +136,16 @@ import com.example.util.rememberTactileHaptics
 import com.example.viewmodel.MarketCategoryFilter
 import com.example.viewmodel.TradePulseUiState
 
+private enum class MarketsSectionTab(
+    val tag: String,
+    val labelId: String,
+    val labelEn: String
+) {
+    GLOBAL_SUMMARY("markets_subtab_global", "Ringkasan Global", "Global Summary"),
+    MARKETS_AND_ASSETS("markets_subtab_assets", "Pasar Dunia & Aset", "Global Markets"),
+    NEWS_FEED("markets_subtab_news", "Berita Ber-Tab", "News Feed")
+}
+
 private data class MarketAssetGroup(
     val id: String,
     val titleId: String,
@@ -216,6 +226,7 @@ fun MarketsScreen(
     var previewHeadline by remember { mutableStateOf<MarketHeadline?>(null) }
     var isSearchExpanded by remember { mutableStateOf(false) }
     var isSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    var selectedSectionTab by rememberSaveable { mutableStateOf(MarketsSectionTab.GLOBAL_SUMMARY) }
     val showSearchPanel = isSearchExpanded || state.searchQuery.isNotBlank()
 
     // Scroll-direction-aware header state (Pasar tab only): hides on scroll down, returns immediately on scroll up anywhere
@@ -351,6 +362,11 @@ fun MarketsScreen(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val isLandscapeGrid = maxWidth >= 600.dp
+        val assetGridColumns = when {
+            maxWidth >= 960.dp -> 3
+            maxWidth >= 600.dp -> 2
+            else -> 1
+        }
         val isCompactLandscape = maxWidth > maxHeight && minOf(maxWidth, maxHeight) < 600.dp
         val adaptive = TradePulseTheme.adaptive
         val horizPad = adaptive.horizontalPaddingDp.dp
@@ -382,7 +398,7 @@ fun MarketsScreen(
                     )
                 }
 
-                // 1. Native Smooth Live Ticker Tape
+                // 1. Native Smooth Live Ticker Tape (always pinned at top)
                 item(key = "live_ticker_tape") {
                     LiveTickerTape(
                         assets = tickerAssets,
@@ -394,248 +410,364 @@ fun MarketsScreen(
                     )
                 }
 
-                // 2. Dynamically Re-Ordered Adaptive Sections (runs silently behind the scenes without visible auto-feature banners)
-                adaptiveBlueprint.homeSectionOrder.forEach { slot ->
-                    when (slot) {
-                        com.example.domain.HomeSectionSlot.SYNTHESIZED_STUDIO -> {
-                            // Intentionally hidden in foreground UI: behavioral synthesis & UX adaptation run silently in the background.
-                        }
+                // 2. All-Blue Apple HIG Persistent Holdings Summary Hero Card (always pinned on top)
+                item(key = "persistent_holdings_summary") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = bodyStartPad, end = horizPad, top = 10.dp, bottom = 4.dp)
+                    ) {
+                        PersistentHoldingsSummaryWidget(
+                            summary = holdingsSummary,
+                            currency = state.currency,
+                            usdToIdrRate = state.usdToIdrRate,
+                            language = state.language,
+                            onOpenPortfolio = onOpenPortfolio,
+                            onQuickAddHolding = onQuickAddHolding,
+                            onSelectAsset = onSelectAsset,
+                            goldSummary = goldSummary,
+                            onOpenGoldTab = { onOpenPortfolioSubTab(5) }
+                        )
+                    }
+                }
 
-                        com.example.domain.HomeSectionSlot.WEALTH_SUMMARY -> {
-                            if (!isLandscapeGrid) {
-                                item(key = "persistent_holdings_summary") {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = bodyStartPad, end = horizPad, top = 10.dp, bottom = 2.dp)
-                                    ) {
-                                        PersistentHoldingsSummaryWidget(
-                                            summary = holdingsSummary,
-                                            currency = state.currency,
-                                            usdToIdrRate = state.usdToIdrRate,
-                                            language = state.language,
-                                            onOpenPortfolio = onOpenPortfolio,
-                                            onQuickAddHolding = onQuickAddHolding,
-                                            onSelectAsset = onSelectAsset,
-                                            goldSummary = goldSummary,
-                                            onOpenGoldTab = { onOpenPortfolioSubTab(5) }
-                                        )
+                // 3. Minimal-Scroll 3 Horizontal Pill Sub-Tabs (Ringkasan Global | Pasar Dunia & Aset | Berita Ber-Tab)
+                item(key = "markets_section_subtabs") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = bodyStartPad, end = horizPad, top = 8.dp, bottom = 6.dp)
+                            .horizontalScroll(rememberScrollState())
+                            .testTag("markets_section_tab_bar"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MarketsSectionTab.entries.forEach { tab ->
+                            val isSelected = selectedSectionTab == tab
+                            val label = if (isId) tab.labelId else tab.labelEn
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isSelected) tpColors.blueAccent else tpColors.cardBg,
+                                border = BorderStroke(
+                                    width = if (isSelected) 0.dp else 0.8.dp,
+                                    color = if (isSelected) Color.Transparent else tpColors.cardBorder
+                                ),
+                                shadowElevation = if (isSelected) 4.dp else 0.dp,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        if (selectedSectionTab != tab) {
+                                            haptics.selectionTick()
+                                            selectedSectionTab = tab
+                                        }
                                     }
-                                }
-                            }
-                        }
-
-                        com.example.domain.HomeSectionSlot.PSYCHOLOGY_PULSE -> {
-                            item(key = "markets_psychology_pulse") {
-                                val psychAccent = if (tpColors.isDark) com.example.ui.theme.ApplePurpleDark else Color(0xFF8B5CF6)
-                                val psychStatusGreen = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = bodyStartPad, end = horizPad, top = 6.dp)
+                                    .testTag(tab.tag)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(16.dp),
-                                        color = psychAccent.copy(alpha = if (tpColors.isDark) 0.14f else 0.08f),
-                                        border = BorderStroke(0.75.dp, psychAccent.copy(alpha = 0.28f)),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                haptics.tap()
-                                                onOpenPsychology()
-                                            }
-                                            .testTag("markets_psychology_status_card")
-                                    ) {
-                                        Row(
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontSize = 12.5.sp,
+                                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                            color = if (isSelected) Color.White else tpColors.textPrimary
+                                        ),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    if (tab == MarketsSectionTab.NEWS_FEED && state.headlines.isNotEmpty()) {
+                                        Box(
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isSelected) Color.White.copy(alpha = 0.24f) else tpColors.blueSoft
+                                                )
+                                                .padding(horizontal = 6.dp, vertical = 1.dp)
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(30.dp)
-                                                    .clip(CircleShape)
-                                                    .background(psychAccent.copy(alpha = 0.18f)),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Psychology,
-                                                    contentDescription = null,
-                                                    tint = psychAccent,
-                                                    modifier = Modifier.size(17.dp)
+                                            Text(
+                                                text = "${state.headlines.size}",
+                                                style = TabularMonoTextStyle.copy(
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (isSelected) Color.White else tpColors.blueAccent
                                                 )
-                                            }
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = if (psychologyProfile.isCalibrated) {
-                                                        if (isId) {
-                                                            "${psychologyProfile.archetype.titleId} • Kesiapan ${psychologyProfile.readinessScore}/100"
-                                                        } else {
-                                                            "${psychologyProfile.archetype.titleEn} • Readiness ${psychologyProfile.readinessScore}/100"
-                                                        }
-                                                    } else {
-                                                        if (isId) {
-                                                            "Analisis Psikologi & Kuis Prediksi (${psychologyProfile.answeredCount}/8)"
-                                                        } else {
-                                                            "Cognitive Psychology & Prediction Quiz (${psychologyProfile.answeredCount}/8)"
-                                                        }
-                                                    },
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = tpColors.textPrimary
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Text(
-                                                    text = if (isId) psychologyProfile.dominantBlindSpotId else psychologyProfile.dominantBlindSpotEn,
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontSize = 10.5.sp,
-                                                        color = if (psychologyProfile.isCalibrated) psychStatusGreen else tpColors.textSecondary
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                            AppleChevronRightIcon(tint = tpColors.textMuted)
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
-
-                        com.example.domain.HomeSectionSlot.GLOBAL_DASHBOARD -> {
-                            item(key = "global_markets_dashboard") {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = bodyStartPad, end = horizPad, top = 10.dp, bottom = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(adaptive.sectionSpacingDp.dp)
-                                ) {
-                                    GlobalMarketsDashboardCard(
-                                        cachedSnapshots = cachedSnapshots,
-                                        liveSnapshots = state.snapshots,
-                                        headlines = state.headlines,
-                                        sentimentState = state.sentimentState,
-                                        currency = state.currency,
-                                        usdToIdrRate = state.usdToIdrRate,
-                                        language = state.language,
-                                        onSelectAsset = onSelectAsset,
-                                        onRefreshSentiment = onRefreshSentiment,
-                                        holdingsSummaryWidget = if (isLandscapeGrid) {
-                                            { bentoMod ->
-                                                PersistentHoldingsSummaryWidget(
-                                                    summary = holdingsSummary,
-                                                    currency = state.currency,
-                                                    usdToIdrRate = state.usdToIdrRate,
-                                                    language = state.language,
-                                                    onOpenPortfolio = onOpenPortfolio,
-                                                    onQuickAddHolding = onQuickAddHolding,
-                                                    onSelectAsset = onSelectAsset,
-                                                    modifier = bentoMod,
-                                                    goldSummary = goldSummary,
-                                                    onOpenGoldTab = { onOpenPortfolioSubTab(5) }
-                                                )
-                                            }
-                                        } else null
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 
-            // 4. Section Header: Pasar Dunia & Aset + Liquid Glass Horizontal Category Pill Bar
-            item(key = "markets_header") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = bodyStartPad,
-                            end = horizPad,
-                            top = 10.dp,
-                            bottom = 6.dp
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ApplePartSectionHeader(
-                        partTag = if (isId) "DAFTAR PANTAUAN PASAR" else "GLOBAL WATCHLIST",
-                        title = if (isId) "Pasar Dunia & Aset" else "Global Markets & Assets",
-                        trailingContent = {
-                            Box(
+                // 4. Active Sub-Tab Content (Zero Long-Scroll Fatigue)
+                when (selectedSectionTab) {
+                    MarketsSectionTab.GLOBAL_SUMMARY -> {
+                        item(key = "global_markets_dashboard") {
+                            Column(
                                 modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(tpColors.subtleSurface)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .fillMaxWidth()
+                                    .padding(start = bodyStartPad, end = horizPad, top = 6.dp, bottom = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(adaptive.sectionSpacingDp.dp)
                             ) {
-                                Text(
-                                    text = "USD/IDR ${PriceFormatter.formatIdr(state.usdToIdrRate, compact = false)}",
-                                    style = TabularMonoTextStyle.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = tpColors.textMuted
-                                    )
+                                GlobalMarketsDashboardCard(
+                                    cachedSnapshots = cachedSnapshots,
+                                    liveSnapshots = state.snapshots,
+                                    headlines = state.headlines,
+                                    sentimentState = state.sentimentState,
+                                    currency = state.currency,
+                                    usdToIdrRate = state.usdToIdrRate,
+                                    language = state.language,
+                                    onSelectAsset = onSelectAsset,
+                                    onRefreshSentiment = onRefreshSentiment,
+                                    holdingsSummaryWidget = null
                                 )
                             }
                         }
-                    )
 
-                    // WWDC25 Translucent Capsule Category Bar
-                    MarketCategoryTabBar(
-                        selectedFilter = state.selectedFilter,
-                        isId = isId,
-                        onSelectCategory = { filter ->
-                            haptics.selectionTick()
-                            onSelectCategory(filter)
-                        }
-                    )
-                }
-            }
-
-                // Cold-Start Skeleton Loading State when initial snapshots haven't arrived yet
-                val isColdHydrating = state.isRefreshing && state.snapshots.isEmpty() && cachedSnapshots.isEmpty()
-                if (isColdHydrating && marketAssets.isEmpty()) {
-                    items(count = 4, key = { "market_skeleton_$it" }) {
-                        Box(modifier = Modifier.padding(start = bodyStartPad, end = horizPad, top = 4.dp, bottom = 4.dp)) {
-                            AppleAssetRowSkeleton()
-                        }
-                    }
-                }
-
-                // 5. Grouped Apple HIG Inset Grouped Sections (ALL filter) OR Filtered Inset Group / 2-Col Landscape Grid
-                if (state.selectedFilter == MarketCategoryFilter.ALL && groupedMarkets.isNotEmpty()) {
-                    groupedMarkets.forEach { group ->
-                        val isCollapsed = collapsedGroups[group.id] == true
-                        item(key = "group_header_${group.id}") {
-                            MarketGroupHeaderRow(
-                                title = if (isId) group.titleId else group.titleEn,
-                                count = group.assets.size,
-                                accent = group.accent,
-                                isCollapsed = isCollapsed,
-                                startPadding = bodyStartPad,
-                                endPadding = horizPad,
-                                onToggle = {
-                                    haptics.selectionTick()
-                                    collapsedGroups[group.id] = !isCollapsed
-                                }
-                            )
-                        }
-                        if (!isCollapsed) {
-                            if (isLandscapeGrid) {
-                                val rows = group.assets.chunked(2)
-                                items(
-                                    items = rows,
-                                    key = { row -> "${group.id}_row_${row.first().tvSymbol}" }
-                                ) { pair ->
+                        item(key = "markets_psychology_pulse") {
+                            val psychAccent = if (tpColors.isDark) com.example.ui.theme.ApplePurpleDark else Color(0xFF8B5CF6)
+                            val psychStatusGreen = if (tpColors.isDark) Color(0xFF34D399) else Color(0xFF10B981)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = bodyStartPad, end = horizPad, top = 4.dp, bottom = 8.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = psychAccent.copy(alpha = if (tpColors.isDark) 0.14f else 0.08f),
+                                    border = BorderStroke(0.75.dp, psychAccent.copy(alpha = 0.28f)),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            haptics.tap()
+                                            onOpenPsychology()
+                                        }
+                                        .testTag("markets_psychology_status_card")
+                                ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(start = bodyStartPad, end = horizPad, top = 3.dp, bottom = 3.dp),
+                                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(psychAccent.copy(alpha = 0.18f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Psychology,
+                                                contentDescription = null,
+                                                tint = psychAccent,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = if (psychologyProfile.isCalibrated) {
+                                                    if (isId) {
+                                                        "${psychologyProfile.archetype.titleId} • Kesiapan ${psychologyProfile.readinessScore}/100"
+                                                    } else {
+                                                        "${psychologyProfile.archetype.titleEn} • Readiness ${psychologyProfile.readinessScore}/100"
+                                                    }
+                                                } else {
+                                                    if (isId) {
+                                                        "Analisis Psikologi & Kuis Prediksi (${psychologyProfile.answeredCount}/8)"
+                                                    } else {
+                                                        "Cognitive Psychology & Prediction Quiz (${psychologyProfile.answeredCount}/8)"
+                                                    }
+                                                },
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = tpColors.textPrimary
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = if (isId) psychologyProfile.dominantBlindSpotId else psychologyProfile.dominantBlindSpotEn,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 10.5.sp,
+                                                    color = if (psychologyProfile.isCalibrated) psychStatusGreen else tpColors.textSecondary
+                                                ),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        AppleChevronRightIcon(tint = tpColors.textMuted)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    MarketsSectionTab.MARKETS_AND_ASSETS -> {
+                        item(key = "markets_header") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = bodyStartPad,
+                                        end = horizPad,
+                                        top = 6.dp,
+                                        bottom = 6.dp
+                                    ),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                ApplePartSectionHeader(
+                                    partTag = if (isId) "DAFTAR PANTAUAN PASAR" else "GLOBAL WATCHLIST",
+                                    title = if (isId) "Pasar Dunia & Aset" else "Global Markets & Assets",
+                                    trailingContent = {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(tpColors.subtleSurface)
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        ) {
+                                            Text(
+                                                text = "USD/IDR ${PriceFormatter.formatIdr(state.usdToIdrRate, compact = false)}",
+                                                style = TabularMonoTextStyle.copy(
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = tpColors.textMuted
+                                                )
+                                            )
+                                        }
+                                    }
+                                )
+
+                                // WWDC25 Translucent Capsule Category Bar
+                                MarketCategoryTabBar(
+                                    selectedFilter = state.selectedFilter,
+                                    isId = isId,
+                                    onSelectCategory = { filter ->
+                                        haptics.selectionTick()
+                                        onSelectCategory(filter)
+                                    }
+                                )
+                            }
+                        }
+
+                        // Cold-Start Skeleton Loading State
+                        val isColdHydrating = state.isRefreshing && state.snapshots.isEmpty() && cachedSnapshots.isEmpty()
+                        if (isColdHydrating && marketAssets.isEmpty()) {
+                            items(count = 4, key = { "market_skeleton_$it" }) {
+                                Box(modifier = Modifier.padding(start = bodyStartPad, end = horizPad, top = 4.dp, bottom = 4.dp)) {
+                                    AppleAssetRowSkeleton()
+                                }
+                            }
+                        }
+
+                        if (state.selectedFilter == MarketCategoryFilter.ALL && groupedMarkets.isNotEmpty()) {
+                            groupedMarkets.forEach { group ->
+                                val isCollapsed = collapsedGroups[group.id] == true
+                                item(key = "group_header_${group.id}") {
+                                    MarketGroupHeaderRow(
+                                        title = if (isId) group.titleId else group.titleEn,
+                                        count = group.assets.size,
+                                        accent = group.accent,
+                                        isCollapsed = isCollapsed,
+                                        startPadding = bodyStartPad,
+                                        endPadding = horizPad,
+                                        onToggle = {
+                                            haptics.selectionTick()
+                                            collapsedGroups[group.id] = !isCollapsed
+                                        }
+                                    )
+                                }
+                                if (!isCollapsed) {
+                                    if (assetGridColumns >= 2) {
+                                        val rows = group.assets.chunked(assetGridColumns)
+                                        items(
+                                            items = rows,
+                                            key = { row -> "${group.id}_row_${row.first().tvSymbol}" }
+                                        ) { rowItems ->
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(start = bodyStartPad, end = horizPad, top = 3.5.dp, bottom = 3.5.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                rowItems.forEach { asset ->
+                                                    MarketListCard(
+                                                        asset = asset,
+                                                        snapshot = state.snapshots[asset.tvSymbol] ?: cachedSnapshots[asset.tvSymbol],
+                                                        currency = state.currency,
+                                                        usdToIdrRate = state.usdToIdrRate,
+                                                        onClick = { onSelectAsset(asset) },
+                                                        modifier = Modifier.weight(1f),
+                                                        isSelected = state.selectedAssetTvSymbol == asset.tvSymbol
+                                                    )
+                                                }
+                                                repeat((assetGridColumns - rowItems.size).coerceAtLeast(0)) {
+                                                    Spacer(Modifier.weight(1f))
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        val groupLastIdx = group.assets.lastIndex
+                                        itemsIndexed(
+                                            items = group.assets,
+                                            key = { _, asset -> "group_${group.id}_${asset.tvSymbol}" },
+                                            contentType = { _, _ -> "market_asset_row" }
+                                        ) { idx, asset ->
+                                            val isFirst = idx == 0
+                                            val isLast = idx == groupLastIdx
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(
+                                                        start = bodyStartPad,
+                                                        end = horizPad,
+                                                        top = if (isFirst) 2.dp else 0.dp,
+                                                        bottom = if (isLast) 2.dp else 0.dp
+                                                    )
+                                            ) {
+                                                com.example.ui.components.AppleInsetGroupedRowContainer(
+                                                    isFirst = isFirst,
+                                                    isLast = isLast,
+                                                    cornerRadius = ConcentricTokens.CardRadius,
+                                                    ambientTint = if (isFirst) group.accent.copy(alpha = 0.65f) else null
+                                                ) {
+                                                    MarketAssetRowContent(
+                                                        asset = asset,
+                                                        snapshot = state.snapshots[asset.tvSymbol] ?: cachedSnapshots[asset.tvSymbol],
+                                                        currency = state.currency,
+                                                        usdToIdrRate = state.usdToIdrRate,
+                                                        onClick = { onSelectAsset(asset) },
+                                                        isSelected = state.selectedAssetTvSymbol == asset.tvSymbol
+                                                    )
+                                                    if (!isLast) {
+                                                        AppleInsetHairlineDivider(startIndent = 64.dp, endIndent = 14.dp)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            if (assetGridColumns >= 2) {
+                                val rows = marketAssets.chunked(assetGridColumns)
+                                items(
+                                    items = rows,
+                                    key = { row -> "row_${row.first().tvSymbol}" }
+                                ) { rowItems ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = bodyStartPad, end = horizPad, top = 3.5.dp, bottom = 3.5.dp),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        pair.forEach { asset ->
+                                        rowItems.forEach { asset ->
                                             MarketListCard(
                                                 asset = asset,
                                                 snapshot = state.snapshots[asset.tvSymbol] ?: cachedSnapshots[asset.tvSymbol],
@@ -646,33 +778,34 @@ fun MarketsScreen(
                                                 isSelected = state.selectedAssetTvSymbol == asset.tvSymbol
                                             )
                                         }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                        repeat((assetGridColumns - rowItems.size).coerceAtLeast(0)) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
                                     }
                                 }
-                            } else {
-                                val groupLastIdx = group.assets.lastIndex
+                            } else if (marketAssets.isNotEmpty()) {
+                                val filteredLastIdx = marketAssets.lastIndex
                                 itemsIndexed(
-                                    items = group.assets,
-                                    key = { _, asset -> "group_${group.id}_${asset.tvSymbol}" },
+                                    items = marketAssets,
+                                    key = { _, asset -> "filtered_${state.selectedFilter.name}_${asset.tvSymbol}" },
                                     contentType = { _, _ -> "market_asset_row" }
                                 ) { idx, asset ->
                                     val isFirst = idx == 0
-                                    val isLast = idx == groupLastIdx
+                                    val isLast = idx == filteredLastIdx
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(
                                                 start = bodyStartPad,
                                                 end = horizPad,
-                                                top = if (isFirst) 2.dp else 0.dp,
-                                                bottom = if (isLast) 2.dp else 0.dp
+                                                top = if (isFirst) 4.dp else 0.dp,
+                                                bottom = if (isLast) 4.dp else 0.dp
                                             )
                                     ) {
                                         com.example.ui.components.AppleInsetGroupedRowContainer(
                                             isFirst = isFirst,
                                             isLast = isLast,
-                                            cornerRadius = ConcentricTokens.CardRadius,
-                                            ambientTint = if (isFirst) group.accent.copy(alpha = 0.65f) else null
+                                            cornerRadius = ConcentricTokens.CardRadius
                                         ) {
                                             MarketAssetRowContent(
                                                 asset = asset,
@@ -691,90 +824,23 @@ fun MarketsScreen(
                             }
                         }
                     }
-                } else {
-                    if (isLandscapeGrid) {
-                        val rows = marketAssets.chunked(2)
-                        items(
-                            items = rows,
-                            key = { row -> "row_${row.first().tvSymbol}" }
-                        ) { pair ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = bodyStartPad, end = horizPad, top = 3.5.dp, bottom = 3.5.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                pair.forEach { asset ->
-                                    MarketListCard(
-                                        asset = asset,
-                                        snapshot = state.snapshots[asset.tvSymbol] ?: cachedSnapshots[asset.tvSymbol],
-                                        currency = state.currency,
-                                        usdToIdrRate = state.usdToIdrRate,
-                                        onClick = { onSelectAsset(asset) },
-                                        modifier = Modifier.weight(1f),
-                                        isSelected = state.selectedAssetTvSymbol == asset.tvSymbol
-                                    )
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    } else if (marketAssets.isNotEmpty()) {
-                        val filteredLastIdx = marketAssets.lastIndex
-                        itemsIndexed(
-                            items = marketAssets,
-                            key = { _, asset -> "filtered_${state.selectedFilter.name}_${asset.tvSymbol}" },
-                            contentType = { _, _ -> "market_asset_row" }
-                        ) { idx, asset ->
-                            val isFirst = idx == 0
-                            val isLast = idx == filteredLastIdx
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        start = bodyStartPad,
-                                        end = horizPad,
-                                        top = if (isFirst) 4.dp else 0.dp,
-                                        bottom = if (isLast) 4.dp else 0.dp
-                                    )
-                            ) {
-                                com.example.ui.components.AppleInsetGroupedRowContainer(
-                                    isFirst = isFirst,
-                                    isLast = isLast,
-                                    cornerRadius = ConcentricTokens.CardRadius
-                                ) {
-                                    MarketAssetRowContent(
-                                        asset = asset,
-                                        snapshot = state.snapshots[asset.tvSymbol] ?: cachedSnapshots[asset.tvSymbol],
-                                        currency = state.currency,
-                                        usdToIdrRate = state.usdToIdrRate,
-                                        onClick = { onSelectAsset(asset) },
-                                        isSelected = state.selectedAssetTvSymbol == asset.tvSymbol
-                                    )
-                                    if (!isLast) {
-                                        AppleInsetHairlineDivider(startIndent = 64.dp, endIndent = 14.dp)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
 
-                // 6. Topic-Filtered & Sortable Market & Global News Feed
-                if (state.headlines.isNotEmpty() || state.isLoadingTopicNews) {
-                    item(key = "headlines_section") {
-                        CleanHeadlinesCard(
-                            title = if (isId) "Berita & Analisis Terkini" else "Market & Global News Feed",
-                            headlines = state.headlines,
-                            selectedTopic = state.selectedNewsTopic,
-                            sortOrder = state.newsSortOrder,
-                            isLoadingTopic = state.isLoadingTopicNews,
-                            isId = isId,
-                            onSelectTopic = onSelectNewsTopic,
-                            onSelectSort = onSelectNewsSort,
-                            onRefreshTopic = onRefreshTopicNews,
-                            onHeadlineClick = { headline -> previewHeadline = headline },
-                            modifier = Modifier.padding(start = bodyStartPad, end = horizPad, top = 12.dp, bottom = 12.dp)
-                        )
+                    MarketsSectionTab.NEWS_FEED -> {
+                        item(key = "headlines_section") {
+                            CleanHeadlinesCard(
+                                title = if (isId) "Berita & Analisis Terkini" else "Market & Global News Feed",
+                                headlines = state.headlines,
+                                selectedTopic = state.selectedNewsTopic,
+                                sortOrder = state.newsSortOrder,
+                                isLoadingTopic = state.isLoadingTopicNews,
+                                isId = isId,
+                                onSelectTopic = onSelectNewsTopic,
+                                onSelectSort = onSelectNewsSort,
+                                onRefreshTopic = onRefreshTopicNews,
+                                onHeadlineClick = { headline -> previewHeadline = headline },
+                                modifier = Modifier.padding(start = bodyStartPad, end = horizPad, top = 6.dp, bottom = 12.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -1582,132 +1648,140 @@ private fun CleanHeadlinesCard(
                     }
                 }
             } else {
-                visibleItems.forEachIndexed { idx, item ->
-                    val topicAccent = newsTopicAccentColor(item.topic)
-                    val (sentColor, sentBg, sentLabel) = when (item.sentiment) {
-                        NewsSentiment.BULLISH -> Triple(tpColors.greenText, tpColors.greenSoft, "Bullish")
-                        NewsSentiment.BEARISH -> Triple(tpColors.redText, tpColors.redSoft, "Bearish")
-                        NewsSentiment.NEUTRAL -> Triple(tpColors.textMuted, tpColors.pillBg, if (isId) "Netral" else "Neutral")
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("news_item_${idx}")
-                            .clickable {
-                                haptics.tap()
-                                onHeadlineClick(item)
-                            }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    visibleItems.forEachIndexed { idx, item ->
+                        val topicAccent = newsTopicAccentColor(item.topic)
+                        val (sentColor, sentBg, sentLabel) = when (item.sentiment) {
+                            NewsSentiment.BULLISH -> Triple(tpColors.greenText, tpColors.greenSoft, "▲ Bullish")
+                            NewsSentiment.BEARISH -> Triple(tpColors.redText, tpColors.redSoft, "▼ Bearish")
+                            NewsSentiment.NEUTRAL -> Triple(tpColors.textMuted, tpColors.pillBg, if (isId) "● Netral" else "● Neutral")
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = tpColors.subtleSurface,
+                            border = BorderStroke(0.5.dp, tpColors.cardBorder),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("news_item_${idx}")
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    haptics.tap()
+                                    onHeadlineClick(item)
+                                }
                         ) {
-                            // Top Meta Row: Topic Pill + Sentiment Badge + Source & Time
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 11.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.weight(1f)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(topicAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.12f))
-                                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                                    // Top Meta Row: Topic Pill + Sentiment Badge + Source & Time
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(
-                                            text = if (isId) item.topic.labelId else item.topic.labelEn,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 9.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = topicAccent
-                                            ),
-                                            maxLines = 1
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(topicAccent.copy(alpha = if (tpColors.isDark) 0.20f else 0.12f))
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (isId) item.topic.labelId else item.topic.labelEn,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = 9.5.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = topicAccent
+                                                    ),
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(CircleShape)
+                                                    .background(sentBg)
+                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                                            ) {
+                                                Text(
+                                                    text = sentLabel,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = 9.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = sentColor
+                                                    ),
+                                                    maxLines = 1
+                                                )
+                                            }
+                                            if (item.source.isNotBlank()) {
+                                                Text(
+                                                    text = item.source,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontSize = 10.sp,
+                                                        color = tpColors.textSubtle
+                                                    ),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        if (item.publishedTimeLabel.isNotBlank()) {
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = item.publishedTimeLabel,
+                                                style = TabularMonoTextStyle.copy(
+                                                    fontSize = 10.sp,
+                                                    color = tpColors.textSubtle
+                                                )
+                                            )
+                                        }
                                     }
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(CircleShape)
-                                            .background(sentBg)
-                                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                                    ) {
+
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            color = tpColors.textPrimary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.5.sp,
+                                            lineHeight = 18.sp
+                                        ),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (item.excerpt.isNotBlank()) {
                                         Text(
-                                            text = sentLabel,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = sentColor
-                                            ),
-                                            maxLines = 1
-                                        )
-                                    }
-                                    if (item.source.isNotBlank()) {
-                                        Text(
-                                            text = item.source,
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                fontSize = 10.sp,
-                                                color = tpColors.textSubtle
+                                            text = item.excerpt,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                color = tpColors.textMuted,
+                                                fontSize = 11.5.sp,
+                                                lineHeight = 15.sp
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
-                                if (item.publishedTimeLabel.isNotBlank()) {
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = item.publishedTimeLabel,
-                                        style = TabularMonoTextStyle.copy(
-                                            fontSize = 10.sp,
-                                            color = tpColors.textSubtle
-                                        )
-                                    )
-                                }
-                            }
 
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = tpColors.textPrimary,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 18.sp
-                                ),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (item.excerpt.isNotBlank()) {
-                                Text(
-                                    text = item.excerpt,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        color = tpColors.textMuted,
-                                        fontSize = 11.5.sp,
-                                        lineHeight = 15.sp
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                NewsThumbnailImage(
+                                    imageUrl = item.imageUrl,
+                                    relatedSymbol = item.relatedSymbol,
+                                    topic = item.topic,
+                                    width = 64.dp,
+                                    height = 64.dp,
+                                    cornerRadius = 15.dp
                                 )
                             }
                         }
-
-                        NewsThumbnailImage(
-                            imageUrl = item.imageUrl,
-                            relatedSymbol = item.relatedSymbol,
-                            topic = item.topic,
-                            width = 64.dp,
-                            height = 64.dp,
-                            cornerRadius = 15.dp
-                        )
-                    }
-                    if (idx < visibleItems.lastIndex) {
-                        AppleInsetHairlineDivider(startIndent = 0.dp, endIndent = 0.dp)
                     }
                 }
             }

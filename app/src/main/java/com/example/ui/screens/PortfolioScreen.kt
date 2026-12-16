@@ -221,7 +221,8 @@ fun PortfolioScreen(
     onRefreshAntamPrices: () -> Unit = {},
     onSetManualAntamOverride: (Double?, Double?) -> Unit = { _, _ -> },
     selectedSubTab: Int? = null,
-    onSelectSubTab: ((Int) -> Unit)? = null
+    onSelectSubTab: ((Int) -> Unit)? = null,
+    cloudSyncError: String? = null
 ) {
     val isId = language == AppLanguage.ID
     val haptics = rememberTactileHaptics()
@@ -1038,6 +1039,7 @@ fun PortfolioScreen(
 
             val cloudErrorMessage = (holdingsState as? PortfolioListUiState.Error)?.message
                 ?: (watchlistState as? PortfolioListUiState.Error)?.message
+                ?: cloudSyncError
             if (cloudErrorMessage != null) {
                 item(key = "portfolio_firestore_error") {
                     Surface(

@@ -685,7 +685,8 @@ private fun SettingsGemmaBackgroundCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp)
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = 48.dp)
                         .clickable {
                             haptics.selectionTick()
                             isExplainerExpanded = !isExplainerExpanded

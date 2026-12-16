@@ -58,6 +58,7 @@ import com.example.data.SymbolResolver
 import com.example.data.ValuedUserHolding
 import com.example.domain.GoldPortfolioSummary
 import com.example.ui.theme.AppleGreen
+import com.example.ui.theme.AppleHigHeroPalette
 import com.example.ui.theme.ConcentricTokens
 import com.example.ui.theme.TabularMonoTextStyle
 import com.example.ui.theme.TradePulseTheme
@@ -73,9 +74,9 @@ import kotlin.math.abs
  * Persistent main-screen holdings summary card backed by Room [com.example.data.local.UserHoldingEntity],
  * Live/Antam Gold [GoldPortfolioSummary], and historical candle price updates.
  *
- * Redesigned with Apple HIG Bento layout: luminous bright sky-blue hero surface, crisp deep
- * sapphire typography, frosted white telemetry wells, and rich emerald stock-chart gain pills,
- * with zero BoxWithConstraints / IntrinsicSize dependencies for 100% crash safety on all devices.
+ * Apple HIG All-Blue Hero Bento layout: luminous sky-to-royal blue gradient, translucent blue-tinted
+ * glass wells, crisp white typography, contrasting white `+ Tambah` CTA, emerald glass gain badges,
+ * and WCAG AA+ Coral Red loss badges (zero white inner boxes, zero dark maroon).
  */
 @Composable
 fun PersistentHoldingsSummaryWidget(
@@ -117,20 +118,22 @@ fun PersistentHoldingsSummaryWidget(
     val histPositive = summary.historicalChangeUsd >= 0.0
     val heroRadius = ConcentricTokens.HeroRadius
     val heroShape = RoundedCornerShape(heroRadius)
-    val innerWellShape = RoundedCornerShape(ConcentricTokens.innerCorner(heroRadius, 12.dp))
-    val subTileShape = RoundedCornerShape(ConcentricTokens.WellRadius)
+    val innerWellShape = RoundedCornerShape(16.dp)
+    val subTileShape = RoundedCornerShape(14.dp)
 
-    val heroHeaderInk = Color.White
-    val heroHeaderSubInk = Color.White.copy(alpha = 0.88f)
-    val heroInk = Color(0xFF111113)
-    val heroSubInk = Color(0xFF48484A)
-    val frostedWellBg = Color.White.copy(alpha = 0.94f)
-    val frostedSubTileBg = Color(0xFFF5F5F7)
-    val frostedBorder = Color.White.copy(alpha = 0.65f)
-    val mintGainBg = Color(0xFF248A3D)
-    val mintGainInk = Color.White
-    val softLossBg = Color(0xFFFFD8D6)
-    val softLossInk = Color(0xFF8C1414)
+    val heroHeaderInk = AppleHigHeroPalette.HeroTextPrimary
+    val heroHeaderSubInk = AppleHigHeroPalette.HeroTextSecondary
+    val heroInk = AppleHigHeroPalette.HeroTextPrimary
+    val heroSubInk = AppleHigHeroPalette.HeroTextSecondary
+    val glassWellBg = AppleHigHeroPalette.GlassWellBg
+    val glassSubTileBg = AppleHigHeroPalette.GlassSubTileBg
+    val glassBorder = AppleHigHeroPalette.GlassWellBorder
+    val gainBadgeBg = AppleHigHeroPalette.HeroGainBg
+    val gainBadgeBorder = AppleHigHeroPalette.HeroGainBorder
+    val gainBadgeInk = AppleHigHeroPalette.HeroGainText
+    val lossBadgeBg = AppleHigHeroPalette.HeroLossBg
+    val lossBadgeBorder = AppleHigHeroPalette.HeroLossBorder
+    val lossBadgeInk = AppleHigHeroPalette.HeroLossText
 
     val updatedLabel = remember(summary.lastPriceUpdateMillis, isId) {
         if (summary.lastPriceUpdateMillis > 0L) {
@@ -150,7 +153,7 @@ fun PersistentHoldingsSummaryWidget(
                 cornerRadius = heroRadius,
                 elevation = 12.dp,
                 spotColor = if (pnlPositive && combinedPositionsCount > 0) {
-                    AppleGreen.copy(alpha = 0.28f)
+                    AppleGreen.copy(alpha = 0.24f)
                 } else {
                     Color(0xFF0A84FF).copy(alpha = 0.34f)
                 },
@@ -160,9 +163,9 @@ fun PersistentHoldingsSummaryWidget(
             .background(
                 Brush.linearGradient(
                     colors = if (tpColors.isDark) {
-                        listOf(Color(0xFF0A58CA), Color(0xFF0047B3), Color(0xFF00358C))
+                        AppleHigHeroPalette.DarkBlueGradient
                     } else {
-                        listOf(Color(0xFF007AFF), Color(0xFF0058D6), Color(0xFF0040A8))
+                        AppleHigHeroPalette.LightBlueGradient
                     }
                 )
             )
@@ -175,8 +178,8 @@ fun PersistentHoldingsSummaryWidget(
                 .background(
                     Brush.radialGradient(
                         colorStops = arrayOf(
-                            0.0f to Color.White.copy(alpha = 0.34f),
-                            0.55f to Color.White.copy(alpha = 0.08f),
+                            0.0f to Color.White.copy(alpha = 0.26f),
+                            0.55f to Color.White.copy(alpha = 0.06f),
                             1.0f to Color.Transparent
                         )
                     )
@@ -212,7 +215,8 @@ fun PersistentHoldingsSummaryWidget(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f)),
+                            .background(Color.White.copy(alpha = 0.20f))
+                            .border(0.8.dp, glassBorder, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -272,13 +276,14 @@ fun PersistentHoldingsSummaryWidget(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
+                // Only contrasting white primary action pill on the all-blue hero card
                 FilledTonalButton(
                     onClick = onQuickAddHolding,
                     shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 13.dp, vertical = 6.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = Color.White,
-                        contentColor = Color(0xFF007AFF)
+                        containerColor = AppleHigHeroPalette.HeroAddButtonBg,
+                        contentColor = AppleHigHeroPalette.HeroAddButtonContent
                     ),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
@@ -298,13 +303,13 @@ fun PersistentHoldingsSummaryWidget(
             }
 
             if (combinedPositionsCount == 0) {
-                // High-density quick-start frosted glass card + 2 live market conversion metrics
+                // High-density quick-start translucent blue glass well + 2 live conversion metrics
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(innerWellShape)
-                        .background(frostedWellBg)
-                        .border(0.85.dp, frostedBorder, innerWellShape)
+                        .background(glassWellBg)
+                        .border(1.dp, glassBorder, innerWellShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
@@ -344,8 +349,8 @@ fun PersistentHoldingsSummaryWidget(
                         }
                         Surface(
                             shape = CircleShape,
-                            color = mintGainBg,
-                            border = BorderStroke(0.8.dp, Color(0xFF1F7A36).copy(alpha = 0.45f)),
+                            color = Color.White.copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, glassBorder),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .clip(CircleShape)
@@ -356,14 +361,14 @@ fun PersistentHoldingsSummaryWidget(
                                 text = if (isId) "Portofolio" else "Portfolio",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = mintGainInk
+                                    color = heroInk
                                 ),
                                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
                             )
                         }
                     }
 
-                    // Crisp 2-metric Bento bar inside Frosted Glass
+                    // Crisp 2-metric Bento bar inside Translucent Blue Glass
                     EqualHeightBentoRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalSpacing = 8.dp
@@ -372,22 +377,24 @@ fun PersistentHoldingsSummaryWidget(
                             label = if (isId) "Total Modal Pokok" else "Cost Basis",
                             value = formatUnifiedCurrency(0.0, false),
                             valueColor = heroInk,
-                            bgColor = frostedSubTileBg,
+                            bgColor = glassSubTileBg,
+                            borderColor = glassBorder,
                             shape = subTileShape,
                             modifier = Modifier.fillMaxWidth()
                         )
                         WealthMiniStatTile(
                             label = if (isId) "Kurs USD/IDR Live" else "Live USD/IDR",
                             value = "Rp ${String.format(Locale.US, "%,.0f", effectiveRate)}",
-                            valueColor = Color(0xFF006BC4),
-                            bgColor = frostedSubTileBg,
+                            valueColor = Color(0xFFE0F2FE),
+                            bgColor = glassSubTileBg,
+                            borderColor = glassBorder,
                             shape = subTileShape,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             } else {
-                // Active Holdings: Hero Total Wealth + Sparkline + 2-Stat Bento Strip inside Frosted Glass
+                // Active Holdings: Hero Total Wealth + Sparkline + 2-Stat Bento Strip inside Blue Glass
                 val totalWealthFormatted = formatUnifiedCurrency(combinedAssetValueUsd, false)
                 val stackSparkline = summary.historicalValueTimeline.size >= 2 &&
                     (adaptive.screenWidthDp < 350f || fontScale >= 1.20f || totalWealthFormatted.length >= 16)
@@ -396,8 +403,8 @@ fun PersistentHoldingsSummaryWidget(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(innerWellShape)
-                        .background(frostedWellBg)
-                        .border(0.85.dp, frostedBorder, innerWellShape)
+                        .background(glassWellBg)
+                        .border(1.dp, glassBorder, innerWellShape)
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
@@ -448,7 +455,12 @@ fun PersistentHoldingsSummaryWidget(
                                     modifier = Modifier
                                         .weight(1f, fill = false)
                                         .clip(CircleShape)
-                                        .background(if (pnlPositive) mintGainBg else softLossBg)
+                                        .background(if (pnlPositive) gainBadgeBg else lossBadgeBg)
+                                        .border(
+                                            0.85.dp,
+                                            if (pnlPositive) gainBadgeBorder else lossBadgeBorder,
+                                            CircleShape
+                                        )
                                 ) {
                                     val sign = if (pnlPositive) "+" else "-"
                                     Row(
@@ -459,7 +471,7 @@ fun PersistentHoldingsSummaryWidget(
                                         Icon(
                                             imageVector = if (pnlPositive) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
                                             contentDescription = null,
-                                            tint = if (pnlPositive) mintGainInk else softLossInk,
+                                            tint = if (pnlPositive) gainBadgeInk else lossBadgeInk,
                                             modifier = Modifier.size(13.dp)
                                         )
                                         AutoFitSingleLineText(
@@ -467,7 +479,7 @@ fun PersistentHoldingsSummaryWidget(
                                             style = TabularMonoTextStyle.copy(
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                color = if (pnlPositive) mintGainInk else softLossInk
+                                                color = if (pnlPositive) gainBadgeInk else lossBadgeInk
                                             ),
                                             minFontSize = 9.sp,
                                             screenId = "markets_wealth_card",
@@ -477,11 +489,16 @@ fun PersistentHoldingsSummaryWidget(
                                 }
 
                                 if (summary.historicalValueTimeline.size >= 2) {
-                                    val hPrefix = if (histPositive) "+" else ""
+                                    val hPrefix = if (histPositive) "▲ +" else "▼ "
                                     Box(
                                         modifier = Modifier
                                             .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.85f))
+                                            .background(if (histPositive) gainBadgeBg else lossBadgeBg)
+                                            .border(
+                                                0.75.dp,
+                                                if (histPositive) gainBadgeBorder else lossBadgeBorder,
+                                                CircleShape
+                                            )
                                             .padding(horizontal = 7.dp, vertical = 3.dp)
                                     ) {
                                         Text(
@@ -489,7 +506,7 @@ fun PersistentHoldingsSummaryWidget(
                                             style = TabularMonoTextStyle.copy(
                                                 fontSize = 10.5.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = if (histPositive) Color(0xFF1F7A36) else softLossInk
+                                                color = if (histPositive) gainBadgeInk else lossBadgeInk
                                             ),
                                             maxLines = 1,
                                             softWrap = false
@@ -503,7 +520,7 @@ fun PersistentHoldingsSummaryWidget(
                             Spacer(modifier = Modifier.width(8.dp))
                             HoldingsHistorySparkline(
                                 values = summary.historicalValueTimeline,
-                                lineColor = if (histPositive) Color(0xFF00A854) else softLossInk,
+                                lineColor = if (histPositive) Color(0xFF86EFAC) else Color(0xFFFFB4AE),
                                 modifier = Modifier
                                     .width(84.dp)
                                     .height(46.dp)
@@ -514,7 +531,7 @@ fun PersistentHoldingsSummaryWidget(
                     if (stackSparkline) {
                         HoldingsHistorySparkline(
                             values = summary.historicalValueTimeline,
-                            lineColor = if (histPositive) Color(0xFF00A854) else softLossInk,
+                            lineColor = if (histPositive) Color(0xFF86EFAC) else Color(0xFFFFB4AE),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(34.dp)
@@ -530,7 +547,8 @@ fun PersistentHoldingsSummaryWidget(
                             label = if (isId) "Total Modal Pokok" else "Total Cost Basis",
                             value = formatUnifiedCurrency(combinedCostBasisUsd, false),
                             valueColor = heroInk,
-                            bgColor = frostedSubTileBg,
+                            bgColor = glassSubTileBg,
+                            borderColor = glassBorder,
                             shape = subTileShape,
                             modifier = Modifier.fillMaxWidth(),
                             nodeId = "wealth_cost_basis"
@@ -546,8 +564,9 @@ fun PersistentHoldingsSummaryWidget(
                             } else {
                                 "Rp ${String.format(Locale.US, "%,.0f", effectiveRate)} • ${summary.historicalPriceUpdatesCount}"
                             },
-                            valueColor = if (goldPositionsCount > 0) Color(0xFF6E3200) else Color(0xFF006BC4),
-                            bgColor = frostedSubTileBg,
+                            valueColor = if (goldPositionsCount > 0) Color(0xFFFDE68A) else Color(0xFFE0F2FE),
+                            bgColor = glassSubTileBg,
+                            borderColor = glassBorder,
                             shape = subTileShape,
                             modifier = Modifier.fillMaxWidth(),
                             nodeId = "wealth_secondary_metric"
@@ -555,15 +574,15 @@ fun PersistentHoldingsSummaryWidget(
                     }
                 }
 
-                // Top 3 Positions Pill Strip + Gold Portfolio Strip inside Frosted Glass Container
+                // Top 3 Positions Pill Strip + Gold Portfolio Strip inside Translucent Blue Glass
                 val topPositions = remember(summary.holdings) { summary.holdings.take(3) }
                 if (topPositions.isNotEmpty() || goldPositionsCount > 0) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(innerWellShape)
-                            .background(frostedWellBg)
-                            .border(0.85.dp, frostedBorder, innerWellShape)
+                            .background(glassWellBg)
+                            .border(1.dp, glassBorder, innerWellShape)
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
@@ -577,7 +596,7 @@ fun PersistentHoldingsSummaryWidget(
                             if (topPositions.isNotEmpty()) {
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = heroInk.copy(alpha = 0.12f),
+                                    color = Color.White.copy(alpha = 0.18f),
                                     modifier = Modifier.padding(horizontal = 4.dp)
                                 )
                             }
@@ -593,7 +612,7 @@ fun PersistentHoldingsSummaryWidget(
                             if (idx < topPositions.lastIndex) {
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = heroInk.copy(alpha = 0.12f),
+                                    color = Color.White.copy(alpha = 0.18f),
                                     modifier = Modifier.padding(horizontal = 4.dp)
                                 )
                             }
@@ -601,12 +620,13 @@ fun PersistentHoldingsSummaryWidget(
                     }
                 }
 
-                // Capsule Footer Action Link into Full Portfolio
+                // Translucent Glass Footer Action Link into Full Portfolio
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.92f))
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .border(1.dp, glassBorder, CircleShape)
                         .clickable(onClick = onOpenPortfolio)
                         .minimumInteractiveComponentSize()
                         .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -618,7 +638,7 @@ fun PersistentHoldingsSummaryWidget(
                         text = if (isId) "Lihat detail portofolio & riwayat harga" else "View full portfolio & price history",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF006BC4)
+                            color = heroInk
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -628,7 +648,7 @@ fun PersistentHoldingsSummaryWidget(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
-                        tint = Color(0xFF006BC4),
+                        tint = heroInk,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -643,6 +663,7 @@ private fun WealthMiniStatTile(
     value: String,
     valueColor: Color,
     bgColor: Color,
+    borderColor: Color,
     shape: RoundedCornerShape,
     modifier: Modifier = Modifier,
     nodeId: String? = null
@@ -651,6 +672,7 @@ private fun WealthMiniStatTile(
         modifier = modifier
             .clip(shape)
             .background(bgColor)
+            .border(0.85.dp, borderColor, shape)
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -659,7 +681,7 @@ private fun WealthMiniStatTile(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF285073)
+                color = AppleHigHeroPalette.HeroTextSecondary
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -702,13 +724,16 @@ private fun HoldingMiniSummaryRow(
         resolveAssetFromHolding(holding)
     }
     val pnlPos = holding.unrealizedPnlUsd >= 0.0
-    val rowInk = Color(0xFF111113)
-    val rowSubInk = Color(0xFF48484A)
+    val rowInk = AppleHigHeroPalette.HeroTextPrimary
+    val rowSubInk = AppleHigHeroPalette.HeroTextSecondary
+    val badgeBg = if (pnlPos) AppleHigHeroPalette.HeroGainBg else AppleHigHeroPalette.HeroLossBg
+    val badgeBorder = if (pnlPos) AppleHigHeroPalette.HeroGainBorder else AppleHigHeroPalette.HeroLossBorder
+    val badgeInk = if (pnlPos) AppleHigHeroPalette.HeroGainText else AppleHigHeroPalette.HeroLossText
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(ConcentricTokens.WellRadius))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .minimumInteractiveComponentSize()
             .padding(horizontal = 4.dp, vertical = 5.dp),
@@ -765,16 +790,17 @@ private fun HoldingMiniSummaryRow(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (pnlPos) Color(0xFFE6F7EC) else Color(0xFFFFD8D6))
+                    .background(badgeBg)
+                    .border(0.75.dp, badgeBorder, CircleShape)
                     .padding(horizontal = 7.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = PriceFormatter.formatPercent(holding.unrealizedPnlPct),
+                    text = "${if (pnlPos) "▲ " else "▼ "}${PriceFormatter.formatPercent(holding.unrealizedPnlPct)}",
                     style = TabularMonoTextStyle.copy(
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (pnlPos) Color(0xFF1F7A36) else Color(0xFF8C1414)
+                        color = badgeInk
                     ),
                     maxLines = 1,
                     softWrap = false
@@ -791,16 +817,19 @@ private fun GoldMiniSummaryRow(
     isId: Boolean,
     onClick: () -> Unit
 ) {
-    val goldAccent = Color(0xFF8A4B00)
-    val goldBg = Color(0xFFFEF3C7)
+    val goldAccent = Color(0xFFFDE68A)
+    val goldBg = Color(0xFFF59E0B).copy(alpha = 0.28f)
     val pnlPos = goldSummary.totalUnrealizedMarketPnlPct >= 0.0
-    val rowInk = Color(0xFF111113)
-    val rowSubInk = Color(0xFF48484A)
+    val rowInk = AppleHigHeroPalette.HeroTextPrimary
+    val rowSubInk = AppleHigHeroPalette.HeroTextSecondary
+    val badgeBg = if (pnlPos) AppleHigHeroPalette.HeroGainBg else AppleHigHeroPalette.HeroLossBg
+    val badgeBorder = if (pnlPos) AppleHigHeroPalette.HeroGainBorder else AppleHigHeroPalette.HeroLossBorder
+    val badgeInk = if (pnlPos) AppleHigHeroPalette.HeroGainText else AppleHigHeroPalette.HeroLossText
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(ConcentricTokens.WellRadius))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .minimumInteractiveComponentSize()
             .padding(horizontal = 4.dp, vertical = 5.dp)
@@ -817,7 +846,8 @@ private fun GoldMiniSummaryRow(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(goldBg),
+                    .background(goldBg)
+                    .border(0.75.dp, Color(0xFFFDE68A).copy(alpha = 0.45f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -867,16 +897,17 @@ private fun GoldMiniSummaryRow(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (pnlPos) Color(0xFFE6F7EC) else Color(0xFFFFD8D6))
+                    .background(badgeBg)
+                    .border(0.75.dp, badgeBorder, CircleShape)
                     .padding(horizontal = 7.dp, vertical = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = PriceFormatter.formatPercent(goldSummary.totalUnrealizedMarketPnlPct),
+                    text = "${if (pnlPos) "▲ " else "▼ "}${PriceFormatter.formatPercent(goldSummary.totalUnrealizedMarketPnlPct)}",
                     style = TabularMonoTextStyle.copy(
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (pnlPos) Color(0xFF1F7A36) else Color(0xFF8C1414)
+                        color = badgeInk
                     ),
                     maxLines = 1,
                     softWrap = false

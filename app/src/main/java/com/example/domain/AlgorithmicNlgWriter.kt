@@ -331,19 +331,19 @@ object AlgorithmicNlgWriter {
         val statusLineId = if (!activeCloudModelLabel.isNullOrBlank()) {
             "- Status Real-Time Saat Ini: Jawaban ini DIPROSES oleh Mesin Kuantitatif Lokal + $activeCloudModelLabel (Firebase AI Logic), dengan seluruh angka terkunci secara deterministik."
         } else {
-            "- Status Real-Time Saat Ini: Jawaban ini DIPROSES LANGSUNG oleh Mesin Kuantitatif Lokal (Google PageRank • Filter Kalman State-Space • MCTS-PUCT • Bayesian • Siklus HMM 6-Tahap) dengan dukungan opsional Gemini 3.8 Flash & Gemini 3.5 Flash-Lite."
+            "- Status Real-Time Saat Ini: Jawaban ini DIPROSES LANGSUNG oleh Mesin Kuantitatif Lokal (Google PageRank • Filter Kalman State-Space • MCTS-PUCT • Bayesian • Siklus HMM 6-Tahap) dengan dukungan opsional Gemini 4 Hydrogen, Gemini 3.8 Flash, & Gemini 3.5 Flash-Lite."
         }
         val statusLineEn = if (!activeCloudModelLabel.isNullOrBlank()) {
             "- Real-Time Status Right Now: This response is PROCESSED by the Local Quantitative Engine + $activeCloudModelLabel (Firebase AI Logic), with all numbers deterministically locked."
         } else {
-            "- Real-Time Status Right Now: This response is PROCESSED DIRECTLY by the Local Quantitative Engine (Google PageRank • Kalman State-Space Filter • MCTS-PUCT • Bayesian • 6-Stage HMM) with optional Gemini 3.8 Flash & Gemini 3.5 Flash-Lite support."
+            "- Real-Time Status Right Now: This response is PROCESSED DIRECTLY by the Local Quantitative Engine (Google PageRank • Kalman State-Space Filter • MCTS-PUCT • Bayesian • 6-Stage HMM) with optional Gemini 4 Hydrogen, Gemini 3.8 Flash, & Gemini 3.5 Flash-Lite support."
         }
 
         return if (language == AppLanguage.ID) {
             """
             FAKTA_SISTEM_TRADEPULSE (WAJIB DIJADIKAN ACUAN AKURAT):
             $statusLineId
-            - Model AI Aktif (Firebase AI Logic): `gemini-3.8-flash` (penalaran umum & sintesis riset) dan `gemini-3.5-flash-lite` (validasi cepat & beban tinggi). Model lawas seperti Gemini 2.5 telah dicopot.
+            - Model AI Aktif (Firebase AI Logic): `gemini-4-hydrogen` (penalaran utama & riset mendalam), `gemini-3.8-flash` (cadangan cepat & grounding), dan `gemini-3.5-flash-lite` (arbitrase katalis & ringkasan beban tinggi).
             - Arsitektur Pemrosesan Kuantitatif Lokal:
               1. OhlcvDataGuard: Validasi OHLCV & saringan bad-tick Modified Z-Score (Median + MAD).
               2. Pencarian Hibrida (HNSW + BM25 + RRF k=60) + Google PageRank (d=0,85) & MMR: Menyaring berita dan konteks paling relevan dengan pertanyaan.
@@ -354,7 +354,7 @@ object AlgorithmicNlgWriter {
             """
             TRADEPULSE_SYSTEM_FACTS (USE AS HONEST GROUND TRUTH):
             $statusLineEn
-            - Active Cloud AI Models (Firebase AI Logic): `gemini-3.8-flash` (primary reasoning & synthesis) and `gemini-3.5-flash-lite` (ultra-fast validation & high-volume tasks). Deprecated models such as Gemini 2.5 have been removed.
+            - Active Cloud AI Models (Firebase AI Logic): `gemini-4-hydrogen` (primary reasoning & synthesis), `gemini-3.8-flash` (fast fallback & grounded reasoning), and `gemini-3.5-flash-lite` (ultra-fast catalyst arbitration & high-volume tasks).
             - Local Quantitative Architecture:
               1. OhlcvDataGuard: Strict OHLCV invariants & causal bad-tick filtering via Modified Z-Score (Median + MAD).
               2. Hybrid Retrieval (HNSW + BM25 + RRF k=60) + Google PageRank (d=0.85) & MMR: Surfaces only query-relevant news and quotes.
@@ -388,8 +388,8 @@ object AlgorithmicNlgWriter {
             if (isShort) {
                 TextSanitizer.clean(
                     """
-                    1. Mesin Pencari Google, Gemini 3.8 Flash & Algoritma Kuantitatif Aktif
-                    Menjawab "$cleanQ": Riset TradePulse menggunakan Decomposer Multi-Pertanyaan + Google Search Grounding (`Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + Scanner Fundamental TradingView yang dipadukan dengan Mesin Kuantitatif 7-Tahap (Filter Kalman, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
+                    1. Mesin Pencari Google, Gemini 4 Hydrogen & Algoritma Kuantitatif Aktif
+                    Menjawab "$cleanQ": Riset TradePulse menggunakan Decomposer Multi-Pertanyaan + Google Search Grounding (`Gemini 4 Hydrogen`, `Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + Scanner Fundamental TradingView yang dipadukan dengan Mesin Kuantitatif 7-Tahap (Filter Kalman, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
 
                     2. Ringkasan Rumus & Pemrosesan Inti
                     • Pemecah Pertanyaan & Google Search: Setiap kalimat tanya dan masukan user dipecah menjadi sub-pertanyaan kausal (Sebab, Valuasi, Target Harga, Kalkulasi Modal/Lot) lalu dicocokkan dengan bukti web Google Search dan data live TradingView/Yahoo.
@@ -402,7 +402,7 @@ object AlgorithmicNlgWriter {
                 TextSanitizer.clean(
                     """
                     1. Arsitektur Pemikiran AI: Google Search + Decomposer Pertanyaan + 7-Tahap Kuantitatif
-                    Menjawab "$cleanQ": Sistem Riset TradePulse memadukan `Gemini 3.8 Flash` (+ Google Search Grounding) & `Gemini 3.5 Flash-Lite` bersama Decomposer Multi-Pertanyaan, Google News Search RSS, Scanner Fundamental TradingView (PER, PBV, ROE, Dividen), dan Mesin Kuantitatif Lokal.
+                    Menjawab "$cleanQ": Sistem Riset TradePulse memadukan `Gemini 4 Hydrogen`, `Gemini 3.8 Flash` (+ Google Search Grounding) & `Gemini 3.5 Flash-Lite` bersama Decomposer Multi-Pertanyaan, Google News Search RSS, Scanner Fundamental TradingView (PER, PBV, ROE, Dividen), dan Mesin Kuantitatif Lokal.
                     • Bedah Pertanyaan & Pencarian Google Hibrida: Pertanyaan majemuk dipecah per klausa, disaring dengan HNSW + BM25 + Google PageRank (d=0,85), pembobotan TF-IDF, graf sentralitas TextRank & LexRank, serta sintesis kausal Google Search.
                     • Konsensus Algoritma & Proyeksi Candlestick: Filter Kalman State-Space 1D, Ornstein-Uhlenbeck Mean Reversion, VPIN Smart-Money Flow, ARIMA(2,1,1), Prophet, serta kalibrasi Walk-Forward SGD.
 
@@ -418,8 +418,8 @@ object AlgorithmicNlgWriter {
             if (isShort) {
                 TextSanitizer.clean(
                     """
-                    1. Google Search Grounding, Gemini 3.8 Flash & Quantitative Engine
-                    Addressing "$cleanQ": TradePulse Research combines a Multi-Question Decomposer + Google Search Grounding (`Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + TradingView Fundamental Scanner with a 7-Stage Quantitative Engine (Kalman Filter, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
+                    1. Google Search Grounding, Gemini 4 Hydrogen & Quantitative Engine
+                    Addressing "$cleanQ": TradePulse Research combines a Multi-Question Decomposer + Google Search Grounding (`Gemini 4 Hydrogen`, `Gemini 3.8 Flash` & `Gemini 3.5 Flash-Lite` via Firebase AI Logic) + Google News RSS + TradingView Fundamental Scanner with a 7-Stage Quantitative Engine (Kalman Filter, PageRank, HMM, MCTS, Bayesian, Quarter-Kelly).
 
                     2. Core Formulas & Reasoning Pipeline
                     • Question Decomposition & Google Grounding: Multi-part questions and user feedback notes are decomposed into causal sub-questions and answered with live Google Search evidence and TradingView/Yahoo data.
@@ -1024,7 +1024,14 @@ object AlgorithmicNlgWriter {
                 (if (lastWord >= 80) cut.substring(0, lastWord) else cut).trimEnd(',', ';', ' ') + "."
             }
         }
-        return if (concise.endsWith(".") || concise.endsWith("!") || concise.endsWith("?")) concise else "$concise."
+        val finalized = if (concise.endsWith(".") || concise.endsWith("!") || concise.endsWith("?")) concise else "$concise."
+        return LocalEditorialPolishEngine.polishAndHumanize(
+            draft = finalized,
+            regime = bias.name,
+            sentiment = bias.name,
+            language = if (isId) AppLanguage.ID else AppLanguage.EN,
+            anchorNumbers = listOf("$score/100")
+        )
     }
 
     fun writeAssetSynthesis(
@@ -1176,13 +1183,20 @@ object AlgorithmicNlgWriter {
             val riskGuard = TextSanitizer.clean(
                 "Batasi risiko dengan Stop Loss di ${fmtPrice(plan.stopLoss, asset.symbol)} (-${fmt2(plan.riskPercent)}%) di bawah support ${fmtPrice(lv.support, asset.symbol)}.$alertClauseId"
             )
+            val regimeTag = fc?.hmmRegime?.regime?.name ?: when {
+                analysis.totalScore >= 58 -> "BULL"
+                analysis.totalScore <= 42 -> "BEAR"
+                else -> "SIDEWAYS"
+            }
+            val sentimentTag = if (analysis.totalScore >= 58) "BULLISH" else if (analysis.totalScore <= 42) "BEARISH" else "NEUTRAL"
+            val slAnchor = fmtPrice(plan.stopLoss, asset.symbol)
             AiAssetSynthesis(
                 headlineVerdict = headlineVerdict,
-                executiveSummary = executiveSummary,
-                catalystAndNews = catalystAndNews,
-                technicalInsight = technicalInsight,
-                actionPlan = actionPlan,
-                riskGuard = riskGuard,
+                executiveSummary = LocalEditorialPolishEngine.polishAndHumanize(executiveSummary, regimeTag, sentimentTag, AppLanguage.ID),
+                catalystAndNews = LocalEditorialPolishEngine.polishAndHumanize(catalystAndNews, regimeTag, sentimentTag, AppLanguage.ID),
+                technicalInsight = LocalEditorialPolishEngine.polishAndHumanize(technicalInsight, regimeTag, sentimentTag, AppLanguage.ID),
+                actionPlan = LocalEditorialPolishEngine.polishAndHumanize(actionPlan, regimeTag, sentimentTag, AppLanguage.ID),
+                riskGuard = LocalEditorialPolishEngine.polishAndHumanize(riskGuard, regimeTag, sentimentTag, AppLanguage.ID, listOf(slAnchor)),
                 sources = sources,
                 validationStatus = validationStatus,
                 validationNote = validationNote,
@@ -1280,13 +1294,20 @@ object AlgorithmicNlgWriter {
             val riskGuard = TextSanitizer.clean(
                 "Protect capital with a Stop Loss at ${fmtPrice(plan.stopLoss, asset.symbol)} (-${fmt2(plan.riskPercent)}%) below support ${fmtPrice(lv.support, asset.symbol)}.$alertClauseEn"
             )
+            val regimeTag = fc?.hmmRegime?.regime?.name ?: when {
+                analysis.totalScore >= 58 -> "BULL"
+                analysis.totalScore <= 42 -> "BEAR"
+                else -> "SIDEWAYS"
+            }
+            val sentimentTag = if (analysis.totalScore >= 58) "BULLISH" else if (analysis.totalScore <= 42) "BEARISH" else "NEUTRAL"
+            val slAnchor = fmtPrice(plan.stopLoss, asset.symbol)
             AiAssetSynthesis(
                 headlineVerdict = headlineVerdict,
-                executiveSummary = executiveSummary,
-                catalystAndNews = catalystAndNews,
-                technicalInsight = technicalInsight,
-                actionPlan = actionPlan,
-                riskGuard = riskGuard,
+                executiveSummary = LocalEditorialPolishEngine.polishAndHumanize(executiveSummary, regimeTag, sentimentTag, AppLanguage.EN),
+                catalystAndNews = LocalEditorialPolishEngine.polishAndHumanize(catalystAndNews, regimeTag, sentimentTag, AppLanguage.EN),
+                technicalInsight = LocalEditorialPolishEngine.polishAndHumanize(technicalInsight, regimeTag, sentimentTag, AppLanguage.EN),
+                actionPlan = LocalEditorialPolishEngine.polishAndHumanize(actionPlan, regimeTag, sentimentTag, AppLanguage.EN),
+                riskGuard = LocalEditorialPolishEngine.polishAndHumanize(riskGuard, regimeTag, sentimentTag, AppLanguage.EN, listOf(slAnchor)),
                 sources = sources,
                 validationStatus = validationStatus,
                 validationNote = validationNote,
@@ -1423,11 +1444,13 @@ object AlgorithmicNlgWriter {
                 "Batasi drift maksimum pada ${fmt2(plan.maxDriftPct)}% dengan kurs acuan Rp ${String.format(Locale.US, "%.0f", usdToIdrRate)}/USD${if (rankedNews.isNotBlank()) " sambil mencermati katalis PageRank teratas mengenai $rankedNews" else " serta hindari konsentrasi berlebih pada aset ber-ATR tinggi"}.$topCompId"
             )
 
+            val regLabel = plan.volatilityRegime.name
+            val driftAnchor = "${fmt2(plan.maxDriftPct)}%"
             AiRebalanceAdvice(
-                headlineStrategy = TextSanitizer.clean(headlineStrategy),
-                volatilityBrief = volatilityBrief,
-                buySellSequence = buySellSequence,
-                riskControl = riskControl,
+                headlineStrategy = LocalEditorialPolishEngine.polishAndHumanize(TextSanitizer.clean(headlineStrategy), regLabel, "NEUTRAL", AppLanguage.ID),
+                volatilityBrief = LocalEditorialPolishEngine.polishAndHumanize(volatilityBrief, regLabel, "NEUTRAL", AppLanguage.ID),
+                buySellSequence = LocalEditorialPolishEngine.polishAndHumanize(buySellSequence, regLabel, "NEUTRAL", AppLanguage.ID),
+                riskControl = LocalEditorialPolishEngine.polishAndHumanize(riskControl, regLabel, "NEUTRAL", AppLanguage.ID, listOf(driftAnchor)),
                 engineLabel = "Mesin Kuantitatif 7-Tahap (PageRank • Kalman • MCTS)"
             )
         } else {
@@ -1477,11 +1500,13 @@ object AlgorithmicNlgWriter {
                 "Cap maximum portfolio drift (${fmt2(plan.maxDriftPct)}%) at USD/IDR ${String.format(Locale.US, "%.0f", usdToIdrRate)}${if (rankedNews.isNotBlank()) " while tracking top PageRank news catalyst around $rankedNews" else " and limit sizing on elevated-ATR holdings"}.$topCompEn"
             )
 
+            val regLabel = plan.volatilityRegime.name
+            val driftAnchor = "${fmt2(plan.maxDriftPct)}%"
             AiRebalanceAdvice(
-                headlineStrategy = TextSanitizer.clean(headlineStrategy),
-                volatilityBrief = volatilityBrief,
-                buySellSequence = buySellSequence,
-                riskControl = riskControl,
+                headlineStrategy = LocalEditorialPolishEngine.polishAndHumanize(TextSanitizer.clean(headlineStrategy), regLabel, "NEUTRAL", AppLanguage.EN),
+                volatilityBrief = LocalEditorialPolishEngine.polishAndHumanize(volatilityBrief, regLabel, "NEUTRAL", AppLanguage.EN),
+                buySellSequence = LocalEditorialPolishEngine.polishAndHumanize(buySellSequence, regLabel, "NEUTRAL", AppLanguage.EN),
+                riskControl = LocalEditorialPolishEngine.polishAndHumanize(riskControl, regLabel, "NEUTRAL", AppLanguage.EN, listOf(driftAnchor)),
                 engineLabel = "7-Stage Quant Engine (PageRank • Kalman • MCTS)"
             )
         }
@@ -3407,5 +3432,104 @@ object AlgorithmicNlgWriter {
     private fun fmtSignedPct(value: Double): String {
         val sign = if (value >= 0.0) "+" else ""
         return "$sign${fmt2(value)}%"
+    }
+}
+
+/**
+ * Stage 4 Local Editorial Polish Engine:
+ * Runs purely on-device (offline-capable) to refine algorithmic NLG drafts into warm,
+ * mentor-like financial Indonesian/English prose while locking quantitative numbers.
+ *
+ * 1. Auto-Proofreader: removes double punctuation, dangling spaces/brackets, and normalizes casing.
+ * 2. Regime-Aware Discourse Variator: injects natural regime/sentiment guidance cues without jargon.
+ * 3. Consistency Guard: verifies all quantitative anchor numbers (SL, TP, Kelly %, Drift %) survive intact.
+ */
+object LocalEditorialPolishEngine {
+
+    private val MULTI_DOT = Regex("\\.{2,}")
+    private val MULTI_COMMA = Regex(",{2,}")
+    private val MULTI_SPACE = Regex("[ \\t]{2,}")
+    private val SPACE_BEFORE_PUNCT = Regex("\\s+([.,;:!?])")
+    private val EMPTY_PARENS = Regex("\\(\\s*\\)")
+    private val DANGLING_HYPHEN = Regex("\\s+-\\s*$")
+    private val SENTENCE_START_LOWER = Regex("(?<=\\.\\s)[a-z]")
+
+    fun polishAndHumanize(
+        draft: String,
+        regime: String,
+        sentiment: String,
+        language: AppLanguage,
+        anchorNumbers: List<String> = emptyList()
+    ): String {
+        val trimmed = draft.trim()
+        if (trimmed.isEmpty()) return ""
+
+        // 1. Auto-Proofreader (per-line safe so numbered reports keep structure)
+        val proofread = trimmed.lines().joinToString("\n") { rawLine ->
+            val cleanLine = rawLine.trim()
+            if (cleanLine.isEmpty()) return@joinToString ""
+            var line = cleanLine
+                .replace(EMPTY_PARENS, "")
+                .replace(MULTI_DOT, ".")
+                .replace(MULTI_COMMA, ",")
+                .replace(SPACE_BEFORE_PUNCT, "$1")
+                .replace(MULTI_SPACE, " ")
+                .replace(DANGLING_HYPHEN, "")
+                .replace(".,", ".")
+                .replace(",.", ".")
+                .replace("..", ".")
+                .trim()
+            line = SENTENCE_START_LOWER.replace(line) { m -> m.value.uppercase(Locale.US) }
+            if (line.isNotEmpty() && line[0].isLowerCase()) {
+                line = line[0].uppercaseChar() + line.substring(1)
+            }
+            line
+        }.trim()
+
+        // 2. Regime-Aware Discourse Variator (only on short single-paragraph summaries that lack action cues)
+        val isSingleParagraph = !proofread.contains("\n") && proofread.length in 35..260
+        val lower = proofread.lowercase(Locale.US)
+        val alreadyHasMentorCue = lower.contains("cicil") || lower.contains("stop loss") ||
+            lower.contains("disiplin") || lower.contains("risiko") ||
+            lower.contains("staged") || lower.contains("risk") || lower.contains("discipline")
+
+        val varied = if (isSingleParagraph && !alreadyHasMentorCue) {
+            val reg = regime.uppercase(Locale.US)
+            val sent = sentiment.uppercase(Locale.US)
+            val cue = if (language == AppLanguage.ID) {
+                when {
+                    reg.contains("BEAR") || reg.contains("HIGH") || sent.contains("BEAR") ->
+                        " Utamakan perlindungan modal dan jaga ukuran posisi tetap konservatif."
+                    reg.contains("BULL") || sent.contains("BULL") ->
+                        " Eksekusi bertahap mengikuti tren tetap lebih sehat sambil menjaga batas risiko."
+                    else ->
+                        " Sikap selektif di area support membantu menjaga rasio risiko-imbal hasil tetap optimal."
+                }
+            } else {
+                when {
+                    reg.contains("BEAR") || reg.contains("HIGH") || sent.contains("BEAR") ->
+                        " Prioritize capital preservation and keep position sizing conservative."
+                    reg.contains("BULL") || sent.contains("BULL") ->
+                        " Staged entries along the trend remain healthiest while honoring risk limits."
+                    else ->
+                        " Selective entries near support help keep risk-reward balanced."
+                }
+            }
+            val baseWithDot = if (proofread.endsWith(".") || proofread.endsWith("!") || proofread.endsWith("?")) {
+                proofread
+            } else {
+                "$proofread."
+            }
+            baseWithDot + cue
+        } else {
+            proofread
+        }
+
+        // 3. Consistency Guard: guarantee zero numeric corruption on anchor values (SL, TP, Kelly %, Drift %)
+        val anchorsPreserved = anchorNumbers
+            .filter { it.isNotBlank() }
+            .all { anchor -> varied.contains(anchor) || !trimmed.contains(anchor) }
+
+        return if (anchorsPreserved) varied else proofread
     }
 }

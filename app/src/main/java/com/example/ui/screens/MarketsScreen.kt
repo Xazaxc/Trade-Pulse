@@ -431,7 +431,7 @@ fun MarketsScreen(
                     }
                 }
 
-                // 3. Minimal-Scroll 3 Horizontal Pill Sub-Tabs (Ringkasan Global | Pasar Dunia & Aset | Berita Ber-Tab)
+                // 3. Minimal-Scroll 3 Detached Floating Liquid Glass Sub-Tabs (Ringkasan Global | Pasar Dunia & Aset | Berita Ber-Tab)
                 item(key = "markets_section_subtabs") {
                     Row(
                         modifier = Modifier
@@ -439,33 +439,45 @@ fun MarketsScreen(
                             .padding(start = bodyStartPad, end = horizPad, top = 8.dp, bottom = 6.dp)
                             .horizontalScroll(rememberScrollState())
                             .testTag("markets_section_tab_bar"),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         MarketsSectionTab.entries.forEach { tab ->
                             val isSelected = selectedSectionTab == tab
                             val label = if (isId) tab.labelId else tab.labelEn
-                            Surface(
+                            LiquidGlassChromeSurface(
                                 shape = CircleShape,
-                                color = if (isSelected) tpColors.blueAccent else tpColors.cardBg,
-                                border = BorderStroke(
-                                    width = if (isSelected) 0.dp else 0.8.dp,
-                                    color = if (isSelected) Color.Transparent else tpColors.cardBorder
-                                ),
-                                shadowElevation = if (isSelected) 4.dp else 0.dp,
+                                cornerRadius = 50.dp,
+                                elevation = if (isSelected) 7.dp else 4.dp,
+                                tintColor = if (isSelected) tpColors.blueAccent else null,
+                                contentAlignment = Alignment.Center,
+                                onClick = {
+                                    if (selectedSectionTab != tab) {
+                                        haptics.selectionTick()
+                                        selectedSectionTab = tab
+                                    }
+                                },
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        if (selectedSectionTab != tab) {
-                                            haptics.selectionTick()
-                                            selectedSectionTab = tab
-                                        }
-                                    }
                                     .testTag(tab.tag)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .then(
+                                            if (isSelected) {
+                                                Modifier.background(
+                                                    Brush.horizontalGradient(
+                                                        if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                                        else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                                    ),
+                                                    CircleShape
+                                                )
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
+                                        .padding(horizontal = 16.dp, vertical = 11.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -1139,66 +1151,82 @@ private fun MarketCategoryTabBar(
     onSelectCategory: (MarketCategoryFilter) -> Unit
 ) {
     val tpColors = TradePulseTheme.colors
+    val haptics = rememberTactileHaptics()
 
-    // WWDC25 Floating Liquid Glass Capsule Category Bar
-    LiquidGlassChromeSurface(
+    // Apple HIG 2026 Detached Floating Liquid Glass Category Pills (individually separated, never fused)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(vertical = 2.dp)
             .testTag("markets_category_tab_bar"),
-        shape = CircleShape,
-        cornerRadius = 50.dp,
-        elevation = 6.dp
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MarketCategoryFilter.entries.forEach { filter ->
-                val isSelected = filter == selectedFilter
-                val dotColor = when (filter) {
-                    MarketCategoryFilter.US_STOCK -> AppleSystemBlue
-                    MarketCategoryFilter.CRYPTO -> Color(0xFF8B5CF6)
-                    MarketCategoryFilter.GOLD_COMMODITIES -> AppleAmber
-                    MarketCategoryFilter.MACRO -> Color(0xFF0EA5E9)
-                    MarketCategoryFilter.IDX_STOCK -> AppleGreen
-                    MarketCategoryFilter.ALL -> tpColors.textMuted
-                }
+        MarketCategoryFilter.entries.forEach { filter ->
+            val isSelected = filter == selectedFilter
+            val dotColor = when (filter) {
+                MarketCategoryFilter.US_STOCK -> AppleSystemBlue
+                MarketCategoryFilter.CRYPTO -> Color(0xFF8B5CF6)
+                MarketCategoryFilter.GOLD_COMMODITIES -> AppleAmber
+                MarketCategoryFilter.MACRO -> Color(0xFF0EA5E9)
+                MarketCategoryFilter.IDX_STOCK -> AppleGreen
+                MarketCategoryFilter.ALL -> tpColors.textMuted
+            }
 
-                Box(
+            LiquidGlassChromeSurface(
+                shape = CircleShape,
+                cornerRadius = 50.dp,
+                elevation = if (isSelected) 7.dp else 4.dp,
+                tintColor = if (isSelected) tpColors.blueAccent else null,
+                contentAlignment = Alignment.Center,
+                onClick = {
+                    if (!isSelected) {
+                        haptics.selectionTick()
+                    }
+                    onSelectCategory(filter)
+                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("filter_${filter.name}")
+            ) {
+                Row(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .testTag("filter_${filter.name}")
-                        .clip(CircleShape)
-                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
-                        .clickable { onSelectCategory(filter) }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
+                        .then(
+                            if (isSelected) {
+                                Modifier.background(
+                                    Brush.horizontalGradient(
+                                        if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                        else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                    ),
+                                    CircleShape
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .padding(horizontal = 15.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(if (isSelected) Color.White else dotColor)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = if (isId) filter.labelId else filter.labelEn,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                color = if (isSelected) Color.White else tpColors.textSecondary
-                            ),
-                            maxLines = 1
-                        )
-                    }
+                    Box(
+                        modifier = Modifier
+                            .size(6.5.dp)
+                            .clip(CircleShape)
+                            .background(if (isSelected) Color.White else dotColor)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = if (isId) filter.labelId else filter.labelEn,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = if (isSelected) Color.White else tpColors.textPrimary
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }
@@ -1494,60 +1522,81 @@ private fun CleanHeadlinesCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // Horizontal Topic Filter Chips (Market Analysis, Tech Trends, Global Economics, etc.)
+            // Detached Floating Liquid Glass Topic Filter Pills
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 2.dp)
                     .testTag("news_topic_filter_bar"),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 NewsTopic.entries.forEach { topic ->
                     val isSelected = topic == selectedTopic
                     val count = topicCounts[topic] ?: 0
                     val accent = newsTopicAccentColor(topic)
-                    Row(
+                    LiquidGlassChromeSurface(
+                        shape = CircleShape,
+                        cornerRadius = 50.dp,
+                        elevation = if (isSelected) 6.dp else 3.dp,
+                        tintColor = if (isSelected) tpColors.blueAccent else null,
+                        contentAlignment = Alignment.Center,
+                        onClick = {
+                            haptics.selectionTick()
+                            expanded = false
+                            onSelectTopic(topic)
+                        },
                         modifier = Modifier
                             .heightIn(min = 48.dp)
                             .testTag("news_topic_${topic.name}")
-                            .clip(CircleShape)
-                            .background(
-                                if (isSelected) tpColors.blueAccent else tpColors.subtleSurface
-                            )
-                            .clickable {
-                                haptics.selectionTick()
-                                expanded = false
-                                onSelectTopic(topic)
-                            }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Box(
+                        Row(
                             modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(if (isSelected) Color.White else accent)
-                        )
-                        Text(
-                            text = if (isId) topic.labelId else topic.labelEn,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isSelected) Color.White else tpColors.textPrimary
-                            ),
-                            maxLines = 1
-                        )
-                        if (count > 0) {
-                            Text(
-                                text = "$count",
-                                style = TabularMonoTextStyle.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) Color.White.copy(alpha = 0.88f) else tpColors.textMuted
+                                .heightIn(min = 48.dp)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.background(
+                                            Brush.horizontalGradient(
+                                                if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                                else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                            ),
+                                            CircleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
                                 )
+                                .padding(horizontal = 13.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isSelected) Color.White else accent)
                             )
+                            Text(
+                                text = if (isId) topic.labelId else topic.labelEn,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSelected) Color.White else tpColors.textPrimary
+                                ),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            if (count > 0) {
+                                Text(
+                                    text = "$count",
+                                    style = TabularMonoTextStyle.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isSelected) Color.White.copy(alpha = 0.88f) else tpColors.textMuted
+                                    )
+                                )
+                            }
                         }
                     }
                 }

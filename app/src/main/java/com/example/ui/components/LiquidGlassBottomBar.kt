@@ -731,8 +731,8 @@ internal fun LiquidGlassSlidingLens(
         label = "lensDragScaleY"
     )
 
-    // While dragging, crystal body becomes slightly clearer so underlying icons refract crisply
-    val dragClarity = if (reduceTransparency) 1f else (1f - 0.24f * dragBoost)
+    // While dragging, crystal body stays richly tinted with a slight optical refraction clarify
+    val dragClarity = if (reduceTransparency) 1f else (1f - 0.14f * dragBoost)
 
     Box(
         modifier = modifier
@@ -896,15 +896,15 @@ internal fun LiquidGlassSlidingLens(
                 }
             }
 
-            // 4. Dual-tone concentric Fresnel lens rim
-            val rimStroke = fresnelStroke.toPx()
+            // 4. Dual-tone concentric Fresnel lens rim (bolder glass thickness while preserving optical translucency)
+            val rimStroke = fresnelStroke.toPx() + 0.35.dp.toPx()
             val halfStroke = rimStroke * 0.5f
             drawRoundRect(
                 brush = Brush.verticalGradient(
                     colorStops = arrayOf(
                         0.00f to rimTop.copy(alpha = (rimTop.alpha * (1f + 0.14f * dragBoost)).coerceAtMost(1f)),
-                        0.32f to rimTop.copy(alpha = rimTop.alpha * 0.40f),
-                        0.72f to rimBottom.copy(alpha = rimBottom.alpha * 0.55f),
+                        0.34f to rimTop.copy(alpha = rimTop.alpha * 0.48f),
+                        0.72f to rimBottom.copy(alpha = rimBottom.alpha * 0.65f),
                         1.00f to rimBottom
                     )
                 ),
@@ -917,8 +917,8 @@ internal fun LiquidGlassSlidingLens(
                 style = Stroke(width = rimStroke)
             )
 
-            // 5. Hairline outer optical contour
-            val contourPx = 0.75.dp.toPx()
+            // 5. Crisp tinted outer optical contour
+            val contourPx = 1.0.dp.toPx()
             val contourHalf = contourPx * 0.5f
             drawRoundRect(
                 color = outerContour,

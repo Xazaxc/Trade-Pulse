@@ -204,97 +204,97 @@ fun liquidGlassLensSpec(
 ): LiquidGlassLensSpec = when (mode) {
     LiquidGlassMode.CLEAR -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0x30FFFFFF),
-            fillMid = Color(0x0DFFFFFF),
-            fillBottom = Color(0x1CFFFFFF),
-            specularDome = Color(0x78FFFFFF),
-            causticGlow = Color(0x33A8DCFF),
-            rimTop = Color(0xEBFFFFFF),
-            rimBottom = Color(0x52FFFFFF),
-            outerContour = Color(0x38FFFFFF),
-            dispersionCool = Color(0x4764D2FF),      // Refined 28%
-            dispersionWarm = Color(0x30FFD6A5),      // Refined 19%
-            shadowTint = Color(0x47000000),
-            activeInk = Color(0xFFF5F5F7)
+            fillTop = Color(0x6638A0FF),
+            fillMid = Color(0x470A84FF),
+            fillBottom = Color(0x5E0055CC),
+            specularDome = Color(0xBDFFFFFF),
+            causticGlow = Color(0x6164D2FF),
+            rimTop = Color(0xF5FFFFFF),
+            rimBottom = Color(0x8064B5FF),
+            outerContour = Color(0x6680C8FF),
+            dispersionCool = Color(0x5964D2FF),      // Vivid crystal dispersion
+            dispersionWarm = Color(0x38FFD6A5),
+            shadowTint = Color(0x59002B66),
+            activeInk = Color(0xFFFFFFFF)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0x8AFFFFFF),
-            fillMid = Color(0x26FFFFFF),
-            fillBottom = Color(0x47F5F5F7),
-            specularDome = Color(0xFAFFFFFF),
-            causticGlow = Color(0x26007AFF),
+            fillTop = Color(0x6B2196FF),
+            fillMid = Color(0x4D007AFF),
+            fillBottom = Color(0x66005EE0),
+            specularDome = Color(0xF5FFFFFF),
+            causticGlow = Color(0x5938BDF8),
             rimTop = Color(0xFFFFFFFF),
-            rimBottom = Color(0x66C7C7CC),
-            outerContour = Color(0x24000000),
-            dispersionCool = Color(0x36007AFF),      // Refined 21%
-            dispersionWarm = Color(0x24FF9F0A),      // Refined 14%
-            shadowTint = Color(0x2B000000),
-            activeInk = Color(0xFF007AFF)            // Official Apple System Blue
+            rimBottom = Color(0x8F4DA3FF),
+            outerContour = Color(0x590066DB),
+            dispersionCool = Color(0x4D007AFF),
+            dispersionWarm = Color(0x2EFF9F0A),
+            shadowTint = Color(0x400052B4),
+            activeInk = Color(0xFF003B99)            // High-contrast deep Apple Blue on clear tinted glass
         )
     }
 
     LiquidGlassMode.REGULAR -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0x42FFFFFF),
-            fillMid = Color(0x1FFFFFFF),
-            fillBottom = Color(0x29F2F2F7),
-            specularDome = Color(0x5CFFFFFF),
-            causticGlow = Color(0x268CC8FF),
-            rimTop = Color(0xC2FFFFFF),
-            rimBottom = Color(0x47FFFFFF),
-            outerContour = Color(0x33FFFFFF),
-            dispersionCool = Color(0x3364C2FF),      // 20%
-            dispersionWarm = Color(0x21FFD8A8),      // 13%
-            shadowTint = Color(0x52000000),
-            activeInk = Color(0xFFF5F5F7)
+            fillTop = Color(0x9E2E9BFF),
+            fillMid = Color(0x800A84FF),
+            fillBottom = Color(0x940055CC),
+            specularDome = Color(0xCCFFFFFF),
+            causticGlow = Color(0x5964D2FF),
+            rimTop = Color(0xEBFFFFFF),
+            rimBottom = Color(0x8070BEFF),
+            outerContour = Color(0x7064B5FF),
+            dispersionCool = Color(0x4D64D2FF),
+            dispersionWarm = Color(0x2EFFD8A8),
+            shadowTint = Color(0x66002E70),
+            activeInk = Color(0xFFFFFFFF)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0xE6FFFFFF),
-            fillMid = Color(0xB8FFFFFF),
-            fillBottom = Color(0xCCF5F5F7),
-            specularDome = Color(0xFFFFFFFF),
-            causticGlow = Color(0x1C007AFF),
+            fillTop = Color(0xA62196FF),
+            fillMid = Color(0x8A007AFF),
+            fillBottom = Color(0x9E0058D6),
+            specularDome = Color(0xF2FFFFFF),
+            causticGlow = Color(0x6164D2FF),
             rimTop = Color(0xFFFFFFFF),
-            rimBottom = Color(0x6BC7C7CC),
-            outerContour = Color(0x1F000000),
-            dispersionCool = Color(0x24007AFF),      // 14%
-            dispersionWarm = Color(0x17FF9F0A),      // 9%
-            shadowTint = Color(0x2E000000),
-            activeInk = Color(0xFF007AFF)            // Official Apple System Blue
+            rimBottom = Color(0x9966B3FF),
+            outerContour = Color(0x660055CC),
+            dispersionCool = Color(0x47007AFF),
+            dispersionWarm = Color(0x24FF9F0A),
+            shadowTint = Color(0x4A0052B4),
+            activeInk = Color(0xFFFFFFFF)            // Crisp high-contrast white on tinted Apple Blue glass
         )
     }
 
     LiquidGlassMode.TINTED -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0x59FFFFFF),
-            fillMid = Color(0x38FFFFFF),
-            fillBottom = Color(0x40E5E5EA),
-            specularDome = Color(0x3DFFFFFF),
-            causticGlow = Color(0x1A80C4FF),
-            rimTop = Color(0xA6FFFFFF),
-            rimBottom = Color(0x42FFFFFF),
-            outerContour = Color(0x3DFFFFFF),
-            dispersionCool = Color(0x1C64B5FF),      // 11%
-            dispersionWarm = Color(0x12FFE0B2),      // 7%
-            shadowTint = Color(0x61000000),
-            activeInk = Color(0xFFF5F5F7)
+            fillTop = Color(0xCC0A84FF),
+            fillMid = Color(0xB80070F0),
+            fillBottom = Color(0xC7004EC2),
+            specularDome = Color(0x99FFFFFF),
+            causticGlow = Color(0x4764D2FF),
+            rimTop = Color(0xD9FFFFFF),
+            rimBottom = Color(0x755EA8FF),
+            outerContour = Color(0x7A70B8FF),
+            dispersionCool = Color(0x3364B5FF),
+            dispersionWarm = Color(0x1FFFE0B2),
+            shadowTint = Color(0x73002966),
+            activeInk = Color(0xFFFFFFFF)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0xFCFFFFFF),
-            fillMid = Color(0xF2FFFFFF),
-            fillBottom = Color(0xF5F2F2F7),
-            specularDome = Color(0xFFFFFFFF),
-            causticGlow = Color(0x14007AFF),
-            rimTop = Color(0xFFFFFFFF),
-            rimBottom = Color(0x7AC7C7CC),
-            outerContour = Color(0x26000000),
-            dispersionCool = Color(0x17007AFF),      // 9%
-            dispersionWarm = Color(0x0DFFFFFF),      // 5%
-            shadowTint = Color(0x36000000),
-            activeInk = Color(0xFF0040DD)            // Official Apple Accessible Blue
+            fillTop = Color(0xD60A84FF),
+            fillMid = Color(0xC7007AFF),
+            fillBottom = Color(0xD60055D4),
+            specularDome = Color(0xE0FFFFFF),
+            causticGlow = Color(0x4D64D2FF),
+            rimTop = Color(0xF5FFFFFF),
+            rimBottom = Color(0x8F4D9EFF),
+            outerContour = Color(0x73004BB8),
+            dispersionCool = Color(0x33007AFF),
+            dispersionWarm = Color(0x1AFFFFFF),
+            shadowTint = Color(0x520046A8),
+            activeInk = Color(0xFFFFFFFF)
         )
     }
 }

@@ -36,11 +36,14 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Query
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -111,8 +114,57 @@ class CloudBackupRepository(
         private const val MAX_SYNTH_JSON_LEN = 16_000
         private const val MAX_REBALANCE_JSON_LEN = 4_000
         private const val KEY_EMBEDDED_GEMMA_BG = "__gemma_bg__"
+        const val COLLECTION_PAGE_SIZE = 200L
+        const val PREDICTIONS_BACKUP_LIMIT = 60L
 
         private val reconciledUids = ConcurrentHashMap.newKeySet<String>()
+
+        fun hasHoldingChanged(
+            quantity: Double,
+            averagePrice: Double,
+            notes: String?,
+            remoteQty: Double?,
+            remoteAvg: Double?,
+            remoteNotes: String?
+        ): Boolean {
+            val cleanLocalNotes = notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val cleanRemoteNotes = remoteNotes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val qtyDiff = remoteQty == null || kotlin.math.abs(quantity - remoteQty) > 1e-9
+            val avgDiff = remoteAvg == null || kotlin.math.abs(averagePrice - remoteAvg) > 1e-9
+            return qtyDiff || avgDiff || cleanLocalNotes != cleanRemoteNotes
+        }
+
+        fun hasWatchlistChanged(
+            displayName: String,
+            sortOrder: Int,
+            remoteDisplayName: String?,
+            remoteSortOrder: Int?
+        ): Boolean {
+            return remoteDisplayName != displayName || remoteSortOrder != sortOrder
+        }
+
+        fun hasGoldHoldingChanged(
+            providerId: String,
+            label: String,
+            grams: Double,
+            avgBuyPricePerGramIdr: Double,
+            notes: String?,
+            remoteProviderId: String?,
+            remoteLabel: String?,
+            remoteGrams: Double?,
+            remoteAvgBuy: Double?,
+            remoteNotes: String?
+        ): Boolean {
+            val cleanLocalNotes = notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val cleanRemoteNotes = remoteNotes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val gramsDiff = remoteGrams == null || kotlin.math.abs(grams - remoteGrams) > 1e-9
+            val priceDiff = remoteAvgBuy == null || kotlin.math.abs(avgBuyPricePerGramIdr - remoteAvgBuy) > 1e-6
+            return remoteProviderId != providerId ||
+                remoteLabel != label ||
+                gramsDiff ||
+                priceDiff ||
+                cleanLocalNotes != cleanRemoteNotes
+        }
 
         fun normalizeGoldProductType(raw: String): String {
             return if (raw == "ANTAM_FISIK") "ANTAM_FISIK" else "DIGITAL_PLUANG"
@@ -359,14 +411,54 @@ class CloudBackupRepository(
                 )
             }
 
-            // 1. Sync Holdings (exact keysets & immutable createdAt parity with firestore.rules)
+            // 1. Sync Holdings, Watchlist, Gold, Psychology & Predictions via parallel bounded reads + diff-skipped WriteBatch
             val localHoldingIds = mutableSetOf<String>()
             val localGoldIds = mutableSetOf<String>()
             val localWatchIds = mutableSetOf<String>()
             var approxBytes = 0L
+            val writer = FirestoreBatchWriter(dbFirestore)
 
+            val existingBackup: DocumentSnapshot
             if (includePortfolioCollections) {
-                val existingHoldingDocs = holdingsCol.get().await().documents.associateBy { it.id }
+                val featuresPrefs = appContext.getSharedPreferences(TradingFeaturesRepository.PREFS_NAME, Context.MODE_PRIVATE)
+                val psychDocRef = userRef.collection("psychologyProfiles")
+                    .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
+                val predictionsCol = userRef.collection("pricePredictions")
+
+                val (existingHoldingDocs, existingWatchDocs, existingGoldDocs, existingPsychDoc, existingPredDocs, fetchedBackup) = coroutineScope {
+                    val hDef = async {
+                        FirestoreBatchWriter.fetchCollectionPaginated(holdingsCol, COLLECTION_PAGE_SIZE, 500)
+                            .associateBy { it.id }
+                    }
+                    val wDef = async {
+                        FirestoreBatchWriter.fetchCollectionPaginated(watchlistCol, COLLECTION_PAGE_SIZE, 500)
+                            .associateBy { it.id }
+                    }
+                    val gDef = async {
+                        FirestoreBatchWriter.fetchCollectionPaginated(goldHoldingsCol, COLLECTION_PAGE_SIZE, 500)
+                            .associateBy { it.id }
+                    }
+                    val pDef = async { psychDocRef.get().await() }
+                    val prDef = async {
+                        predictionsCol
+                            .orderBy("createdAtMillis", Query.Direction.DESCENDING)
+                            .limit(PREDICTIONS_BACKUP_LIMIT)
+                            .get()
+                            .await()
+                            .documents
+                            .associateBy { it.id }
+                    }
+                    val bDef = async { backupRef.get().await() }
+                    CloudBackupFetchBundle(
+                        holdings = hDef.await(),
+                        watchlist = wDef.await(),
+                        gold = gDef.await(),
+                        psych = pDef.await(),
+                        predictions = prDef.await(),
+                        backup = bDef.await()
+                    )
+                }
+                existingBackup = fetchedBackup
 
                 for (holding in localHoldings.take(500)) {
                     val docId = sanitizeDocId(holding.id)
@@ -378,17 +470,28 @@ class CloudBackupRepository(
 
                     val existingDoc = existingHoldingDocs[docId]
                     if (existingDoc != null && existingDoc.exists()) {
-                        val updateMap = mutableMapOf<String, Any>(
-                            "quantity" to safeQty,
-                            "averagePrice" to safeAvg,
-                            "updatedAt" to FieldValue.serverTimestamp()
+                        val changed = hasHoldingChanged(
+                            quantity = safeQty,
+                            averagePrice = safeAvg,
+                            notes = safeNotes,
+                            remoteQty = (existingDoc.get("quantity") as? Number)?.toDouble(),
+                            remoteAvg = (existingDoc.get("averagePrice") as? Number)?.toDouble(),
+                            remoteNotes = existingDoc.getString("notes")
                         )
-                        if (safeNotes != null) {
-                            updateMap["notes"] = safeNotes
-                        } else if (existingDoc.contains("notes")) {
-                            updateMap["notes"] = FieldValue.delete()
+                        if (changed) {
+                            val updateMap = mutableMapOf<String, Any>(
+                                "quantity" to safeQty,
+                                "averagePrice" to safeAvg,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                            if (safeNotes != null) {
+                                updateMap["notes"] = safeNotes
+                            } else if (existingDoc.contains("notes")) {
+                                updateMap["notes"] = FieldValue.delete()
+                            }
+                            writer.update(holdingsCol.document(docId), updateMap)
+                            approxBytes += 420L
                         }
-                        holdingsCol.document(docId).update(updateMap).await()
                     } else {
                         val createMap = mutableMapOf<String, Any>(
                             "userId" to uid,
@@ -406,59 +509,71 @@ class CloudBackupRepository(
                         if (safeNotes != null) {
                             createMap["notes"] = safeNotes
                         }
-                        holdingsCol.document(docId).set(createMap).await()
+                        writer.set(holdingsCol.document(docId), createMap)
+                        approxBytes += 420L
                     }
-                    approxBytes += 420L
                 }
                 for ((remoteId, _) in existingHoldingDocs) {
                     if (remoteId !in localHoldingIds) {
-                        holdingsCol.document(remoteId).delete().await()
+                        writer.delete(holdingsCol.document(remoteId))
                         approxBytes += 120L
                     }
                 }
 
-                // 2. Sync Watchlist
-                val existingWatchDocs = watchlistCol.get().await().documents.associateBy { it.id }
-
-                for (item in localWatchlist.take(500)) {
+                // 2. Sync Watchlist (with sortOrder & diff-skipping)
+                localWatchlist.take(500).forEachIndexed { index, item ->
                     val docId = sanitizeDocId(item.tvSymbol)
-                    if (docId.isBlank()) continue
+                    if (docId.isBlank()) return@forEachIndexed
                     localWatchIds.add(docId)
+                    val safeName = item.displayName.trim().take(100).ifBlank { item.symbol.take(100) }
+                    val safeOrder = index.coerceIn(0, 10_000)
 
                     val existingDoc = existingWatchDocs[docId]
                     if (existingDoc != null && existingDoc.exists()) {
-                        watchlistCol.document(docId).update(
-                            mapOf(
-                                "displayName" to item.displayName.trim().take(100).ifBlank { item.symbol.take(100) },
-                                "updatedAt" to FieldValue.serverTimestamp()
+                        val changed = hasWatchlistChanged(
+                            displayName = safeName,
+                            sortOrder = safeOrder,
+                            remoteDisplayName = existingDoc.getString("displayName"),
+                            remoteSortOrder = (existingDoc.get("sortOrder") as? Number)?.toInt()
+                        )
+                        if (changed) {
+                            writer.update(
+                                watchlistCol.document(docId),
+                                mapOf(
+                                    "displayName" to safeName,
+                                    "sortOrder" to safeOrder,
+                                    "updatedAt" to FieldValue.serverTimestamp()
+                                )
                             )
-                        ).await()
+                            approxBytes += 320L
+                        }
                     } else {
-                        watchlistCol.document(docId).set(
+                        writer.set(
+                            watchlistCol.document(docId),
                             mapOf(
                                 "userId" to uid,
                                 "symbol" to item.symbol.trim().take(20).ifBlank { "ASSET" },
                                 "tvSymbol" to item.tvSymbol.trim().take(40).ifBlank { item.symbol.take(40) },
                                 "dataSymbol" to item.dataSymbol.trim().take(30).ifBlank { item.symbol.take(30) },
-                                "displayName" to item.displayName.trim().take(100).ifBlank { item.symbol.take(100) },
+                                "displayName" to safeName,
                                 "exchange" to item.exchange.trim().take(24).ifBlank { "GLOBAL" },
                                 "category" to normalizeValidCategory(item.category),
+                                "sortOrder" to safeOrder,
                                 "createdAt" to FieldValue.serverTimestamp(),
                                 "updatedAt" to FieldValue.serverTimestamp()
                             )
-                        ).await()
+                        )
+                        approxBytes += 320L
                     }
-                    approxBytes += 320L
                 }
                 for ((remoteId, _) in existingWatchDocs) {
                     if (remoteId !in localWatchIds) {
-                        watchlistCol.document(remoteId).delete().await()
+                        writer.delete(watchlistCol.document(remoteId))
                         approxBytes += 120L
                     }
                 }
 
-                // 2b. Sync Gold Holdings (Multi-Platform Digital & Physical Gold)
-                val existingGoldDocs = goldHoldingsCol.get().await().documents.associateBy { it.id }
+                // 2b. Sync Gold Holdings (Multi-Platform Digital & Physical Gold, diff-skipped)
                 for (gold in localGoldHoldings.take(500)) {
                     val docId = sanitizeDocId(gold.externalId)
                     if (docId.isBlank()) continue
@@ -472,72 +587,95 @@ class CloudBackupRepository(
                         existingDoc.getString("externalId") == docId
 
                     if (sameImmutableKeys && existingDoc != null) {
-                        val updateMap = buildUpdateGoldHoldingPayload(
-                            holding = gold,
-                            deleteNotesIfBlank = existingDoc.contains("notes")
+                        val safeGrams = gold.grams.takeIf { it.isFinite() }?.coerceIn(0.0001, 1_000_000.0) ?: 0.01
+                        val safeAvg = gold.avgBuyPricePerGramIdr.takeIf { it.isFinite() }?.coerceIn(10_000.0, 100_000_000.0) ?: 10_000.0
+                        val safeLabel = gold.label.trim().take(80).ifBlank { "Emas" }
+                        val safeProvider = gold.providerId.trim().take(48).ifBlank { "PLUANG" }
+                        val changed = hasGoldHoldingChanged(
+                            providerId = safeProvider,
+                            label = safeLabel,
+                            grams = safeGrams,
+                            avgBuyPricePerGramIdr = safeAvg,
+                            notes = gold.notes,
+                            remoteProviderId = existingDoc.getString("providerId"),
+                            remoteLabel = existingDoc.getString("label"),
+                            remoteGrams = (existingDoc.get("grams") as? Number)?.toDouble(),
+                            remoteAvgBuy = (existingDoc.get("avgBuyPricePerGramIdr") as? Number)?.toDouble(),
+                            remoteNotes = existingDoc.getString("notes")
                         )
-                        goldHoldingsCol.document(docId).update(updateMap).await()
+                        if (changed) {
+                            val updateMap = buildUpdateGoldHoldingPayload(
+                                holding = gold,
+                                deleteNotesIfBlank = existingDoc.contains("notes")
+                            )
+                            writer.update(goldHoldingsCol.document(docId), updateMap)
+                            approxBytes += 360L
+                        }
                     } else {
                         val createMap = buildCreateGoldHoldingPayload(uid, gold.copy(externalId = docId))
-                        goldHoldingsCol.document(docId).set(createMap).await()
+                        writer.set(goldHoldingsCol.document(docId), createMap)
+                        approxBytes += 360L
                     }
-                    approxBytes += 360L
                 }
                 for ((remoteId, _) in existingGoldDocs) {
                     if (remoteId !in localGoldIds) {
-                        goldHoldingsCol.document(remoteId).delete().await()
+                        writer.delete(goldHoldingsCol.document(remoteId))
                         approxBytes += 120L
                     }
                 }
 
-                // 2c. Sync Cognitive Psychology Quiz Profile (`psychologyProfiles/default`)
-                val featuresPrefs = appContext.getSharedPreferences(TradingFeaturesRepository.PREFS_NAME, Context.MODE_PRIVATE)
+                // 2c. Sync Cognitive Psychology Quiz Profile (`psychologyProfiles/default`, diff-skipped)
                 val localPsychAnswers = TradingFeaturesRepository.parsePsychAnswersJson(
                     featuresPrefs.getString(TradingFeaturesRepository.KEY_PSYCH_ANSWERS_JSON, null)
                 )
-                val psychDocRef = userRef.collection("psychologyProfiles")
-                    .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
-                val existingPsychDoc = psychDocRef.get().await()
+                val serializedPsych = TradingFeaturesRepository.serializePsychAnswersJson(localPsychAnswers)
                 if (existingPsychDoc.exists()) {
-                    psychDocRef.update(
-                        TradingFeaturesRepository.buildUpdatePsychologyProfilePayload(localPsychAnswers)
-                    ).await()
-                    approxBytes += 280L
+                    val remoteAnswers = existingPsychDoc.getString("answersJson")
+                    val remoteCount = (existingPsychDoc.get("answeredCount") as? Number)?.toInt()
+                    if (remoteAnswers != serializedPsych || remoteCount != localPsychAnswers.size) {
+                        writer.update(
+                            psychDocRef,
+                            TradingFeaturesRepository.buildUpdatePsychologyProfilePayload(localPsychAnswers)
+                        )
+                        approxBytes += 280L
+                    }
                 } else if (localPsychAnswers.isNotEmpty()) {
-                    psychDocRef.set(
+                    writer.set(
+                        psychDocRef,
                         TradingFeaturesRepository.buildCreatePsychologyProfilePayload(uid, localPsychAnswers)
-                    ).await()
+                    )
                     approxBytes += 320L
                 }
 
-                // 2d. Sync Live Price Prediction Quiz History (`pricePredictions/*`)
-                val predictionsCol = userRef.collection("pricePredictions")
+                // 2d. Sync Live Price Prediction Quiz History (`pricePredictions/*`, batched)
                 val localPredictions = TradingFeaturesRepository.parsePredictionsJson(
                     featuresPrefs.getString(TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON, null)
                 )
-                val existingPredDocs = predictionsCol.get().await().documents.associateBy { it.id }
                 val localPredIds = mutableSetOf<String>()
-                for (pred in localPredictions.take(60)) {
+                for (pred in localPredictions.take(PREDICTIONS_BACKUP_LIMIT.toInt())) {
                     val docId = sanitizeDocId(pred.id)
                     if (docId.isBlank()) continue
                     localPredIds.add(docId)
                     val existingDoc = existingPredDocs[docId]
                     if (existingDoc != null && existingDoc.exists()) {
                         if (pred.wasAccurate != null && existingDoc.getBoolean("wasAccurate") == null) {
-                            predictionsCol.document(docId).update(
+                            writer.update(
+                                predictionsCol.document(docId),
                                 TradingFeaturesRepository.buildEvaluatePredictionPayload(pred)
-                            ).await()
+                            )
+                            approxBytes += 300L
                         }
                     } else {
-                        predictionsCol.document(docId).set(
+                        writer.set(
+                            predictionsCol.document(docId),
                             TradingFeaturesRepository.buildCreatePredictionPayload(uid, pred)
-                        ).await()
+                        )
+                        approxBytes += 300L
                     }
-                    approxBytes += 300L
                 }
                 for ((remoteId, _) in existingPredDocs) {
                     if (remoteId !in localPredIds) {
-                        predictionsCol.document(remoteId).delete().await()
+                        writer.delete(predictionsCol.document(remoteId))
                         approxBytes += 100L
                     }
                 }
@@ -554,9 +692,10 @@ class CloudBackupRepository(
                     val docId = sanitizeDocId(item.tvSymbol)
                     if (docId.isNotBlank()) localWatchIds.add(docId)
                 }
+                existingBackup = backupRef.get().await()
             }
 
-            // 3. Sync ML Calibration + Preferences Backup Document (`backups/app_state`)
+            // 3. Sync ML Calibration + Preferences Backup Document (`backups/app_state`) in the same WriteBatch
             if (!silent) {
                 CloudTrafficStatusBus.emit(
                     phase = CloudTrafficPhase.CLOUD_PROCESSING,
@@ -570,7 +709,6 @@ class CloudBackupRepository(
                 )
             }
             AutonomousAlgorithmSynthesizerEngine.initPersistence(appContext)
-            val existingBackup = backupRef.get().await()
             if (existingBackup.exists()) {
                 val remoteSynthGen = (existingBackup.get("synthGeneration") as? Number)?.toInt() ?: 19
                 val remoteSynthJson = existingBackup.getString("synthAlgoJson").orEmpty()
@@ -624,7 +762,7 @@ class CloudBackupRepository(
                 if (safeSynthJson != null) {
                     updatePayload["synthAlgoJson"] = safeSynthJson
                 }
-                backupRef.update(updatePayload).await()
+                writer.update(backupRef, updatePayload)
             } else {
                 val createPayload = mutableMapOf<String, Any>(
                     "userId" to uid,
@@ -647,8 +785,9 @@ class CloudBackupRepository(
                 if (safeSynthJson != null) {
                     createPayload["synthAlgoJson"] = safeSynthJson
                 }
-                backupRef.set(createPayload).await()
+                writer.set(backupRef, createPayload)
             }
+            writer.commitAll()
             approxBytes += 1_200L + (safeSynthJson?.length ?: 0)
             reconciledUids.add(uid)
 
@@ -721,20 +860,19 @@ class CloudBackupRepository(
         try {
             AutonomousAlgorithmSynthesizerEngine.initPersistence(appContext)
             val userRef = dbFirestore.collection("users").document(uid)
-            val holdingsSnap = userRef.collection("holdings").get().await()
-            val goldHoldingsSnap = userRef.collection("goldHoldings").get().await()
-            val watchlistSnap = userRef.collection("watchlist").get().await()
-            val psychProfileDoc = userRef.collection("psychologyProfiles")
-                .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
-                .get().await()
-            val predictionsSnap = userRef.collection("pricePredictions").get().await()
-            val backupDoc = userRef.collection("backups").document(BACKUP_DOC_ID).get().await()
+            val fetched = fetchUserCloudStateParallel(userRef)
+            val holdingsDocs = fetched.holdingsDocs
+            val goldHoldingsDocs = fetched.goldDocs
+            val watchlistDocs = fetched.watchlistDocs
+            val psychProfileDoc = fetched.psychDoc
+            val predictionsDocs = fetched.predictionDocs
+            val backupDoc = fetched.backupDoc
 
             AppTelemetryStore.recordCloudOrAiExchange(
-                approxBytes = (600L + holdingsSnap.size() * 380L + goldHoldingsSnap.size() * 340L + watchlistSnap.size() * 280L + predictionsSnap.size() * 280L).coerceAtLeast(600L)
+                approxBytes = (600L + holdingsDocs.size * 380L + goldHoldingsDocs.size * 340L + watchlistDocs.size * 280L + predictionsDocs.size * 280L).coerceAtLeast(600L)
             )
 
-            if (holdingsSnap.isEmpty && goldHoldingsSnap.isEmpty && watchlistSnap.isEmpty && !psychProfileDoc.exists() && predictionsSnap.isEmpty && !backupDoc.exists()) {
+            if (holdingsDocs.isEmpty() && goldHoldingsDocs.isEmpty() && watchlistDocs.isEmpty() && !psychProfileDoc.exists() && predictionsDocs.isEmpty() && !backupDoc.exists()) {
                 reconciledUids.add(uid)
                 val backupRes = backupAllToCloud(silent = true)
                 val synced = backupRes.getOrNull()
@@ -754,9 +892,9 @@ class CloudBackupRepository(
             }
 
             val now = System.currentTimeMillis()
-            val remoteHoldings = parseHoldingsSnapshot(holdingsSnap, now)
-            val remoteGoldHoldings = parseGoldHoldingsSnapshot(goldHoldingsSnap, now)
-            val remoteWatchlist = parseWatchlistSnapshot(watchlistSnap, now)
+            val remoteHoldings = parseHoldingsSnapshot(holdingsDocs, now)
+            val remoteGoldHoldings = parseGoldHoldingsSnapshot(goldHoldingsDocs, now)
+            val remoteWatchlist = parseWatchlistSnapshot(watchlistDocs, now)
 
             val localHoldings = portfolioDao.getHoldingsForUser(LOCAL_USER_ID)
             val localGoldHoldings = goldHoldingDao.getAllGoldHoldings()
@@ -788,7 +926,7 @@ class CloudBackupRepository(
             }
 
             val remoteGoldIds = remoteGoldHoldings.map { it.externalId }.toSet()
-            val cloudHasGoldSchema = !goldHoldingsSnap.isEmpty || (backupDoc.exists() && backupDoc.contains("goldHoldingsCount"))
+            val cloudHasGoldSchema = goldHoldingsDocs.isNotEmpty() || (backupDoc.exists() && backupDoc.contains("goldHoldingsCount"))
             val uniqueLocalGoldHoldings = if (lastSyncedBefore == 0L || !cloudHasGoldSchema) {
                 localGoldHoldings.filter { it.externalId !in remoteGoldIds }
             } else {
@@ -846,12 +984,12 @@ class CloudBackupRepository(
                 ).apply()
             }
 
-            val remotePredictions = parsePredictionsSnapshot(predictionsSnap)
+            val remotePredictions = parsePredictionsSnapshot(predictionsDocs)
             val localPredictions = TradingFeaturesRepository.parsePredictionsJson(
                 featuresPrefs.getString(TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON, null)
             )
             val remotePredIds = remotePredictions.map { it.id }.toSet()
-            val uniqueLocalPredictions = if (lastSyncedBefore == 0L || predictionsSnap.isEmpty) {
+            val uniqueLocalPredictions = if (lastSyncedBefore == 0L || predictionsDocs.isEmpty()) {
                 localPredictions.filter { sanitizeDocId(it.id) !in remotePredIds && it.id !in remotePredIds }
             } else {
                 emptyList()
@@ -859,7 +997,7 @@ class CloudBackupRepository(
             val mergedPredictions = (remotePredictions + uniqueLocalPredictions)
                 .sortedByDescending { it.createdAtMillis }
                 .take(60)
-            if (!predictionsSnap.isEmpty || uniqueLocalPredictions.isNotEmpty()) {
+            if (predictionsDocs.isNotEmpty() || uniqueLocalPredictions.isNotEmpty()) {
                 featuresPrefs.edit().putString(
                     TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON,
                     TradingFeaturesRepository.serializePredictionsJson(mergedPredictions)
@@ -939,19 +1077,18 @@ class CloudBackupRepository(
                 cacheMb = 0.0
             )
             val userRef = dbFirestore.collection("users").document(uid)
-            val holdingsSnap = userRef.collection("holdings").get().await()
-            val goldHoldingsSnap = userRef.collection("goldHoldings").get().await()
-            val watchlistSnap = userRef.collection("watchlist").get().await()
-            val psychProfileDoc = userRef.collection("psychologyProfiles")
-                .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
-                .get().await()
-            val predictionsSnap = userRef.collection("pricePredictions").get().await()
-            val backupDoc = userRef.collection("backups").document(BACKUP_DOC_ID).get().await()
+            val fetched = fetchUserCloudStateParallel(userRef)
+            val holdingsDocs = fetched.holdingsDocs
+            val goldHoldingsDocs = fetched.goldDocs
+            val watchlistDocs = fetched.watchlistDocs
+            val psychProfileDoc = fetched.psychDoc
+            val predictionsDocs = fetched.predictionDocs
+            val backupDoc = fetched.backupDoc
 
-            val approxBytes = 600L + (holdingsSnap.size() * 380L) + (goldHoldingsSnap.size() * 340L) + (watchlistSnap.size() * 280L) + (predictionsSnap.size() * 280L)
+            val approxBytes = 600L + (holdingsDocs.size * 380L) + (goldHoldingsDocs.size * 340L) + (watchlistDocs.size * 280L) + (predictionsDocs.size * 280L)
             AppTelemetryStore.recordCloudOrAiExchange(approxBytes = approxBytes.coerceAtLeast(600L))
 
-            if (holdingsSnap.isEmpty && goldHoldingsSnap.isEmpty && watchlistSnap.isEmpty && !psychProfileDoc.exists() && predictionsSnap.isEmpty && !backupDoc.exists()) {
+            if (holdingsDocs.isEmpty() && goldHoldingsDocs.isEmpty() && watchlistDocs.isEmpty() && !psychProfileDoc.exists() && predictionsDocs.isEmpty() && !backupDoc.exists()) {
                 CloudTrafficStatusBus.clearImmediately()
                 return@withContext Result.failure(IllegalStateException("Belum ada cadangan Cloud ditemukan untuk akun ini."))
             }
@@ -961,14 +1098,14 @@ class CloudBackupRepository(
                 progress = 0.68f,
                 titleId = "Memulihkan Database Lokal",
                 titleEn = "Restoring Local Database",
-                detailId = "Memulihkan ${holdingsSnap.size()} portofolio, ${goldHoldingsSnap.size()} emas & ${watchlistSnap.size()} watchlist...",
-                detailEn = "Restoring ${holdingsSnap.size()} holdings, ${goldHoldingsSnap.size()} gold & ${watchlistSnap.size()} watchlist...",
+                detailId = "Memulihkan ${holdingsDocs.size} portofolio, ${goldHoldingsDocs.size} emas & ${watchlistDocs.size} watchlist...",
+                detailEn = "Restoring ${holdingsDocs.size} holdings, ${goldHoldingsDocs.size} gold & ${watchlistDocs.size} watchlist...",
                 cacheMb = 0.0,
-                offloadedCount = holdingsSnap.size() + goldHoldingsSnap.size() + watchlistSnap.size()
+                offloadedCount = holdingsDocs.size + goldHoldingsDocs.size + watchlistDocs.size
             )
 
             val now = System.currentTimeMillis()
-            val restoredHoldings = parseHoldingsSnapshot(holdingsSnap, now)
+            val restoredHoldings = parseHoldingsSnapshot(holdingsDocs, now)
             if (restoredHoldings.isNotEmpty() || backupDoc.exists()) {
                 portfolioDao.replaceHoldingsForUser(LOCAL_USER_ID, restoredHoldings)
                 val existingByExt = userHoldingDao.getAllHoldings().associateBy { it.externalId }
@@ -984,12 +1121,12 @@ class CloudBackupRepository(
                 )
             }
 
-            val restoredGoldHoldings = parseGoldHoldingsSnapshot(goldHoldingsSnap, now)
+            val restoredGoldHoldings = parseGoldHoldingsSnapshot(goldHoldingsDocs, now)
             if (restoredGoldHoldings.isNotEmpty() || (backupDoc.exists() && backupDoc.contains("goldHoldingsCount"))) {
                 goldHoldingDao.replaceAllGoldHoldings(restoredGoldHoldings)
             }
 
-            val restoredWatchlist = parseWatchlistSnapshot(watchlistSnap, now)
+            val restoredWatchlist = parseWatchlistSnapshot(watchlistDocs, now)
             if (restoredWatchlist.isNotEmpty() || backupDoc.exists()) {
                 portfolioDao.replaceWatchlist(restoredWatchlist)
             }
@@ -1016,8 +1153,8 @@ class CloudBackupRepository(
                     TradingFeaturesRepository.serializePsychAnswersJson(restoredPsych)
                 ).apply()
             }
-            if (!predictionsSnap.isEmpty) {
-                val restoredPreds = parsePredictionsSnapshot(predictionsSnap)
+            if (predictionsDocs.isNotEmpty()) {
+                val restoredPreds = parsePredictionsSnapshot(predictionsDocs)
                 featuresPrefs.edit().putString(
                     TradingFeaturesRepository.KEY_PSYCH_PREDICTIONS_JSON,
                     TradingFeaturesRepository.serializePredictionsJson(restoredPreds)
@@ -1060,6 +1197,75 @@ class CloudBackupRepository(
         }
     }
 
+    private data class CloudBackupFetchBundle(
+        val holdings: Map<String, DocumentSnapshot>,
+        val watchlist: Map<String, DocumentSnapshot>,
+        val gold: Map<String, DocumentSnapshot>,
+        val psych: DocumentSnapshot,
+        val predictions: Map<String, DocumentSnapshot>,
+        val backup: DocumentSnapshot
+    )
+
+    private data class CloudUserStateBundle(
+        val holdingsDocs: List<DocumentSnapshot>,
+        val goldDocs: List<DocumentSnapshot>,
+        val watchlistDocs: List<DocumentSnapshot>,
+        val psychDoc: DocumentSnapshot,
+        val predictionDocs: List<DocumentSnapshot>,
+        val backupDoc: DocumentSnapshot
+    )
+
+    private suspend fun fetchUserCloudStateParallel(
+        userRef: com.google.firebase.firestore.DocumentReference
+    ): CloudUserStateBundle = coroutineScope {
+        val holdingsDef = async {
+            FirestoreBatchWriter.fetchCollectionPaginated(
+                collection = userRef.collection("holdings"),
+                pageSize = COLLECTION_PAGE_SIZE,
+                maxTotalDocs = 500
+            )
+        }
+        val goldDef = async {
+            FirestoreBatchWriter.fetchCollectionPaginated(
+                collection = userRef.collection("goldHoldings"),
+                pageSize = COLLECTION_PAGE_SIZE,
+                maxTotalDocs = 500
+            )
+        }
+        val watchlistDef = async {
+            FirestoreBatchWriter.fetchCollectionPaginated(
+                collection = userRef.collection("watchlist"),
+                pageSize = COLLECTION_PAGE_SIZE,
+                maxTotalDocs = 500
+            )
+        }
+        val psychDef = async {
+            userRef.collection("psychologyProfiles")
+                .document(TradingFeaturesRepository.DEFAULT_PSYCH_PROFILE_DOC_ID)
+                .get()
+                .await()
+        }
+        val predDef = async {
+            userRef.collection("pricePredictions")
+                .orderBy("createdAtMillis", Query.Direction.DESCENDING)
+                .limit(PREDICTIONS_BACKUP_LIMIT)
+                .get()
+                .await()
+                .documents
+        }
+        val backupDef = async {
+            userRef.collection("backups").document(BACKUP_DOC_ID).get().await()
+        }
+        CloudUserStateBundle(
+            holdingsDocs = holdingsDef.await(),
+            goldDocs = goldDef.await(),
+            watchlistDocs = watchlistDef.await(),
+            psychDoc = psychDef.await(),
+            predictionDocs = predDef.await(),
+            backupDoc = backupDef.await()
+        )
+    }
+
     private data class AppliedBackupOutcome(
         val mlRestored: Boolean = false,
         val prefsRestored: Boolean = false,
@@ -1069,9 +1275,9 @@ class CloudBackupRepository(
     )
 
     private fun parseHoldingsSnapshot(
-        holdingsSnap: com.google.firebase.firestore.QuerySnapshot,
+        holdingDocs: List<DocumentSnapshot>,
         now: Long
-    ): List<LocalPortfolioHoldingEntity> = holdingsSnap.documents.mapNotNull { doc ->
+    ): List<LocalPortfolioHoldingEntity> = holdingDocs.mapNotNull { doc ->
         val symbol = doc.getString("symbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val tvSymbol = doc.getString("tvSymbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
         val dataSymbol = doc.getString("dataSymbol")?.takeIf { it.isNotBlank() } ?: symbol
@@ -1101,33 +1307,45 @@ class CloudBackupRepository(
     }
 
     private fun parseWatchlistSnapshot(
-        watchlistSnap: com.google.firebase.firestore.QuerySnapshot,
+        watchlistDocs: List<DocumentSnapshot>,
         now: Long
-    ): List<LocalWatchlistEntity> = watchlistSnap.documents.mapNotNull { doc ->
-        val symbol = doc.getString("symbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        val tvSymbol = doc.getString("tvSymbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        val dataSymbol = doc.getString("dataSymbol")?.takeIf { it.isNotBlank() } ?: symbol
-        val displayName = doc.getString("displayName")?.takeIf { it.isNotBlank() } ?: symbol
-        val exchange = doc.getString("exchange")?.takeIf { it.isNotBlank() } ?: "GLOBAL"
-        val category = normalizeValidCategory(doc.getString("category").orEmpty())
-        val updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-            ?.toDate()?.time ?: now
-
-        LocalWatchlistEntity(
-            tvSymbol = tvSymbol,
-            symbol = symbol,
-            dataSymbol = dataSymbol,
-            displayName = displayName,
-            exchange = exchange,
-            category = category,
-            updatedAtMillis = updatedAt
+    ): List<LocalWatchlistEntity> {
+        val parsed = watchlistDocs.mapNotNull { doc ->
+            val symbol = doc.getString("symbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val tvSymbol = doc.getString("tvSymbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val dataSymbol = doc.getString("dataSymbol")?.takeIf { it.isNotBlank() } ?: symbol
+            val displayName = doc.getString("displayName")?.takeIf { it.isNotBlank() } ?: symbol
+            val exchange = doc.getString("exchange")?.takeIf { it.isNotBlank() } ?: "GLOBAL"
+            val category = normalizeValidCategory(doc.getString("category").orEmpty())
+            val sortOrder = (doc.get("sortOrder") as? Number)?.toInt()?.takeIf { it in 0..10_000 }
+            val updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                ?.toDate()?.time ?: now
+            Triple(
+                sortOrder,
+                updatedAt,
+                LocalWatchlistEntity(
+                    tvSymbol = tvSymbol,
+                    symbol = symbol,
+                    dataSymbol = dataSymbol,
+                    displayName = displayName,
+                    exchange = exchange,
+                    category = category,
+                    updatedAtMillis = updatedAt
+                )
+            )
+        }.sortedWith(
+            compareBy<Triple<Int?, Long, LocalWatchlistEntity>> { it.first ?: Int.MAX_VALUE }
+                .thenByDescending { it.second }
         )
+        return parsed.mapIndexed { idx, (sortOrder, _, entity) ->
+            if (sortOrder != null) entity.copy(updatedAtMillis = now - idx * 1_000L) else entity
+        }
     }
 
     private fun parseGoldHoldingsSnapshot(
-        goldSnap: com.google.firebase.firestore.QuerySnapshot,
+        goldDocs: List<DocumentSnapshot>,
         now: Long
-    ): List<GoldHoldingEntity> = goldSnap.documents.mapNotNull { doc ->
+    ): List<GoldHoldingEntity> = goldDocs.mapNotNull { doc ->
         val productType = normalizeGoldProductType(doc.getString("productType").orEmpty())
         val category = GoldProductCategory.fromStorageKey(productType)
         val rawProvider = doc.getString("providerId")?.trim().orEmpty().take(48)
@@ -1155,8 +1373,8 @@ class CloudBackupRepository(
     }
 
     private fun parsePredictionsSnapshot(
-        predictionsSnap: com.google.firebase.firestore.QuerySnapshot
-    ): List<PricePredictionRecord> = predictionsSnap.documents.mapNotNull { doc ->
+        predictionDocs: List<DocumentSnapshot>
+    ): List<PricePredictionRecord> = predictionDocs.mapNotNull { doc ->
         val startPrice = (doc.get("startPrice") as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 }
             ?: return@mapNotNull null
         val symbol = doc.getString("symbol")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null

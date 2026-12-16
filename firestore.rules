@@ -12,11 +12,15 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
     }
 
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedList(maxLimit) {
+      return request.query.limit is int && request.query.limit > 0 && request.query.limit <= maxLimit;
     }
 
     function incoming() {
@@ -54,6 +58,7 @@ service cloud.firestore {
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
              data.exchange is string && data.exchange.size() >= 1 && data.exchange.size() <= 24 &&
              data.category is string && isValidCategory(data.category) &&
+             (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -113,7 +118,7 @@ service cloud.firestore {
 
     match /users/{userId}/holdings/{holdingId} {
       allow get: if isOwner(userId) && isValidId(holdingId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(250);
 
       allow create: if isOwner(userId) &&
                        isValidId(holdingId) &&
@@ -143,7 +148,7 @@ service cloud.firestore {
 
     match /users/{userId}/watchlist/{watchId} {
       allow get: if isOwner(userId) && isValidId(watchId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(250);
 
       allow create: if isOwner(userId) &&
                        isValidId(watchId) &&
@@ -154,7 +159,7 @@ service cloud.firestore {
                        ]) &&
                        incoming().keys().hasOnly([
                          'userId', 'symbol', 'tvSymbol', 'dataSymbol',
-                         'displayName', 'exchange', 'category',
+                         'displayName', 'exchange', 'category', 'sortOrder',
                          'createdAt', 'updatedAt'
                        ]) &&
                        isValidWatchlistItem(incoming(), userId);
@@ -165,7 +170,7 @@ service cloud.firestore {
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'displayName', 'updatedAt'
+                         'displayName', 'sortOrder', 'updatedAt'
                        ]);
 
       allow delete: if isOwner(userId) && isValidId(watchId);
@@ -206,7 +211,7 @@ service cloud.firestore {
 
     match /users/{userId}/backups/{backupId} {
       allow get: if isOwner(userId) && isValidId(backupId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(20);
 
       allow create: if isOwner(userId) &&
                        isValidId(backupId) &&
@@ -246,10 +251,11 @@ service cloud.firestore {
 
     match /users/{userId}/goldHoldings/{goldId} {
       allow get: if isOwner(userId) && isValidId(goldId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(250);
 
       allow create: if isOwner(userId) &&
                        isValidId(goldId) &&
+                       incoming().externalId == goldId &&
                        incoming().keys().hasAll([
                          'userId', 'externalId', 'productType', 'label',
                          'grams', 'avgBuyPricePerGramIdr', 'createdAt', 'updatedAt'
@@ -276,7 +282,7 @@ service cloud.firestore {
 
     match /users/{userId}/priceAlerts/{alertId} {
       allow get: if isOwner(userId) && isValidId(alertId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(100);
 
       allow create: if isOwner(userId) &&
                        isValidId(alertId) &&
@@ -299,6 +305,8 @@ service cloud.firestore {
                        isValidPriceAlert(incoming(), userId) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
+                       incoming().triggeredCount >= existing().triggeredCount &&
+                       incoming().lastTriggeredAtMillis >= existing().lastTriggeredAtMillis &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
                          'threshold', 'enabled', 'triggeredCount',
                          'lastTriggeredAtMillis', 'note', 'updatedAt'
@@ -309,7 +317,7 @@ service cloud.firestore {
 
     match /users/{userId}/chartDrawings/{drawingId} {
       allow get: if isOwner(userId) && isValidId(drawingId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(100);
 
       allow create: if isOwner(userId) &&
                        isValidId(drawingId) &&
@@ -340,7 +348,7 @@ service cloud.firestore {
 
     match /users/{userId}/journalEntries/{entryId} {
       allow get: if isOwner(userId) && isValidId(entryId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(100);
 
       allow create: if isOwner(userId) &&
                        isValidId(entryId) &&
@@ -392,7 +400,7 @@ service cloud.firestore {
 
     match /users/{userId}/psychologyProfiles/{profileId} {
       allow get: if isOwner(userId) && isValidId(profileId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(20);
 
       allow create: if isOwner(userId) &&
                        isValidId(profileId) &&
@@ -435,7 +443,7 @@ service cloud.firestore {
 
     match /users/{userId}/pricePredictions/{predictionId} {
       allow get: if isOwner(userId) && isValidId(predictionId);
-      allow list: if isOwner(userId);
+      allow list: if isOwner(userId) && isBoundedList(100);
 
       allow create: if isOwner(userId) &&
                        isValidId(predictionId) &&
@@ -455,6 +463,10 @@ service cloud.firestore {
 
       allow update: if isOwner(userId) &&
                        isValidId(predictionId) &&
+                       !('wasAccurate' in existing()) &&
+                       'evaluatedPrice' in incoming() &&
+                       'actualMovePct' in incoming() &&
+                       'wasAccurate' in incoming() &&
                        isValidPricePrediction(incoming(), userId) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&

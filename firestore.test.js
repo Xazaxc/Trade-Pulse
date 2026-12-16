@@ -103,10 +103,10 @@ test("Authenticated owner can create, read, list, partially update, and delete h
   delete createWithoutNotes.notes;
   await assertSucceeds(holdingRef.set(createWithoutNotes));
 
-  // Read & list empty/populated user subcollection
+  // Read & list bounded user subcollection
   await assertSucceeds(holdingRef.get());
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("holdings").get()
+    aliceDb.collection("users").doc(ALICE_UID).collection("holdings").limit(200).get()
   );
 
   // Partial update allowed fields only; createdAt preserved
@@ -239,7 +239,7 @@ test("Authenticated owner can create, list, and delete watchlist items", async (
 
   await assertSucceeds(watchRef.set(validWatchlistPayload(ALICE_UID)));
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("watchlist").get()
+    aliceDb.collection("users").doc(ALICE_UID).collection("watchlist").limit(200).get()
   );
   await assertSucceeds(watchRef.delete());
 });
@@ -468,7 +468,7 @@ test("Price alerts: owner CRUD succeeds; unauthenticated, cross-user, and invali
 
   await assertSucceeds(alertRef.set(validPriceAlertPayload(ALICE_UID, created)));
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("priceAlerts").get()
+    aliceDb.collection("users").doc(ALICE_UID).collection("priceAlerts").limit(80).get()
   );
   await assertSucceeds(
     alertRef.update({
@@ -525,6 +525,8 @@ test("Chart drawings: owner CRUD succeeds; cross-user, ghost fields, and invalid
       .doc(ALICE_UID)
       .collection("chartDrawings")
       .where("tvSymbol", "==", "NASDAQ:NVDA")
+      .orderBy("updatedAt", "desc")
+      .limit(50)
       .get()
   );
   await assertSucceeds(
@@ -570,7 +572,7 @@ test("Trading journal: owner CRUD, terminal CLOSED lock, psychology enum, and cr
 
   await assertSucceeds(entryRef.set(validJournalEntryPayload(ALICE_UID, created)));
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("journalEntries").get()
+    aliceDb.collection("users").doc(ALICE_UID).collection("journalEntries").orderBy("updatedAt", "desc").limit(25).get()
   );
 
   // Close the OPEN trade
@@ -649,10 +651,10 @@ test("Gold holdings: owner CRUD & backup goldHoldingsCount succeed; unauthentica
   delete payloadNoNotes.notes;
   await assertSucceeds(goldRef.set(payloadNoNotes));
 
-  // Read & list
+  // Read & bounded list
   await assertSucceeds(goldRef.get());
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("goldHoldings").get()
+    aliceDb.collection("users").doc(ALICE_UID).collection("goldHoldings").limit(200).get()
   );
 
   // Valid partial update including providerId
@@ -852,7 +854,13 @@ test("Price predictions: owner create/grade/delete succeed; cross-user, invalid 
 
   await assertSucceeds(predRef.set(validPricePredictionPayload(ALICE_UID, created)));
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("pricePredictions").get()
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("pricePredictions")
+      .orderBy("createdAtMillis", "desc")
+      .limit(25)
+      .get()
   );
 
   // Automatic grading update
@@ -865,9 +873,19 @@ test("Price predictions: owner create/grade/delete succeed; cross-user, invalid 
     })
   );
 
+  // Terminal grading lock: cannot retroactively re-grade an already-evaluated prediction
+  await assertFails(
+    predRef.update({
+      evaluatedPrice: 120.0,
+      actualMovePct: -9.43,
+      wasAccurate: false,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
   // Unauthenticated & cross-user rejected
   await assertFails(
-    unauthDb.collection("users").doc(ALICE_UID).collection("pricePredictions").get()
+    unauthDb.collection("users").doc(ALICE_UID).collection("pricePredictions").limit(25).get()
   );
   await assertFails(
     bobDb.collection("users").doc(ALICE_UID).collection("pricePredictions").doc("pred_nvda_1").get()
@@ -906,4 +924,182 @@ test("Price predictions: owner create/grade/delete succeed; cross-user, invalid 
 
   await assertSucceeds(predRef.delete());
 });
+
+test("Bounded list guard rejects unbounded queries and over-limit collection scans", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+
+  // Unbounded list queries (missing .limit()) must fail
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("holdings").get()
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("journalEntries").get()
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("pricePredictions").get()
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("priceAlerts").get()
+  );
+
+  // Over-limit list queries must fail
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("holdings").limit(500).get()
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("journalEntries").limit(200).get()
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("backups").limit(50).get()
+  );
+
+  // Bounded list queries within ceiling succeed
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("holdings").limit(250).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("journalEntries").limit(25).get()
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("backups").limit(20).get()
+  );
+});
+
+test("Watchlist batch reorder with sortOrder succeeds for owner and rejects invalid sortOrder", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const created = new Date(Date.now() - 10000);
+  const watchCol = aliceDb.collection("users").doc(ALICE_UID).collection("watchlist");
+
+  // Create two items in a single WriteBatch with sortOrder
+  const batchCreate = aliceDb.batch();
+  batchCreate.set(watchCol.doc("IDX_BBCA"), {
+    ...validWatchlistPayload(ALICE_UID, created),
+    sortOrder: 0,
+  });
+  batchCreate.set(watchCol.doc("NASDAQ_NVDA"), {
+    userId: ALICE_UID,
+    symbol: "NVDA",
+    tvSymbol: "NASDAQ:NVDA",
+    dataSymbol: "NVDA",
+    displayName: "NVIDIA Corporation",
+    exchange: "NASDAQ",
+    category: "US_STOCK",
+    sortOrder: 1,
+    createdAt: created,
+    updatedAt: created,
+  });
+  await assertSucceeds(batchCreate.commit());
+
+  // Reorder both atomically in a single WriteBatch
+  const batchReorder = aliceDb.batch();
+  batchReorder.update(watchCol.doc("NASDAQ_NVDA"), {
+    displayName: "NVIDIA Corporation",
+    sortOrder: 0,
+    updatedAt: new Date(Date.now() - 500),
+  });
+  batchReorder.update(watchCol.doc("IDX_BBCA"), {
+    displayName: "Bank Central Asia Tbk (BCA)",
+    sortOrder: 1,
+    updatedAt: new Date(Date.now() - 500),
+  });
+  await assertSucceeds(batchReorder.commit());
+
+  // Reject negative or out-of-bounds sortOrder
+  await assertFails(
+    watchCol.doc("IDX_BBCA").update({
+      sortOrder: -1,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+  await assertFails(
+    watchCol.doc("IDX_BBCA").update({
+      sortOrder: 99999,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+});
+
+test("Composite-index filtered queries, cursor pagination, gold externalId match, and monotonic alert counters", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const t1 = new Date(Date.now() - 10000);
+  const t2 = new Date(Date.now() - 5000);
+
+  // Seed two journal entries to verify cursor pagination (limit + startAfter) and status filter
+  const journalCol = aliceDb.collection("users").doc(ALICE_UID).collection("journalEntries");
+  await assertSucceeds(journalCol.doc("j_page_1").set(validJournalEntryPayload(ALICE_UID, t1)));
+  await assertSucceeds(journalCol.doc("j_page_2").set(validJournalEntryPayload(ALICE_UID, t2)));
+
+  const page1 = await assertSucceeds(
+    journalCol.where("status", "==", "OPEN").orderBy("updatedAt", "desc").limit(1).get()
+  );
+  const page2 = await assertSucceeds(
+    journalCol
+      .where("status", "==", "OPEN")
+      .orderBy("updatedAt", "desc")
+      .startAfter(page1.docs[0])
+      .limit(1)
+      .get()
+  );
+  if (page1.docs.length !== 1 || page2.docs.length !== 1 || page1.docs[0].id === page2.docs[0].id) {
+    throw new Error("Expected cursor pagination to return two distinct pages");
+  }
+
+  // Cross-user composite query denied
+  await assertFails(
+    bobDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("journalEntries")
+      .where("status", "==", "OPEN")
+      .orderBy("updatedAt", "desc")
+      .limit(25)
+      .get()
+  );
+
+  // Enabled alerts composite query succeeds for owner
+  const alertCol = aliceDb.collection("users").doc(ALICE_UID).collection("priceAlerts");
+  await assertSucceeds(alertCol.doc("alert_mono").set(validPriceAlertPayload(ALICE_UID, t1)));
+  await assertSucceeds(
+    alertCol.where("enabled", "==", true).orderBy("updatedAt", "desc").limit(80).get()
+  );
+  await assertSucceeds(
+    alertCol.doc("alert_mono").update({
+      triggeredCount: 2,
+      lastTriggeredAtMillis: 1700000000000,
+      updatedAt: t2,
+    })
+  );
+  // Decrementing triggeredCount or lastTriggeredAtMillis must fail
+  await assertFails(
+    alertCol.doc("alert_mono").update({
+      triggeredCount: 1,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    alertCol.doc("alert_mono").update({
+      lastTriggeredAtMillis: 1600000000000,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Gold holding create with mismatched externalId != docId must fail
+  await assertFails(
+    aliceDb
+      .collection("users")
+      .doc(ALICE_UID)
+      .collection("goldHoldings")
+      .doc("gold_doc_a")
+      .set(validGoldHoldingPayload(ALICE_UID, "gold_doc_different", t1))
+  );
+
+  // Per-asset pricePredictions composite query succeeds for owner
+  const predCol = aliceDb.collection("users").doc(ALICE_UID).collection("pricePredictions");
+  await assertSucceeds(predCol.doc("pred_idx_1").set(validPricePredictionPayload(ALICE_UID, t1)));
+  await assertSucceeds(
+    predCol.where("tvSymbol", "==", "NASDAQ:NVDA").orderBy("createdAtMillis", "desc").limit(25).get()
+  );
+});
+
 

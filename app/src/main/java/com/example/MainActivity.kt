@@ -220,6 +220,8 @@ fun TradePulseApp(
     val priceAlerts by featuresVm.priceAlerts.collectAsStateWithLifecycle()
     val activeAssetDrawings by featuresVm.activeAssetDrawings.collectAsStateWithLifecycle()
     val journalEntries by featuresVm.journalEntries.collectAsStateWithLifecycle()
+    val hasMoreJournalEntries by featuresVm.hasMoreJournalEntries.collectAsStateWithLifecycle()
+    val isLoadingMoreJournal by featuresVm.isLoadingMoreJournal.collectAsStateWithLifecycle()
     val journalAnalytics by featuresVm.journalAnalytics.collectAsStateWithLifecycle()
     val psychologyAnswers by featuresVm.psychologyAnswers.collectAsStateWithLifecycle()
     val pricePredictions by featuresVm.pricePredictions.collectAsStateWithLifecycle()
@@ -728,6 +730,11 @@ fun TradePulseApp(
                                         },
                                         onDeleteJournalEntry = { id ->
                                             featuresVm.deleteJournalEntry(id)
+                                        },
+                                        hasMoreJournalEntries = hasMoreJournalEntries,
+                                        isLoadingMoreJournal = isLoadingMoreJournal,
+                                        onLoadMoreJournalEntries = {
+                                            featuresVm.loadMoreJournalEntries()
                                         },
                                         psychologyProfile = psychologyProfile,
                                         psychologyAnswers = psychologyAnswers,

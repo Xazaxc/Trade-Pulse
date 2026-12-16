@@ -615,12 +615,16 @@ fun TradingJournalSectionCard(
     onDeleteEntry: (String) -> Unit,
     modifier: Modifier = Modifier,
     snapshots: Map<String, MarketAssetSnapshot> = emptyMap(),
-    onNavigateToPsychology: (() -> Unit)? = null
+    onNavigateToPsychology: (() -> Unit)? = null,
+    hasMoreEntries: Boolean = false,
+    isLoadingMoreEntries: Boolean = false,
+    onLoadMoreEntries: (() -> Unit)? = null
 ) {
     val tpColors = TradePulseTheme.colors
     val isId = language == AppLanguage.ID
     var showHowItWorks by remember { mutableStateOf(false) }
     var statusFilter by remember { mutableStateOf("ALL") } // "ALL", "OPEN", "CLOSED"
+    var visibleCount by remember(statusFilter) { mutableStateOf(8) }
 
     val filteredEntries = remember(entries, statusFilter) {
         when (statusFilter) {
@@ -902,7 +906,7 @@ fun TradingJournalSectionCard(
                     }
                 }
 
-                filteredEntries.take(8).forEach { entry ->
+                filteredEntries.take(visibleCount).forEach { entry ->
                     val isClosed = entry.status.equals("CLOSED", ignoreCase = true)
                     val liveSnapPrice = snapshots[entry.tvSymbol]?.lastPrice?.takeIf { it.isFinite() && it > 0.0 }
                     val liveFloatingPnlPct = if (!isClosed && liveSnapPrice != null) {
@@ -984,6 +988,36 @@ fun TradingJournalSectionCard(
                                 }
                             }
                         }
+                    }
+                }
+
+                val hasMoreLocal = filteredEntries.size > visibleCount
+                if (hasMoreLocal || (hasMoreEntries && onLoadMoreEntries != null)) {
+                    OutlinedButton(
+                        onClick = {
+                            if (hasMoreLocal) {
+                                visibleCount += 12
+                            } else {
+                                visibleCount += 25
+                                onLoadMoreEntries?.invoke()
+                            }
+                        },
+                        enabled = !isLoadingMoreEntries,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .testTag("journal_load_more_btn")
+                    ) {
+                        Text(
+                            text = when {
+                                isLoadingMoreEntries -> if (isId) "Memuat riwayat jurnal..." else "Loading older entries..."
+                                hasMoreLocal -> if (isId) "Tampilkan lebih banyak (${filteredEntries.size - visibleCount} lagi)" else "Show more (${filteredEntries.size - visibleCount} more)"
+                                else -> if (isId) "Muat riwayat sebelumnya dari Cloud" else "Load older history from Cloud"
+                            },
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }

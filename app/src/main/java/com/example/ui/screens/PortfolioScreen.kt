@@ -202,6 +202,9 @@ fun PortfolioScreen(
     onAddJournalEntry: ((ResolvedAsset, String, Double, Double?, Double, String, String?, com.example.domain.TradePsychologyTag, String, Int) -> Unit)? = null,
     onCloseJournalEntry: ((com.example.data.TradingJournalEntry, Double, String, com.example.domain.TradePsychologyTag) -> Unit)? = null,
     onDeleteJournalEntry: ((String) -> Unit)? = null,
+    hasMoreJournalEntries: Boolean = false,
+    isLoadingMoreJournal: Boolean = false,
+    onLoadMoreJournalEntries: (() -> Unit)? = null,
     psychologyProfile: com.example.domain.UserPsychologyProfile = com.example.domain.UserPsychologyProfile(),
     psychologyAnswers: Map<String, String> = emptyMap(),
     pricePredictions: List<com.example.domain.PricePredictionRecord> = emptyList(),
@@ -2027,7 +2030,10 @@ fun PortfolioScreen(
                         onNavigateToPsychology = {
                             haptics.selectionTick()
                             setPortfolioTab(4)
-                        }
+                        },
+                        hasMoreEntries = hasMoreJournalEntries,
+                        isLoadingMoreEntries = isLoadingMoreJournal,
+                        onLoadMoreEntries = onLoadMoreJournalEntries
                     )
                 }
             }

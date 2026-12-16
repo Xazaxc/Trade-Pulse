@@ -92,6 +92,9 @@ class TradingFeaturesViewModel(
             initialValue = emptyList()
         )
 
+    val hasMoreJournalEntries: StateFlow<Boolean> = repository.hasMoreJournalEntries
+    val isLoadingMoreJournal: StateFlow<Boolean> = repository.isLoadingMoreJournal
+
     val journalAnalytics: StateFlow<TradingJournalAnalyticsReport> = journalEntries
         .map { entries ->
             TradingJournalAnalyticsEngine.evaluate(entries.map { it.toAnalyticsRecord() })
@@ -115,6 +118,9 @@ class TradingFeaturesViewModel(
             started = SharingStarted.WhileSubscribed(5000L),
             initialValue = emptyList()
         )
+
+    val hasMorePredictions: StateFlow<Boolean> = repository.hasMorePredictions
+    val isLoadingMorePredictions: StateFlow<Boolean> = repository.isLoadingMorePredictions
 
     private val baselineQuizQuestions: List<PsychologyQuestion> =
         CognitivePsychologyEngine.buildInteractiveQuestions(emptyMap())
@@ -305,6 +311,22 @@ class TradingFeaturesViewModel(
         viewModelScope.launch {
             repository.deleteJournalEntry(entryId).onFailure { err ->
                 _statusMessage.value = err.localizedMessage ?: "Gagal menghapus catatan jurnal."
+            }
+        }
+    }
+
+    fun loadMoreJournalEntries() {
+        viewModelScope.launch {
+            repository.loadMoreJournalEntries().onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Gagal memuat riwayat jurnal tambahan."
+            }
+        }
+    }
+
+    fun loadMorePricePredictions() {
+        viewModelScope.launch {
+            repository.loadMorePricePredictions().onFailure { err ->
+                _statusMessage.value = err.localizedMessage ?: "Gagal memuat riwayat prediksi tambahan."
             }
         }
     }

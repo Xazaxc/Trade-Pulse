@@ -17,7 +17,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ServerTimestamp
 import kotlinx.coroutines.CancellationException
@@ -85,6 +84,7 @@ data class WatchlistItem(
     val displayName: String = "",
     val exchange: String = "",
     val category: String = AssetCategory.US_STOCK.name,
+    val sortOrder: Int? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
@@ -111,6 +111,8 @@ class PortfolioRepository(
 ) {
     companion object {
         const val LOCAL_USER_ID = "local_device_user"
+        const val HOLDINGS_QUERY_LIMIT = 200L
+        const val WATCHLIST_QUERY_LIMIT = 200L
         private val VALID_RULE_CATEGORIES = setOf(
             "US_STOCK", "IDX_STOCK", "INDEX", "CRYPTO", "FUTURES", "FOREX"
         )
@@ -174,18 +176,22 @@ class PortfolioRepository(
 
         fun buildCreateWatchlistPayload(
             uid: String,
-            asset: ResolvedAsset
-        ): Map<String, Any> = mapOf(
-            "userId" to uid,
-            "symbol" to asset.symbol.trim().take(20).ifBlank { "ASSET" },
-            "tvSymbol" to asset.tvSymbol.trim().take(40).ifBlank { asset.symbol.take(40) },
-            "dataSymbol" to asset.dataSymbol.trim().take(30).ifBlank { asset.symbol.take(30) },
-            "displayName" to asset.displayName.trim().take(100).ifBlank { asset.symbol.take(100) },
-            "exchange" to asset.exchange.trim().take(24).ifBlank { "GLOBAL" },
-            "category" to normalizeValidCategory(asset.category.name),
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp()
-        )
+            asset: ResolvedAsset,
+            sortOrder: Int? = null
+        ): Map<String, Any> = buildMap {
+            put("userId", uid)
+            put("symbol", asset.symbol.trim().take(20).ifBlank { "ASSET" })
+            put("tvSymbol", asset.tvSymbol.trim().take(40).ifBlank { asset.symbol.take(40) })
+            put("dataSymbol", asset.dataSymbol.trim().take(30).ifBlank { asset.symbol.take(30) })
+            put("displayName", asset.displayName.trim().take(100).ifBlank { asset.symbol.take(100) })
+            put("exchange", asset.exchange.trim().take(24).ifBlank { "GLOBAL" })
+            put("category", normalizeValidCategory(asset.category.name))
+            if (sortOrder != null) {
+                put("sortOrder", sortOrder.coerceIn(0, 10_000))
+            }
+            put("createdAt", FieldValue.serverTimestamp())
+            put("updatedAt", FieldValue.serverTimestamp())
+        }
 
         fun documentToHolding(doc: DocumentSnapshot, fallbackUid: String): PortfolioHolding? {
             if (!doc.exists()) return null
@@ -225,6 +231,7 @@ class PortfolioRepository(
                 displayName = doc.getString("displayName")?.takeIf { it.isNotBlank() } ?: symbol,
                 exchange = doc.getString("exchange")?.takeIf { it.isNotBlank() } ?: "GLOBAL",
                 category = normalizeValidCategory(doc.getString("category").orEmpty()),
+                sortOrder = (doc.get("sortOrder") as? Number)?.toInt()?.takeIf { it in 0..10_000 },
                 createdAt = doc.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE),
                 updatedAt = doc.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
             )
@@ -291,7 +298,8 @@ class PortfolioRepository(
         val path = "users/$uid/holdings"
         val registration = db.collection("users").document(uid).collection("holdings")
             .orderBy("updatedAt", Query.Direction.DESCENDING)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            .limit(HOLDINGS_QUERY_LIMIT)
+            .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     handleFirestoreError(error, OperationType.LIST, path)
                     close(error)
@@ -355,7 +363,8 @@ class PortfolioRepository(
         val path = "users/$uid/watchlist"
         val registration = db.collection("users").document(uid).collection("watchlist")
             .orderBy("updatedAt", Query.Direction.DESCENDING)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+            .limit(WATCHLIST_QUERY_LIMIT)
+            .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     handleFirestoreError(error, OperationType.LIST, path)
                     close(error)
@@ -363,14 +372,22 @@ class PortfolioRepository(
                 }
                 val parsed = snapshot?.documents?.mapNotNull { doc ->
                     documentToWatchlistItem(doc, uid)
-                }.orEmpty()
+                }?.sortedWith(
+                    compareBy<WatchlistItem> { it.sortOrder ?: Int.MAX_VALUE }
+                        .thenByDescending { it.updatedAt?.seconds ?: 0L }
+                        .thenByDescending { it.updatedAt?.nanoseconds ?: 0 }
+                ).orEmpty()
 
                 if (snapshot != null && !(snapshot.metadata.isFromCache && parsed.isEmpty())) {
                     roomMirrorScope.launch {
                         runCatching {
+                            val baseNow = System.currentTimeMillis()
                             val mirrored = parsed.mapIndexed { idx, item ->
-                                val ts = item.updatedAt?.toDate()?.time
-                                    ?: (System.currentTimeMillis() - idx * 1_000L)
+                                val ts = if (item.sortOrder != null) {
+                                    baseNow - idx * 1_000L
+                                } else {
+                                    item.updatedAt?.toDate()?.time ?: (baseNow - idx * 1_000L)
+                                }
                                 LocalWatchlistEntity(
                                     tvSymbol = item.tvSymbol.take(40),
                                     symbol = item.symbol.take(20),
@@ -650,6 +667,80 @@ class PortfolioRepository(
             }
         }
 
+    suspend fun replaceHoldingAsset(
+        oldHoldingId: String,
+        newAsset: ResolvedAsset,
+        quantity: Double,
+        averagePrice: Double,
+        notes: String?
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val newDocId = sanitizeDocId(UUID.randomUUID().toString())
+        val safeOldId = sanitizeDocId(oldHoldingId)
+        var path = "local/holdings/$newDocId"
+        try {
+            require(quantity.isFinite() && quantity > 0.0 && quantity <= 1_000_000_000.0) {
+                "Jumlah unit harus lebih besar dari 0."
+            }
+            require(averagePrice.isFinite() && averagePrice > 0.0 && averagePrice <= 100_000_000_000.0) {
+                "Harga beli harus lebih besar dari 0."
+            }
+            val cleanNotes = notes?.trim()?.take(200)?.takeIf { it.isNotEmpty() }
+            val nowMs = System.currentTimeMillis()
+            val newEntity = LocalPortfolioHoldingEntity(
+                id = newDocId,
+                userId = LOCAL_USER_ID,
+                symbol = newAsset.symbol.take(20),
+                tvSymbol = newAsset.tvSymbol.take(40),
+                dataSymbol = newAsset.dataSymbol.take(30),
+                displayName = newAsset.displayName.take(100),
+                exchange = newAsset.exchange.take(24),
+                category = normalizeValidCategory(newAsset.category.name),
+                quantity = quantity,
+                averagePrice = averagePrice,
+                notes = cleanNotes,
+                updatedAtMillis = nowMs
+            )
+            localPortfolioDao.upsertHolding(newEntity)
+            if (safeOldId.isNotBlank()) {
+                localPortfolioDao.deleteHoldingById(safeOldId)
+            }
+            userHoldingDao?.let { dao ->
+                runCatching {
+                    dao.upsertHolding(
+                        UserHoldingEntity.fromPortfolioHolding(newEntity.toDomain())
+                    )
+                    if (safeOldId.isNotBlank()) {
+                        dao.deleteByExternalId(safeOldId)
+                    }
+                }
+            }
+
+            val uid = firebaseAuth?.currentUser?.uid
+            val db = firestore
+            if (!uid.isNullOrBlank() && db != null) {
+                path = "users/$uid/holdings"
+                val col = db.collection("users").document(uid).collection("holdings")
+                val writer = FirestoreBatchWriter(db)
+                writer.set(
+                    col.document(newDocId),
+                    buildCreateHoldingPayload(uid, newAsset, quantity, averagePrice, notes)
+                )
+                if (safeOldId.isNotBlank()) {
+                    writer.delete(col.document(safeOldId))
+                }
+                writer.commitAll()
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestoreException(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) {
+                handleFirestoreError(fsEx, OperationType.WRITE, path)
+            }
+            Result.failure(fsEx ?: e)
+        }
+    }
+
     suspend fun reorderWatchlist(orderedItems: List<WatchlistItem>): Result<Unit> =
         withContext(Dispatchers.IO) {
             var path = "local/watchlist"
@@ -675,29 +766,44 @@ class PortfolioRepository(
                 if (!uid.isNullOrBlank() && db != null) {
                     path = "users/$uid/watchlist"
                     val col = db.collection("users").document(uid).collection("watchlist")
-                    // Update reversed so index 0 receives the newest server timestamp for DESC order
-                    for (item in orderedItems.asReversed()) {
+                    val existingDocs = FirestoreBatchWriter.fetchCollectionPaginated(
+                        collection = col,
+                        pageSize = WATCHLIST_QUERY_LIMIT,
+                        maxTotalDocs = 500
+                    ).associateBy { it.id }
+
+                    val writer = FirestoreBatchWriter(db)
+                    orderedItems.forEachIndexed { index, item ->
                         val docId = sanitizeDocId(item.tvSymbol.ifBlank { item.symbol })
-                        if (docId.isBlank()) continue
+                        if (docId.isBlank()) return@forEachIndexed
                         val displayName = item.displayName.trim().take(100).ifBlank { item.symbol.take(100) }
-                        try {
-                            col.document(docId).update(
-                                mapOf(
-                                    "displayName" to displayName,
-                                    "updatedAt" to FieldValue.serverTimestamp()
+                        val safeOrder = index.coerceIn(0, 10_000)
+                        val existingDoc = existingDocs[docId]
+                        if (existingDoc != null && existingDoc.exists()) {
+                            val remoteOrder = (existingDoc.get("sortOrder") as? Number)?.toInt()
+                            val remoteName = existingDoc.getString("displayName")
+                            if (remoteOrder != safeOrder || remoteName != displayName) {
+                                writer.update(
+                                    col.document(docId),
+                                    mapOf(
+                                        "displayName" to displayName,
+                                        "sortOrder" to safeOrder,
+                                        "updatedAt" to FieldValue.serverTimestamp()
+                                    )
                                 )
-                            ).await()
-                        } catch (updateErr: Exception) {
-                            val fsErr = unwrapFirestoreException(updateErr)
-                            if (fsErr?.code == FirebaseFirestoreException.Code.NOT_FOUND) {
-                                col.document(docId).set(
-                                    buildCreateWatchlistPayload(uid, item.toResolvedAsset())
-                                ).await()
-                            } else {
-                                throw updateErr
                             }
+                        } else {
+                            writer.set(
+                                col.document(docId),
+                                buildCreateWatchlistPayload(
+                                    uid = uid,
+                                    asset = item.toResolvedAsset(),
+                                    sortOrder = safeOrder
+                                )
+                            )
                         }
                     }
+                    writer.commitAll()
                 }
                 Result.success(Unit)
             } catch (e: Exception) {

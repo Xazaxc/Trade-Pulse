@@ -237,10 +237,9 @@ class PortfolioViewModel(
         onDone: () -> Unit = {}
     ) {
         viewModelScope.launch {
-            val result = repository.addHolding(newAsset, quantity, averagePrice, notes)
+            val result = repository.replaceHoldingAsset(oldHoldingId, newAsset, quantity, averagePrice, notes)
             result.fold(
                 onSuccess = {
-                    repository.deleteHolding(oldHoldingId)
                     _actionMessage.value = "Posisi diperbarui ke ${newAsset.symbol}."
                     onDone()
                     triggerAutomaticCloudBackup("ReplaceHolding(${newAsset.symbol})")

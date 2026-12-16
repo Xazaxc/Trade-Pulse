@@ -105,6 +105,10 @@
           "enum": ["US_STOCK", "IDX_STOCK", "INDEX", "CRYPTO", "FUTURES", "FOREX"],
           "description": "Asset category classification."
         },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Optional user-defined display priority index (0 = top) for atomic batch reordering."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

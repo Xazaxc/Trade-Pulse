@@ -18,7 +18,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.ServerTimestamp
 import kotlinx.coroutines.CancellationException
@@ -27,7 +26,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -195,6 +197,23 @@ class TradingFeaturesRepository(
     private val localPsychAnswersFlow = MutableStateFlow<Map<String, String>>(emptyMap())
     private val localPredictionsFlow = MutableStateFlow<List<PricePredictionRecord>>(emptyList())
 
+    // Cursor-pagination state for large collections (`journalEntries` & `pricePredictions`)
+    private val olderJournalPagesFlow = MutableStateFlow<List<TradingJournalEntry>>(emptyList())
+    private val _hasMoreJournalEntries = MutableStateFlow(false)
+    val hasMoreJournalEntries: StateFlow<Boolean> = _hasMoreJournalEntries.asStateFlow()
+    private val _isLoadingMoreJournal = MutableStateFlow(false)
+    val isLoadingMoreJournal: StateFlow<Boolean> = _isLoadingMoreJournal.asStateFlow()
+    @Volatile private var lastJournalCursor: DocumentSnapshot? = null
+    @Volatile private var journalPagesExhausted = false
+
+    private val olderPredictionPagesFlow = MutableStateFlow<List<PricePredictionRecord>>(emptyList())
+    private val _hasMorePredictions = MutableStateFlow(false)
+    val hasMorePredictions: StateFlow<Boolean> = _hasMorePredictions.asStateFlow()
+    private val _isLoadingMorePredictions = MutableStateFlow(false)
+    val isLoadingMorePredictions: StateFlow<Boolean> = _isLoadingMorePredictions.asStateFlow()
+    @Volatile private var lastPredictionCursor: DocumentSnapshot? = null
+    @Volatile private var predictionPagesExhausted = false
+
     private val prefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             KEY_PSYCH_ANSWERS_JSON -> localPsychAnswersFlow.value = loadLocalPsychAnswers()
@@ -224,6 +243,11 @@ class TradingFeaturesRepository(
         const val KEY_PSYCH_ANSWERS_JSON = "psychology_answers_json_v1"
         const val KEY_PSYCH_PREDICTIONS_JSON = "psychology_predictions_json_v1"
         const val DEFAULT_PSYCH_PROFILE_DOC_ID = "default"
+
+        const val ALERTS_QUERY_LIMIT = 80L
+        const val DRAWINGS_QUERY_LIMIT = 50L
+        const val JOURNAL_PAGE_SIZE = 25L
+        const val PREDICTIONS_PAGE_SIZE = 25L
 
         private val VALID_SIGNALS = setOf("STRONG_BUY", "WAIT_AND_SEE", "AVOID", "UNKNOWN")
         private val VALID_DIRECTIONS = setOf("LONG", "SHORT")
@@ -519,7 +543,8 @@ class TradingFeaturesRepository(
         val path = "users/$uid/priceAlerts"
         val reg = db.collection("users").document(uid).collection("priceAlerts")
             .orderBy("updatedAt", Query.Direction.DESCENDING)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
+            .limit(ALERTS_QUERY_LIMIT)
+            .addSnapshotListener { snap, err ->
                 if (err != null) {
                     handleFirestoreError(err, OperationType.LIST, path)
                     trySend(localAlertsFlow.value)
@@ -533,6 +558,35 @@ class TradingFeaturesRepository(
             }
         awaitClose { reg.remove() }
     }
+
+    /**
+     * Composite-index backed query (`priceAlerts: enabled ASC, updatedAt DESC`) that fetches
+     * only enabled alerts without downloading disabled alert history.
+     */
+    suspend fun fetchEnabledCloudAlerts(limit: Long = ALERTS_QUERY_LIMIT): List<PriceAlertRule> =
+        withContext(Dispatchers.IO) {
+            val uid = firebaseAuth?.currentUser?.uid
+            val db = firestore
+            if (uid.isNullOrBlank() || db == null) {
+                return@withContext getCachedEnabledAlertsForWorker()
+            }
+            val path = "users/$uid/priceAlerts"
+            val safeLimit = limit.coerceIn(1L, ALERTS_QUERY_LIMIT)
+            try {
+                val snap = db.collection("users").document(uid).collection("priceAlerts")
+                    .whereEqualTo("enabled", true)
+                    .orderBy("updatedAt", Query.Direction.DESCENDING)
+                    .limit(safeLimit)
+                    .get()
+                    .await()
+                snap.documents.mapNotNull { docToAlert(it, uid) }
+            } catch (e: Exception) {
+                val fsEx = unwrapFirestore(e)
+                if (e is CancellationException && fsEx == null) throw e
+                if (fsEx != null) handleFirestoreError(fsEx, OperationType.LIST, path)
+                getCachedEnabledAlertsForWorker()
+            }
+        }
 
     fun getCachedEnabledAlertsForWorker(): List<PriceAlertRule> {
         return loadLocalAlerts().filter { it.enabled && it.threshold > 0.0 }
@@ -704,17 +758,18 @@ class TradingFeaturesRepository(
         tvSymbol: String
     ): Flow<List<ChartDrawingObject>> = callbackFlow {
         val path = "users/$uid/chartDrawings"
+        // Uses composite index `chartDrawings(tvSymbol ASC, updatedAt DESC)` for server-side sorting
         val reg = db.collection("users").document(uid).collection("chartDrawings")
             .whereEqualTo("tvSymbol", tvSymbol)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
+            .orderBy("updatedAt", Query.Direction.DESCENDING)
+            .limit(DRAWINGS_QUERY_LIMIT)
+            .addSnapshotListener { snap, err ->
                 if (err != null) {
                     handleFirestoreError(err, OperationType.LIST, path)
                     trySend(localDrawingsFlow.value.filter { it.tvSymbol == tvSymbol })
                     return@addSnapshotListener
                 }
-                val parsed = snap?.documents?.mapNotNull { doc -> docToDrawing(doc, uid) }
-                    ?.sortedByDescending { it.updatedAt?.seconds ?: 0L }
-                    .orEmpty()
+                val parsed = snap?.documents?.mapNotNull { doc -> docToDrawing(doc, uid) }.orEmpty()
                 if (snap != null && !(snap.metadata.isFromCache && parsed.isEmpty())) {
                     val others = loadLocalDrawings().filterNot { it.tvSymbol == tvSymbol }
                     saveLocalDrawings(parsed + others)
@@ -814,24 +869,43 @@ class TradingFeaturesRepository(
     }
 
     suspend fun clearChartDrawingsForAsset(tvSymbol: String): Result<Unit> = withContext(Dispatchers.IO) {
+        var path = "local/chartDrawings"
         try {
-            val toDelete = loadLocalDrawings().filter { it.tvSymbol == tvSymbol }
+            val localIds = loadLocalDrawings()
+                .filter { it.tvSymbol == tvSymbol }
+                .mapNotNull { PortfolioRepository.sanitizeDocId(it.id).takeIf { id -> id.isNotBlank() } }
+                .toMutableSet()
             saveLocalDrawings(loadLocalDrawings().filterNot { it.tvSymbol == tvSymbol })
             val uid = firebaseAuth?.currentUser?.uid
             val db = firestore
             if (!uid.isNullOrBlank() && db != null) {
+                path = "users/$uid/chartDrawings"
                 val col = db.collection("users").document(uid).collection("chartDrawings")
-                for (item in toDelete) {
-                    val docId = PortfolioRepository.sanitizeDocId(item.id)
-                    if (docId.isNotBlank()) {
-                        runCatching { col.document(docId).delete().await() }
+                // Bounded composite-index query ensures remote-only drawings for this symbol are also cleared in one batch
+                val remoteSnap = runCatching {
+                    col.whereEqualTo("tvSymbol", tvSymbol)
+                        .orderBy("updatedAt", Query.Direction.DESCENDING)
+                        .limit(DRAWINGS_QUERY_LIMIT)
+                        .get()
+                        .await()
+                }.getOrNull()
+                remoteSnap?.documents?.forEach { doc ->
+                    if (doc.id.isNotBlank()) localIds.add(doc.id)
+                }
+                if (localIds.isNotEmpty()) {
+                    val writer = FirestoreBatchWriter(db)
+                    for (docId in localIds) {
+                        writer.delete(col.document(docId))
                     }
+                    writer.commitAll()
                 }
             }
             Result.success(Unit)
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Result.failure(e)
+            val fsEx = unwrapFirestore(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) handleFirestoreError(fsEx, OperationType.DELETE, path)
+            Result.failure(fsEx ?: e)
         }
     }
 
@@ -842,31 +916,136 @@ class TradingFeaturesRepository(
         val db = firestore
         if (db == null || firebaseAuth == null) return localJournalFlow
         return observeAuthUid().flatMapLatest { uid ->
+            olderJournalPagesFlow.value = emptyList()
+            lastJournalCursor = null
+            journalPagesExhausted = false
+            _hasMoreJournalEntries.value = false
             if (uid.isNullOrBlank()) {
                 localJournalFlow
             } else {
-                observeCloudJournal(db, uid)
+                combine(
+                    observeCloudJournalLatestPage(db, uid),
+                    olderJournalPagesFlow
+                ) { livePage, olderPages ->
+                    mergeUniqueJournalPages(livePage, olderPages)
+                }
             }
         }
     }
 
-    private fun observeCloudJournal(db: FirebaseFirestore, uid: String): Flow<List<TradingJournalEntry>> = callbackFlow {
+    private fun mergeUniqueJournalPages(
+        livePage: List<TradingJournalEntry>,
+        olderPages: List<TradingJournalEntry>
+    ): List<TradingJournalEntry> {
+        if (olderPages.isEmpty()) return livePage
+        val seen = HashSet<String>(livePage.size + olderPages.size)
+        return buildList(livePage.size + olderPages.size) {
+            livePage.forEach { if (seen.add(it.id)) add(it) }
+            olderPages.forEach { if (seen.add(it.id)) add(it) }
+        }
+    }
+
+    private fun observeCloudJournalLatestPage(db: FirebaseFirestore, uid: String): Flow<List<TradingJournalEntry>> = callbackFlow {
         val path = "users/$uid/journalEntries"
         val reg = db.collection("users").document(uid).collection("journalEntries")
             .orderBy("updatedAt", Query.Direction.DESCENDING)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
+            .limit(JOURNAL_PAGE_SIZE)
+            .addSnapshotListener { snap, err ->
                 if (err != null) {
                     handleFirestoreError(err, OperationType.LIST, path)
                     trySend(localJournalFlow.value)
                     return@addSnapshotListener
                 }
-                val parsed = snap?.documents?.mapNotNull { doc -> docToJournal(doc, uid) }.orEmpty()
+                val docs = snap?.documents.orEmpty()
+                val parsed = docs.mapNotNull { doc -> docToJournal(doc, uid) }
+                if (olderJournalPagesFlow.value.isEmpty()) {
+                    lastJournalCursor = docs.lastOrNull()
+                    val fullPage = docs.size >= JOURNAL_PAGE_SIZE
+                    journalPagesExhausted = !fullPage
+                    _hasMoreJournalEntries.value = fullPage
+                }
                 if (snap != null && !(snap.metadata.isFromCache && parsed.isEmpty())) {
-                    saveLocalJournal(parsed)
+                    saveLocalJournal(mergeUniqueJournalPages(parsed, olderJournalPagesFlow.value))
                 }
                 trySend(parsed)
             }
         awaitClose { reg.remove() }
+    }
+
+    /**
+     * Cursor-paginated loader (`startAfter(lastJournalCursor).limit(JOURNAL_PAGE_SIZE)`) for
+     * fetching older Trading Journal history on demand without widening the realtime listener.
+     */
+    suspend fun loadMoreJournalEntries(): Result<Int> = withContext(Dispatchers.IO) {
+        val uid = firebaseAuth?.currentUser?.uid
+        val db = firestore
+        val cursor = lastJournalCursor
+        if (uid.isNullOrBlank() || db == null || cursor == null || journalPagesExhausted || _isLoadingMoreJournal.value) {
+            return@withContext Result.success(0)
+        }
+        val path = "users/$uid/journalEntries"
+        _isLoadingMoreJournal.value = true
+        try {
+            val snap = db.collection("users").document(uid).collection("journalEntries")
+                .orderBy("updatedAt", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(JOURNAL_PAGE_SIZE)
+                .get()
+                .await()
+            val docs = snap.documents
+            val parsed = docs.mapNotNull { docToJournal(it, uid) }
+            if (docs.isNotEmpty()) {
+                lastJournalCursor = docs.last()
+                val combinedOlder = mergeUniqueJournalPages(olderJournalPagesFlow.value, parsed)
+                olderJournalPagesFlow.value = combinedOlder
+            }
+            val hasMore = docs.size >= JOURNAL_PAGE_SIZE
+            journalPagesExhausted = !hasMore
+            _hasMoreJournalEntries.value = hasMore
+            Result.success(parsed.size)
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestore(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) handleFirestoreError(fsEx, OperationType.LIST, path)
+            Result.failure(fsEx ?: e)
+        } finally {
+            _isLoadingMoreJournal.value = false
+        }
+    }
+
+    /**
+     * Composite-index backed server-side filtered query (`journalEntries: status ASC, updatedAt DESC`)
+     * with cursor pagination for fetching only OPEN or CLOSED trades.
+     */
+    suspend fun fetchJournalEntriesByStatus(
+        status: String,
+        pageSize: Long = JOURNAL_PAGE_SIZE,
+        startAfterDoc: DocumentSnapshot? = null
+    ): Pair<List<TradingJournalEntry>, DocumentSnapshot?> = withContext(Dispatchers.IO) {
+        val normalized = status.trim().uppercase().takeIf { it in VALID_STATUSES } ?: "OPEN"
+        val uid = firebaseAuth?.currentUser?.uid
+        val db = firestore
+        if (uid.isNullOrBlank() || db == null) {
+            return@withContext localJournalFlow.value.filter { it.status == normalized } to null
+        }
+        val path = "users/$uid/journalEntries"
+        val safeLimit = pageSize.coerceIn(1L, 100L)
+        try {
+            var query: Query = db.collection("users").document(uid).collection("journalEntries")
+                .whereEqualTo("status", normalized)
+                .orderBy("updatedAt", Query.Direction.DESCENDING)
+                .limit(safeLimit)
+            if (startAfterDoc != null) {
+                query = query.startAfter(startAfterDoc)
+            }
+            val snap = query.get().await()
+            snap.documents.mapNotNull { docToJournal(it, uid) } to snap.documents.lastOrNull()
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestore(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) handleFirestoreError(fsEx, OperationType.LIST, path)
+            localJournalFlow.value.filter { it.status == normalized } to null
+        }
     }
 
     suspend fun addJournalEntry(
@@ -1304,7 +1483,7 @@ class TradingFeaturesRepository(
         val path = "users/$uid/psychologyProfiles/$DEFAULT_PSYCH_PROFILE_DOC_ID"
         val reg = db.collection("users").document(uid)
             .collection("psychologyProfiles").document(DEFAULT_PSYCH_PROFILE_DOC_ID)
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
+            .addSnapshotListener { snap, err ->
                 if (err != null) {
                     handleFirestoreError(err, OperationType.GET, path)
                     trySend(localPsychAnswersFlow.value)
@@ -1328,35 +1507,134 @@ class TradingFeaturesRepository(
         val db = firestore
         if (db == null || firebaseAuth == null) return localPredictionsFlow
         return observeAuthUid().flatMapLatest { uid ->
+            olderPredictionPagesFlow.value = emptyList()
+            lastPredictionCursor = null
+            predictionPagesExhausted = false
+            _hasMorePredictions.value = false
             if (uid.isNullOrBlank()) {
                 localPredictionsFlow
             } else {
-                observeCloudPricePredictions(db, uid)
+                combine(
+                    observeCloudPricePredictionsLatestPage(db, uid),
+                    olderPredictionPagesFlow
+                ) { livePage, olderPages ->
+                    mergeUniquePredictionPages(livePage, olderPages)
+                }
             }
         }
     }
 
-    private fun observeCloudPricePredictions(
+    private fun mergeUniquePredictionPages(
+        livePage: List<PricePredictionRecord>,
+        olderPages: List<PricePredictionRecord>
+    ): List<PricePredictionRecord> {
+        if (olderPages.isEmpty()) return livePage
+        val seen = HashSet<String>(livePage.size + olderPages.size)
+        return buildList(livePage.size + olderPages.size) {
+            livePage.forEach { if (seen.add(it.id)) add(it) }
+            olderPages.forEach { if (seen.add(it.id)) add(it) }
+        }
+    }
+
+    private fun observeCloudPricePredictionsLatestPage(
         db: FirebaseFirestore,
         uid: String
     ): Flow<List<PricePredictionRecord>> = callbackFlow {
         val path = "users/$uid/pricePredictions"
         val reg = db.collection("users").document(uid).collection("pricePredictions")
-            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
+            .orderBy("createdAtMillis", Query.Direction.DESCENDING)
+            .limit(PREDICTIONS_PAGE_SIZE)
+            .addSnapshotListener { snap, err ->
                 if (err != null) {
                     handleFirestoreError(err, OperationType.LIST, path)
                     trySend(localPredictionsFlow.value)
                     return@addSnapshotListener
                 }
-                val parsed = snap?.documents?.mapNotNull { doc -> docToPrediction(doc) }
-                    ?.sortedByDescending { it.createdAtMillis }
-                    .orEmpty()
+                val docs = snap?.documents.orEmpty()
+                val parsed = docs.mapNotNull { doc -> docToPrediction(doc) }
+                if (olderPredictionPagesFlow.value.isEmpty()) {
+                    lastPredictionCursor = docs.lastOrNull()
+                    val fullPage = docs.size >= PREDICTIONS_PAGE_SIZE
+                    predictionPagesExhausted = !fullPage
+                    _hasMorePredictions.value = fullPage
+                }
                 if (snap != null && !(snap.metadata.isFromCache && parsed.isEmpty())) {
-                    saveLocalPredictions(parsed)
+                    saveLocalPredictions(mergeUniquePredictionPages(parsed, olderPredictionPagesFlow.value))
                 }
                 trySend(parsed)
             }
         awaitClose { reg.remove() }
+    }
+
+    /**
+     * Cursor-paginated loader (`startAfter(lastPredictionCursor).limit(PREDICTIONS_PAGE_SIZE)`)
+     * for loading older price predictions on demand.
+     */
+    suspend fun loadMorePricePredictions(): Result<Int> = withContext(Dispatchers.IO) {
+        val uid = firebaseAuth?.currentUser?.uid
+        val db = firestore
+        val cursor = lastPredictionCursor
+        if (uid.isNullOrBlank() || db == null || cursor == null || predictionPagesExhausted || _isLoadingMorePredictions.value) {
+            return@withContext Result.success(0)
+        }
+        val path = "users/$uid/pricePredictions"
+        _isLoadingMorePredictions.value = true
+        try {
+            val snap = db.collection("users").document(uid).collection("pricePredictions")
+                .orderBy("createdAtMillis", Query.Direction.DESCENDING)
+                .startAfter(cursor)
+                .limit(PREDICTIONS_PAGE_SIZE)
+                .get()
+                .await()
+            val docs = snap.documents
+            val parsed = docs.mapNotNull { docToPrediction(it) }
+            if (docs.isNotEmpty()) {
+                lastPredictionCursor = docs.last()
+                olderPredictionPagesFlow.value = mergeUniquePredictionPages(olderPredictionPagesFlow.value, parsed)
+            }
+            val hasMore = docs.size >= PREDICTIONS_PAGE_SIZE
+            predictionPagesExhausted = !hasMore
+            _hasMorePredictions.value = hasMore
+            Result.success(parsed.size)
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestore(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) handleFirestoreError(fsEx, OperationType.LIST, path)
+            Result.failure(fsEx ?: e)
+        } finally {
+            _isLoadingMorePredictions.value = false
+        }
+    }
+
+    /**
+     * Composite-index backed query (`pricePredictions: tvSymbol ASC, createdAtMillis DESC`) for
+     * fetching prediction history scoped to a single asset.
+     */
+    suspend fun fetchPredictionsForAsset(
+        tvSymbol: String,
+        limit: Long = PREDICTIONS_PAGE_SIZE
+    ): List<PricePredictionRecord> = withContext(Dispatchers.IO) {
+        val uid = firebaseAuth?.currentUser?.uid
+        val db = firestore
+        if (uid.isNullOrBlank() || db == null) {
+            return@withContext localPredictionsFlow.value.filter { it.tvSymbol == tvSymbol }
+        }
+        val path = "users/$uid/pricePredictions"
+        val safeLimit = limit.coerceIn(1L, 100L)
+        try {
+            val snap = db.collection("users").document(uid).collection("pricePredictions")
+                .whereEqualTo("tvSymbol", tvSymbol)
+                .orderBy("createdAtMillis", Query.Direction.DESCENDING)
+                .limit(safeLimit)
+                .get()
+                .await()
+            snap.documents.mapNotNull { docToPrediction(it) }
+        } catch (e: Exception) {
+            val fsEx = unwrapFirestore(e)
+            if (e is CancellationException && fsEx == null) throw e
+            if (fsEx != null) handleFirestoreError(fsEx, OperationType.LIST, path)
+            localPredictionsFlow.value.filter { it.tvSymbol == tvSymbol }
+        }
     }
 
     suspend fun savePsychologyAnswer(questionId: String, optionId: String): Map<String, String> = withContext(Dispatchers.IO) {
@@ -1460,20 +1738,20 @@ class TradingFeaturesRepository(
             val uid = firebaseAuth?.currentUser?.uid
             val db = firestore
             if (!uid.isNullOrBlank() && db != null) {
-                for (evaluated in newlyEvaluated) {
-                    val docId = PortfolioRepository.sanitizeDocId(evaluated.id)
-                    if (docId.isBlank()) continue
-                    val path = "users/$uid/pricePredictions/$docId"
-                    try {
-                        db.collection("users").document(uid)
-                            .collection("pricePredictions").document(docId)
-                            .update(buildEvaluatePredictionPayload(evaluated))
-                            .await()
-                    } catch (e: Exception) {
-                        val fsEx = unwrapFirestore(e)
-                        if (e is CancellationException && fsEx == null) throw e
-                        if (fsEx != null) handleFirestoreError(fsEx, OperationType.UPDATE, path)
+                val path = "users/$uid/pricePredictions"
+                try {
+                    val col = db.collection("users").document(uid).collection("pricePredictions")
+                    val writer = FirestoreBatchWriter(db)
+                    for (evaluated in newlyEvaluated) {
+                        val docId = PortfolioRepository.sanitizeDocId(evaluated.id)
+                        if (docId.isBlank()) continue
+                        writer.update(col.document(docId), buildEvaluatePredictionPayload(evaluated))
                     }
+                    writer.commitAll()
+                } catch (e: Exception) {
+                    val fsEx = unwrapFirestore(e)
+                    if (e is CancellationException && fsEx == null) throw e
+                    if (fsEx != null) handleFirestoreError(fsEx, OperationType.UPDATE, path)
                 }
             }
         }

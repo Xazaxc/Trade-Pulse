@@ -898,29 +898,46 @@ private fun SettingsMarketPreferencesSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(CircleShape)
                         .background(tpColors.subtleSurface)
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .border(0.6.dp, tpColors.hairline, CircleShape)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     com.example.ui.theme.LiquidGlassMode.entries.forEach { mode ->
                         val selected = mode == liquidGlassMode
                         val pillBg by animateColorAsState(
-                            targetValue = if (selected) tpColors.cardBg else Color.Transparent,
+                            targetValue = if (selected) {
+                                if (isDark) tpColors.pillBg else Color.White
+                            } else {
+                                Color.Transparent
+                            },
                             animationSpec = tween(180),
                             label = "glassModePillBg_${mode.name}"
                         )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 38.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(pillBg)
+                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 42.dp)
+                                .clip(CircleShape)
+                                .background(pillBg, CircleShape)
+                                .then(
+                                    if (selected) {
+                                        Modifier.border(
+                                            width = 0.6.dp,
+                                            color = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.06f),
+                                            shape = CircleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .clickable {
                                     haptics.selectionTick()
                                     onSelectLiquidGlassMode(mode)
                                 }
-                                .padding(vertical = 8.dp)
+                                .padding(horizontal = 8.dp, vertical = 9.dp)
                                 .testTag("liquid_glass_mode_${mode.name.lowercase()}"),
                             contentAlignment = Alignment.Center
                         ) {
@@ -930,7 +947,8 @@ private fun SettingsMarketPreferencesSection(
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (selected) tpColors.textPrimary else tpColors.textMuted
                                 ),
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -951,14 +969,15 @@ private fun SettingsMarketPreferencesSection(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .height(56.dp)
+                        .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
                                 if (isDark) listOf(Color(0xFF1C2738), Color(0xFF1E1E22), Color(0xFF182C21))
                                 else listOf(Color(0xFFDCEAFB), Color(0xFFEAECEF), Color(0xFFDCEEE2))
                             )
-                        ),
+                        )
+                        .border(0.6.dp, tpColors.hairline, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     LiquidGlassChromeSurface(

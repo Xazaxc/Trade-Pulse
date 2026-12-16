@@ -1114,8 +1114,8 @@ fun PortfolioScreen(
                 }
             }
 
-            // Apple HIG Liquid Glass Compartment Switcher (matches CalculatorScreen's LiquidGlassChromeSurface)
-            // Uses 2 balanced rows x 3 capsules on phones so every tab is spacious, legible, and 100% onscreen without horizontal scrolling.
+            // Apple HIG 2026 Detached Floating Liquid Glass Capsules (6 individually separated glass pills)
+            // Uses 2 airy rows x 3 capsules on phones and 1 row x 6 on landscape so each tab floats distinctly without fusing together.
             item(key = "portfolio_segmented_tabs") {
                 val tabSpecs = listOf(
                     (if (isId) "Kurva" else "Growth") to Icons.AutoMirrored.Rounded.ShowChart,
@@ -1126,152 +1126,96 @@ fun PortfolioScreen(
                     (if (isId) "Emas" else "Gold") to Icons.Rounded.Savings
                 )
 
-                if (isLandscape) {
+                val renderDetachedGlassTab: @Composable androidx.compose.foundation.layout.RowScope.(Int, String, androidx.compose.ui.graphics.vector.ImageVector) -> Unit = { index, title, icon ->
+                    val isSelected = selectedPortfolioTab == index
                     LiquidGlassChromeSurface(
                         shape = CircleShape,
                         cornerRadius = 50.dp,
-                        elevation = 7.dp,
-                        modifier = Modifier.fillMaxWidth()
+                        elevation = if (isSelected) 8.dp else 4.dp,
+                        tintColor = if (isSelected) tpColors.blueAccent else null,
+                        contentAlignment = Alignment.Center,
+                        onClick = {
+                            if (!isSelected) {
+                                haptics.selectionTick()
+                                setPortfolioTab(index)
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 44.dp)
+                            .testTag("portfolio_compartment_tab_$index")
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(5.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            tabSpecs.forEachIndexed { index, (title, icon) ->
-                                val isSelected = selectedPortfolioTab == index
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(42.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isSelected) {
-                                                Brush.horizontalGradient(
-                                                    if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                                    else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
-                                                )
-                                            } else {
-                                                Brush.horizontalGradient(
-                                                    listOf(
-                                                        if (tpColors.isDark) Color(0xFF2C2C2E) else Color(0xFFEFEFF4),
-                                                        if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF7F7FA)
-                                                    )
-                                                )
-                                            }
-                                        )
-                                        .clickable {
-                                            if (!isSelected) {
-                                                haptics.selectionTick()
-                                                setPortfolioTab(index)
-                                            }
-                                        }
-                                        .padding(horizontal = 8.dp)
-                                        .testTag("portfolio_compartment_tab_$index"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = icon,
-                                            contentDescription = null,
-                                            tint = if (isSelected) Color.White else tpColors.blueAccent,
-                                            modifier = Modifier.size(15.dp)
-                                        )
-                                        Text(
-                                            text = title,
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontSize = adaptive.constrainedBadgeSp(12f).sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) Color.White else tpColors.textPrimary
+                                .heightIn(min = 44.dp)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.background(
+                                            Brush.horizontalGradient(
+                                                if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                                                else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                                             ),
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis
+                                            CircleShape
                                         )
+                                    } else {
+                                        Modifier
                                     }
-                                }
+                                )
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (isSelected) Color.White else tpColors.blueAccent,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = adaptive.constrainedBadgeSp(11.5f).sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isSelected) Color.White else tpColors.textPrimary
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
-                } else {
-                    LiquidGlassChromeSurface(
-                        shape = RoundedCornerShape(24.dp),
-                        cornerRadius = 24.dp,
-                        elevation = 7.dp,
-                        modifier = Modifier.fillMaxWidth()
+                }
+
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            listOf(0..2, 3..5).forEach { range ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    range.forEach { index ->
-                                        val (title, icon) = tabSpecs[index]
-                                        val isSelected = selectedPortfolioTab == index
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(42.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (isSelected) {
-                                                        Brush.horizontalGradient(
-                                                            if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                                            else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
-                                                        )
-                                                    } else {
-                                                        Brush.horizontalGradient(
-                                                            listOf(
-                                                                if (tpColors.isDark) Color(0xFF2C2C2E) else Color(0xFFEFEFF4),
-                                                                if (tpColors.isDark) Color(0xFF1C1C1E) else Color(0xFFF7F7FA)
-                                                            )
-                                                        )
-                                                    }
-                                                )
-                                                .clickable {
-                                                    if (!isSelected) {
-                                                        haptics.selectionTick()
-                                                        setPortfolioTab(index)
-                                                    }
-                                                }
-                                                .padding(horizontal = 6.dp)
-                                                .testTag("portfolio_compartment_tab_$index"),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = icon,
-                                                    contentDescription = null,
-                                                    tint = if (isSelected) Color.White else tpColors.blueAccent,
-                                                    modifier = Modifier.size(15.dp)
-                                                )
-                                                Text(
-                                                    text = title,
-                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                        fontSize = adaptive.constrainedBadgeSp(12f).sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = if (isSelected) Color.White else tpColors.textPrimary
-                                                    ),
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                    }
+                        tabSpecs.forEachIndexed { index, (title, icon) ->
+                            renderDetachedGlassTab(index, title, icon)
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        listOf(0..2, 3..5).forEach { range ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                range.forEach { index ->
+                                    val (title, icon) = tabSpecs[index]
+                                    renderDetachedGlassTab(index, title, icon)
                                 }
                             }
                         }

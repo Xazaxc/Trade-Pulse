@@ -80,6 +80,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1078,268 +1079,272 @@ private fun DetailSectionTabBar(
         label = "detail_tab_lens_scale"
     )
 
-    val outerShape = CircleShape
+    val adaptive = TradePulseTheme.adaptive
     val lensShape = CircleShape
 
-    LiquidGlassChromeSurface(
+    // Detached Floating Liquid Glass Pills with continuous finger-slide/swipe droplet lens
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .testTag("detail_section_tab_bar"),
-        shape = outerShape,
-        cornerRadius = 26.dp,
-        elevation = 8.dp
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 4.dp, vertical = 4.dp)
-                .pointerInput(tabCount) {
-                    if (size.width <= 0 || tabCount <= 1) return@pointerInput
-                    val slotWidthPx = size.width.toFloat() / tabCount.toFloat()
-                    if (!slotWidthPx.isFinite() || slotWidthPx <= 1f) return@pointerInput
-                    val touchSlop = viewConfiguration.touchSlop
-                    val cancelMarginPx = 20.dp.toPx()
+            .height(50.dp)
+            .testTag("detail_section_tab_bar")
+            .pointerInput(tabCount) {
+                if (size.width <= 0 || tabCount <= 1) return@pointerInput
+                val slotWidthPx = size.width.toFloat() / tabCount.toFloat()
+                if (!slotWidthPx.isFinite() || slotWidthPx <= 1f) return@pointerInput
+                val touchSlop = viewConfiguration.touchSlop
+                val cancelMarginPx = 22.dp.toPx()
 
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val startX = down.position.x
-                        val startY = down.position.y
-                        val downTimeMs = down.uptimeMillis
-                        val downSlotIdx = (startX / slotWidthPx)
-                            .takeIf { it.isFinite() }
-                            ?.toInt()
-                            ?.coerceIn(0, tabCount - 1)
-                            ?: latestSelectedIndex
-                        var dragged = false
-                        var cancelled = false
-                        var movedBeyondTap = false
-                        var lastNotifiedIdx = latestSelectedIndex
-                        var lastStepChangeMs = downTimeMs
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val startX = down.position.x
+                    val startY = down.position.y
+                    val downTimeMs = down.uptimeMillis
+                    val downSlotIdx = (startX / slotWidthPx)
+                        .takeIf { it.isFinite() }
+                        ?.toInt()
+                        ?.coerceIn(0, tabCount - 1)
+                        ?: latestSelectedIndex
+                    var dragged = false
+                    var cancelled = false
+                    var movedBeyondTap = false
+                    var lastNotifiedIdx = latestSelectedIndex
+                    var lastStepChangeMs = downTimeMs
 
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
 
-                            if (!change.pressed) {
-                                val insideBounds =
-                                    change.position.y >= -cancelMarginPx &&
-                                        change.position.y <= size.height + cancelMarginPx &&
-                                        change.position.x >= -cancelMarginPx &&
-                                        change.position.x <= size.width + cancelMarginPx
+                        if (!change.pressed) {
+                            val insideBounds =
+                                change.position.y >= -cancelMarginPx &&
+                                    change.position.y <= size.height + cancelMarginPx &&
+                                    change.position.x >= -cancelMarginPx &&
+                                    change.position.x <= size.width + cancelMarginPx
 
-                                val releaseIdx = when {
-                                    cancelled || !insideBounds -> latestSelectedIndex
-                                    dragged -> lastNotifiedIdx
-                                    !movedBeyondTap -> {
-                                        val upSlotIdx = (change.position.x / slotWidthPx)
-                                            .takeIf { it.isFinite() }
-                                            ?.toInt()
-                                            ?.coerceIn(0, tabCount - 1)
-                                            ?: latestSelectedIndex
-                                        if (upSlotIdx == downSlotIdx) upSlotIdx else latestSelectedIndex
-                                    }
-                                    else -> latestSelectedIndex
+                            val releaseIdx = when {
+                                cancelled || !insideBounds -> latestSelectedIndex
+                                dragged -> lastNotifiedIdx
+                                !movedBeyondTap -> {
+                                    val upSlotIdx = (change.position.x / slotWidthPx)
+                                        .takeIf { it.isFinite() }
+                                        ?.toInt()
+                                        ?.coerceIn(0, tabCount - 1)
+                                        ?: latestSelectedIndex
+                                    if (upSlotIdx == downSlotIdx) upSlotIdx else latestSelectedIndex
                                 }
+                                else -> latestSelectedIndex
+                            }
 
-                                val shouldCommit = !cancelled && insideBounds && (
-                                    (dragged && releaseIdx != latestSelectedIndex) ||
-                                        (!dragged && !movedBeyondTap && releaseIdx == downSlotIdx && releaseIdx != latestSelectedIndex)
+                            val shouldCommit = !cancelled && insideBounds && (
+                                (dragged && releaseIdx != latestSelectedIndex) ||
+                                    (!dragged && !movedBeyondTap && releaseIdx == downSlotIdx && releaseIdx != latestSelectedIndex)
+                                )
+
+                            isDragging = false
+                            dragPreviewIndex = releaseIdx
+                            if (shouldCommit) {
+                                haptics.selectionTick()
+                                latestOnSelectTab(tabs[releaseIdx].first)
+                            }
+                            scope.launch {
+                                val safeTarget = releaseIdx.toFloat().coerceIn(0f, (tabCount - 1).toFloat())
+                                if (prefersReducedMotion) {
+                                    pillPosition.snapTo(safeTarget)
+                                } else {
+                                    pillPosition.animateTo(
+                                        targetValue = safeTarget,
+                                        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 250f)
                                     )
-
-                                isDragging = false
-                                dragPreviewIndex = releaseIdx
-                                if (shouldCommit) {
-                                    haptics.selectionTick()
-                                    latestOnSelectTab(tabs[releaseIdx].first)
                                 }
-                                scope.launch {
-                                    val safeTarget = releaseIdx.toFloat().coerceIn(0f, (tabCount - 1).toFloat())
-                                    if (prefersReducedMotion) {
-                                        pillPosition.snapTo(safeTarget)
-                                    } else {
-                                        pillPosition.animateTo(
-                                            targetValue = safeTarget,
-                                            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.80f, stiffness = 250f)
-                                        )
-                                    }
+                            }
+                            break
+                        }
+
+                        val dx = change.position.x - startX
+                        val dy = change.position.y - startY
+
+                        if (kotlin.math.abs(dx) > touchSlop * 1.05f || kotlin.math.abs(dy) > touchSlop * 1.05f) {
+                            movedBeyondTap = true
+                        }
+
+                        if (!dragged && !cancelled &&
+                            kotlin.math.abs(dy) > touchSlop * 1.15f &&
+                            kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.15f
+                        ) {
+                            cancelled = true
+                        }
+
+                        if (!dragged && !cancelled &&
+                            kotlin.math.abs(dx) > touchSlop * 1.25f &&
+                            kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.3f
+                        ) {
+                            dragged = true
+                            isDragging = true
+                            lastNotifiedIdx = latestSelectedIndex
+                            haptics.selectionTick()
+                        }
+
+                        if (dragged) {
+                            change.consume()
+                            val rawSlot = ((change.position.x / slotWidthPx) - 0.5f)
+                                .takeIf { it.isFinite() }
+                                ?.coerceIn(0f, (tabCount - 1).toFloat())
+                                ?: lastNotifiedIdx.toFloat()
+                            val currentVisual = pillPosition.value.takeIf { it.isFinite() }
+                                ?: lastNotifiedIdx.toFloat()
+                            val dampedSlot = (currentVisual + (rawSlot - currentVisual) * 0.36f)
+                                .coerceIn(0f, (tabCount - 1).toFloat())
+                            scope.launch { pillPosition.snapTo(dampedSlot) }
+
+                            val deltaFromActive = rawSlot - lastNotifiedIdx.toFloat()
+                            val canStep = (change.uptimeMillis - lastStepChangeMs) >= 45L
+                            val hoveredIdx = if (canStep) {
+                                when {
+                                    deltaFromActive > 0.48f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
+                                    deltaFromActive < -0.48f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
+                                    else -> lastNotifiedIdx
                                 }
-                                break
+                            } else {
+                                lastNotifiedIdx
                             }
-
-                            val dx = change.position.x - startX
-                            val dy = change.position.y - startY
-
-                            if (kotlin.math.abs(dx) > touchSlop * 1.05f || kotlin.math.abs(dy) > touchSlop * 1.05f) {
-                                movedBeyondTap = true
-                            }
-
-                            if (!dragged && !cancelled &&
-                                kotlin.math.abs(dy) > touchSlop * 1.15f &&
-                                kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.15f
-                            ) {
-                                cancelled = true
-                            }
-
-                            if (!dragged && !cancelled &&
-                                kotlin.math.abs(dx) > touchSlop * 1.3f &&
-                                kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.35f
-                            ) {
-                                dragged = true
-                                isDragging = true
-                                lastNotifiedIdx = latestSelectedIndex
+                            if (hoveredIdx != lastNotifiedIdx) {
+                                lastNotifiedIdx = hoveredIdx
+                                lastStepChangeMs = change.uptimeMillis
+                                dragPreviewIndex = hoveredIdx
                                 haptics.selectionTick()
                             }
-
-                            if (dragged) {
-                                change.consume()
-                                val rawSlot = ((change.position.x / slotWidthPx) - 0.5f)
-                                    .takeIf { it.isFinite() }
-                                    ?.coerceIn(0f, (tabCount - 1).toFloat())
-                                    ?: lastNotifiedIdx.toFloat()
-                                val currentVisual = pillPosition.value.takeIf { it.isFinite() }
-                                    ?: lastNotifiedIdx.toFloat()
-                                val dampedSlot = (currentVisual + (rawSlot - currentVisual) * 0.34f)
-                                    .coerceIn(0f, (tabCount - 1).toFloat())
-                                scope.launch { pillPosition.snapTo(dampedSlot) }
-
-                                val deltaFromActive = rawSlot - lastNotifiedIdx.toFloat()
-                                val canStep = (change.uptimeMillis - lastStepChangeMs) >= 45L
-                                val hoveredIdx = if (canStep) {
-                                    when {
-                                        deltaFromActive > 0.48f -> (lastNotifiedIdx + 1).coerceIn(0, tabCount - 1)
-                                        deltaFromActive < -0.48f -> (lastNotifiedIdx - 1).coerceIn(0, tabCount - 1)
-                                        else -> lastNotifiedIdx
-                                    }
-                                } else {
-                                    lastNotifiedIdx
-                                }
-                                if (hoveredIdx != lastNotifiedIdx) {
-                                    lastNotifiedIdx = hoveredIdx
-                                    lastStepChangeMs = change.uptimeMillis
-                                    dragPreviewIndex = hoveredIdx
-                                    haptics.selectionTick()
-                                }
-                            }
                         }
                     }
-                }
-        ) {
-            val slotWidthDp = maxWidth / tabCount
-            val slotWidthPx = with(density) { slotWidthDp.toPx() }
-            val activeIdx = if (isDragging) dragPreviewIndex else currentSelectedIndex
-            val safePillPos = pillPosition.value.takeIf { it.isFinite() }
-                ?.coerceIn(0f, (tabCount - 1).coerceAtLeast(0).toFloat())
-                ?: currentSelectedIndex.toFloat()
-
-            // Sliding WWDC25 Liquid Glass Capsule Lens
-            Box(
-                modifier = Modifier
-                    .offset {
-                        androidx.compose.ui.unit.IntOffset(
-                            x = (safePillPos * slotWidthPx).roundToInt(),
-                            y = 0
-                        )
-                    }
-                    .width(slotWidthDp)
-                    .fillMaxHeight()
-                    .graphicsLayer {
-                        scaleX = lensScale
-                        scaleY = lensScale
-                    }
-                    .clip(lensShape)
-                    .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = if (isDark) {
-                                listOf(
-                                    Color(0xFF2C2C2E),
-                                    Color(0xFF222224)
-                                )
-                            } else {
-                                listOf(
-                                    Color.White,
-                                    Color(0xFFFAFAFC)
-                                )
-                            }
-                        )
-                    )
-            ) {
-                androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                    val r = size.height / 2f
-                    drawRoundRect(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = if (isDark) {
-                                listOf(
-                                    Color.White.copy(alpha = 0.22f),
-                                    Color.White.copy(alpha = 0.06f)
-                                )
-                            } else {
-                                listOf(
-                                    Color.White,
-                                    Color(0xFFD1D1D6).copy(alpha = 0.65f)
-                                )
-                            }
-                        ),
-                        topLeft = androidx.compose.ui.geometry.Offset(0.6f, 0.6f),
-                        size = androidx.compose.ui.geometry.Size(
-                            (size.width - 1.2f).coerceAtLeast(0f),
-                            (size.height - 1.2f).coerceAtLeast(0f)
-                        ),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
-                    )
                 }
             }
+    ) {
+        val availableWidth = maxWidth
+        val gapDp = if (availableWidth < 360.dp) 6.dp else 8.dp
+        val totalGapDp = gapDp * (tabCount - 1)
+        val slotWidthDp = ((availableWidth - totalGapDp) / tabCount).coerceAtLeast(48.dp)
+        val slotWidthPx = with(density) { slotWidthDp.toPx() }
+        val gapPx = with(density) { gapDp.toPx() }
+        val slotStepPx = slotWidthPx + gapPx
+        val activeIdx = if (isDragging) dragPreviewIndex else currentSelectedIndex
+        val safePillPos = pillPosition.value.takeIf { it.isFinite() }
+            ?.coerceIn(0f, (tabCount - 1).coerceAtLeast(0).toFloat())
+            ?: currentSelectedIndex.toFloat()
 
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                tabs.forEachIndexed { idx, (tab, label) ->
-                    val isSelected = idx == activeIdx
-                    val textColor = if (isSelected) {
-                        if (isDark) Color.White else tpColors.blueAccent
-                    } else {
-                        tpColors.textMuted
-                    }
+        // Layer 1: 4 Individually Separated Floating Liquid Glass Capsules (never fused together)
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(gapDp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { idx, _ ->
+                LiquidGlassChromeSurface(
+                    shape = CircleShape,
+                    cornerRadius = 50.dp,
+                    elevation = if (idx == activeIdx) 7.dp else 4.dp,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
+                    Spacer(Modifier.fillMaxSize())
+                }
+            }
+        }
 
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .testTag("detail_tab_${tab.name.lowercase()}")
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (tab == DetailSectionTab.AI_INSIGHT) {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = if (isSelected) tpColors.blueAccent else tpColors.textMuted,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
+        // Layer 2: Continuous Sliding Liquid Glass Active Droplet Lens gliding across the separated capsules
+        Box(
+            modifier = Modifier
+                .offset {
+                    androidx.compose.ui.unit.IntOffset(
+                        x = (safePillPos * slotStepPx).roundToInt(),
+                        y = 0
+                    )
+                }
+                .width(slotWidthDp)
+                .fillMaxHeight()
+                .graphicsLayer {
+                    scaleX = lensScale
+                    scaleY = lensScale
+                }
+                .clip(lensShape)
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        colors = if (isDark) {
+                            listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
+                        } else {
+                            listOf(Color(0xFF007AFF), Color(0xFF0055D4))
                         }
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 12.5.sp,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                color = textColor
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    )
+                )
+        ) {
+            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                val r = size.height / 2f
+                drawRoundRect(
+                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.42f),
+                            Color.White.copy(alpha = 0.08f)
                         )
-                        if (tab == DetailSectionTab.NEWS && newsCount > 0) {
-                            Spacer(Modifier.width(4.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(5.5.dp)
-                                    .clip(CircleShape)
-                                    .background(AppleGreen)
-                            )
-                        }
+                    ),
+                    topLeft = androidx.compose.ui.geometry.Offset(0.75f, 0.75f),
+                    size = androidx.compose.ui.geometry.Size(
+                        (size.width - 1.5f).coerceAtLeast(0f),
+                        (size.height - 1.5f).coerceAtLeast(0f)
+                    ),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+                )
+            }
+        }
+
+        // Layer 3: Crisp Labels aligned over the 4 detached glass pills
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(gapDp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { idx, (tab, label) ->
+                val isSelected = idx == activeIdx
+                val textColor = if (isSelected) Color.White else tpColors.textPrimary
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .testTag("detail_tab_${tab.name.lowercase()}")
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (tab == DetailSectionTab.AI_INSIGHT && availableWidth >= 360.dp) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = if (isSelected) Color.White else tpColors.blueAccent,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(Modifier.width(3.dp))
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = adaptive.constrainedBadgeSp(if (availableWidth < 360.dp) 10.5f else 11.5f).sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            color = textColor,
+                            letterSpacing = (-0.15).sp
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (tab == DetailSectionTab.NEWS && newsCount > 0) {
+                        Spacer(Modifier.width(3.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(5.dp)
+                                .clip(CircleShape)
+                                .background(if (isSelected) Color.White else AppleGreen)
+                        )
                     }
                 }
             }
@@ -2471,63 +2476,84 @@ private fun UnifiedAssetSummaryCard(
                             )
                         }
                         Spacer(Modifier.width(TechnicalCardLayoutTokens.HeaderIconGap))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = if (isId) "Ringkasan Cerdas" else "Smart Summary",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = tpColors.textPrimary
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                LiquidGlassChromeSurface(
-                                    modifier = Modifier.testTag("detail_strategy_mode_badge"),
-                                    shape = CircleShape,
-                                    cornerRadius = 50.dp,
-                                    elevation = 3.dp,
-                                    tintColor = tpColors.blueAccent,
-                                    onClick = {
-                                        haptics.selectionTick()
-                                        onToggleStrategyMode()
-                                    }
-                                ) {
-                                    Text(
-                                        text = if (strategyMode == StrategyMode.INVESTING) "Investing" else "Trading",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = adaptive.constrainedBadgeSp(10f).sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = tpColors.blueOnSoft
-                                        ),
-                                        maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = if (isId) "Ringkasan Cerdas" else "Smart Summary",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-0.2).sp,
+                                    color = tpColors.textPrimary
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             val validation = aiValidation
                             val statusSubtitle = when {
                                 validation?.fromCache == true && validation.checkedAt.isNotBlank() ->
                                     if (isId) "Terverifikasi • ${validation.checkedAt}" else "Verified • ${validation.checkedAt}"
                                 validation != null && validation.checkedAt.isNotBlank() ->
-                                    if (isId) "Feed Bursa Live • ${validation.checkedAt}" else "Live Exchange • ${validation.checkedAt}"
+                                    if (isId) "Live • ${validation.checkedAt}" else "Live • ${validation.checkedAt}"
                                 aiFromCache && aiUpdatedAt.isNotBlank() ->
                                     if (isId) "Tersimpan • $aiUpdatedAt" else "Saved • $aiUpdatedAt"
                                 else ->
-                                    if (isId) "Sintesis Kuantitatif & Rencana Eksekusi" else "Quantitative Synthesis & Action Plan"
+                                    if (isId) "Sintesis Kuantitatif" else "Quant Synthesis"
                             }
-                            Text(
-                                text = statusSubtitle,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = tpColors.textMuted,
-                                    fontSize = 11.sp
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            haptics.selectionTick()
+                                            onToggleStrategyMode()
+                                        }
+                                        .testTag("detail_strategy_mode_badge"),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(tpColors.blueSoft)
+                                            .border(
+                                                width = 0.6.dp,
+                                                color = tpColors.blueAccent.copy(alpha = 0.28f),
+                                                shape = CircleShape
+                                            )
+                                            .padding(horizontal = 8.dp, vertical = 2.5.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = if (strategyMode == StrategyMode.INVESTING) "Investing" else "Trading",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.5.sp,
+                                                lineHeight = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                letterSpacing = 0.sp,
+                                                color = tpColors.blueOnSoft
+                                            ),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = statusSubtitle,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = tpColors.textMuted,
+                                        fontSize = 10.sp
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                            }
                         }
                     }
 

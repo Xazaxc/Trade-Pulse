@@ -491,15 +491,15 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         GemmaBackgroundEngine.attachPersistenceHook { snapshotJson ->
             preferencesStore.saveGemmaBgSnapshotJson(snapshotJson)
         }
-        preferencesStore.load().let { saved ->
-            GemmaBackgroundEngine.applyPersistedConfig(
-                enabled = saved.gemmaBgEnabled,
-                rolesMask = saved.gemmaBgRolesMask,
-                snapshotJson = saved.gemmaBgSnapshotJson
-            )
-        }
         viewModelScope.launch(Dispatchers.IO) {
             val appCtx = application.applicationContext
+            preferencesStore.load().let { saved ->
+                GemmaBackgroundEngine.applyPersistedConfig(
+                    enabled = saved.gemmaBgEnabled,
+                    rolesMask = saved.gemmaBgRolesMask,
+                    snapshotJson = saved.gemmaBgSnapshotJson
+                )
+            }
             AppTelemetryStore.init(appCtx)
             AppWideTrafficAndLagSelfHealer.initializeForDevice(appCtx)
             runCatching { cloudBackupRepository.addAuthStateListener(cloudAuthStateListener) }
@@ -2704,9 +2704,10 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                 val learnCooldownOk = (nowLearnMs - lastAutonomousLearnMillis) >= 90_000L
                 if (learnCooldownOk && deferredLearningJob?.isActive != true && !_liveLearningState.value.isTraining) {
                     deferredLearningJob = viewModelScope.launch(Dispatchers.IO) {
-                        if (lastAutonomousLearnMillis == 0L) delay(2_000L)
+                        if (lastAutonomousLearnMillis == 0L) delay(6_000L)
+                        // Run instant on-device ML calibration without firing competing cold-start Gemini calls
                         executeAutonomousLearningCycle(
-                            allowCloudDistillation = !silent,
+                            allowCloudDistillation = false,
                             enrichMissingCandles = false
                         )
                         CacheOffloadScheduler.checkAndEnqueueIfOverLimit(
@@ -2750,7 +2751,7 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
     fun refreshMarketSentiment(force: Boolean = false) {
         val lang = _uiState.value.language
         sentimentJob?.cancel()
-        sentimentJob = viewModelScope.launch {
+        sentimentJob = viewModelScope.launch(Dispatchers.IO) {
             if (!force) {
                 val now = System.currentTimeMillis()
                 val currentReport = (_uiState.value.sentimentState as? MarketSentimentUiState.Success)?.report
@@ -4971,6 +4972,10 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
         }
         lastGemmaBgCycleMillis = nowMs
         gemmaBackgroundJob = viewModelScope.launch(Dispatchers.IO) {
+            if (!forceRun) {
+                // Stagger automatic macro cycle slightly so startup sentiment & quotes settle first
+                delay(4_000L)
+            }
             val snap = _uiState.value
             val mergedSnaps = cachedSnapshots.value + snap.snapshots
             GemmaBackgroundEngine.runBackgroundCycle(
@@ -4980,7 +4985,9 @@ class TradePulseViewModel(application: Application) : AndroidViewModel(applicati
                 usdToIdrRate = snap.usdToIdrRate,
                 runSource = if (forceRun) "Manual" else "MarketSync",
                 forceRun = forceRun,
-                cloudDistillFn = { prompt -> geminiAiService.distillBackgroundMacroTheme(prompt) }
+                cloudDistillFn = if (forceRun) {
+                    { prompt -> geminiAiService.distillBackgroundMacroTheme(prompt) }
+                } else null
             )
             analyzedStockCache.clear()
             val ctx = getApplication<Application>().applicationContext

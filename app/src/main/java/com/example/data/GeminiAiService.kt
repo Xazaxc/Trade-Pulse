@@ -33,13 +33,18 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 import android.util.Log
@@ -61,7 +66,7 @@ data class RoutePlan(
 class DualModelQuotaRouter(
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val rpmCooldownMs: Long = 25_000L,
-    private val transientCooldownMs: Long = 8_000L,
+    private val transientCooldownMs: Long = 20_000L,
     private val unavailableCooldownMs: Long = 45_000L,
     private val projectBillingCooldownMs: Long = 5 * 60_000L,
     private val liteMinSpacingMs: Long = 500L,
@@ -262,6 +267,9 @@ class GeminiAiService {
         private const val REBALANCE_CLOUD_TIMEOUT_MS = 22_000L
         private const val TIMESFM_CLOUD_TIMEOUT_MS = 25_000L
         private val quotaRouter = DualModelQuotaRouter()
+        // Serialize cloud Gemini requests to prevent cold-start thundering-herd 503 overloads
+        private val cloudCallSemaphore = Semaphore(permits = 1)
+        private val activeInteractiveRequests = AtomicInteger(0)
 
         @Volatile
         var lastCloudErrorSummary: String? = null
@@ -307,28 +315,30 @@ class GeminiAiService {
         model: GenerativeModel,
         prompt: String,
         timeoutMs: Long
-    ): Pair<String, List<GroundedSource>> {
-        return withTimeout(timeoutMs) {
-            val sb = StringBuilder()
-            val sources = LinkedHashMap<String, GroundedSource>()
-            model.generateContentStream(prompt).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    sb.append(delta)
-                }
-                chunk.candidates.firstOrNull()
-                    ?.groundingMetadata
-                    ?.groundingChunks
-                    ?.forEach { gChunk ->
-                        val web = gChunk.web
-                        val uri = web?.uri?.takeIf { it.startsWith("http", ignoreCase = true) }
-                        val title = web?.title?.takeIf { it.isNotBlank() } ?: uri
-                        if (uri != null && title != null) {
-                            sources.putIfAbsent(uri.lowercase(Locale.US), GroundedSource(title = title, url = uri))
-                        }
+    ): Pair<String, List<GroundedSource>> = withContext(Dispatchers.IO) {
+        cloudCallSemaphore.withPermit {
+            withTimeout(timeoutMs) {
+                val sb = StringBuilder()
+                val sources = LinkedHashMap<String, GroundedSource>()
+                model.generateContentStream(prompt).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        sb.append(delta)
                     }
+                    chunk.candidates.firstOrNull()
+                        ?.groundingMetadata
+                        ?.groundingChunks
+                        ?.forEach { gChunk ->
+                            val web = gChunk.web
+                            val uri = web?.uri?.takeIf { it.startsWith("http", ignoreCase = true) }
+                            val title = web?.title?.takeIf { it.isNotBlank() } ?: uri
+                            if (uri != null && title != null) {
+                                sources.putIfAbsent(uri.lowercase(Locale.US), GroundedSource(title = title, url = uri))
+                            }
+                        }
+                }
+                sb.toString().trim() to sources.values.toList()
             }
-            sb.toString().trim() to sources.values.toList()
         }
     }
 
@@ -337,7 +347,17 @@ class GeminiAiService {
         val msg = raw.lowercase(Locale.US)
         val summary = "${slot.displayName}: ${raw.ifBlank { err::class.java.simpleName }.take(140)}"
         lastCloudErrorSummary = summary
-        Log.e(LOG_TAG, "[$context] slot=${slot.modelId} failed: ${err::class.java.simpleName}: $raw", err)
+        val isTransientOverloadOrTimeout = err is TimeoutCancellationException ||
+            msg.contains("overloaded") ||
+            msg.contains("503") ||
+            msg.contains("temporarily unavailable") ||
+            msg.contains("timed out") ||
+            msg.contains("timeout")
+        if (isTransientOverloadOrTimeout) {
+            Log.w(LOG_TAG, "[$context] slot=${slot.modelId} transient failover: ${err::class.java.simpleName}: ${raw.take(120)}")
+        } else {
+            Log.e(LOG_TAG, "[$context] slot=${slot.modelId} failed: ${err::class.java.simpleName}: $raw", err)
+        }
         when {
             msg.contains("billing") || msg.contains("blaze") || msg.contains("payment") -> {
                 quotaRouter.markProjectBillingRequired()
@@ -652,23 +672,26 @@ class GeminiAiService {
         preferLiteFirst: Boolean = false,
         useSearchGrounding: Boolean = true,
         timeoutMs: Long = HYBRID_CLOUD_TIMEOUT_MS,
-        maxTokens: Int = 520
-    ): GroundedInferenceResult? {
-        awaitAppCheckWarmupIfNeeded()
-        val plan = quotaRouter.planCandidates(
-            preferLiteFirst = preferLiteFirst,
-            allowForceProbeWhenCoolingDown = true
-        )
-        val eligibleSlots = plan.candidates
-        if (eligibleSlots.isEmpty()) return null
+        maxTokens: Int = 520,
+        allowForceProbe: Boolean = false
+    ): GroundedInferenceResult? = withContext(Dispatchers.IO) {
+        activeInteractiveRequests.incrementAndGet()
+        try {
+            awaitAppCheckWarmupIfNeeded()
+            val plan = quotaRouter.planCandidates(
+                preferLiteFirst = preferLiteFirst,
+                allowForceProbeWhenCoolingDown = allowForceProbe
+            )
+            val eligibleSlots = plan.candidates
+            if (eligibleSlots.isEmpty()) return@withContext null
 
-        for ((idx, slot) in eligibleSlots.withIndex()) {
-            if (!quotaRouter.tryAcquireSlot(slot, plan.isForceProbe)) continue
-            val attemptTimeoutMs = if (idx == 0) {
-                timeoutMs.coerceAtLeast(PRIMARY_ATTEMPT_TIMEOUT_MS)
-            } else {
-                FALLBACK_ATTEMPT_TIMEOUT_MS
-            }
+            for ((idx, slot) in eligibleSlots.withIndex()) {
+                if (!quotaRouter.tryAcquireSlot(slot, plan.isForceProbe)) continue
+                val attemptTimeoutMs = if (idx == 0) {
+                    timeoutMs.coerceAtMost(PRIMARY_ATTEMPT_TIMEOUT_MS)
+                } else {
+                    FALLBACK_ATTEMPT_TIMEOUT_MS.coerceAtMost(28_000L)
+                }
             try {
                 val model = when (slot) {
                     AiModelSlot.PRIMARY -> if (useSearchGrounding) groundedResearchModel else primaryResearchModel
@@ -683,7 +706,7 @@ class GeminiAiService {
                     com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
                         approxBytes = (prompt.length + text.length).toLong().coerceAtLeast(1_024L)
                     )
-                    return GroundedInferenceResult(slot = slot, text = text, webSources = webChunks)
+                    return@withContext GroundedInferenceResult(slot = slot, text = text, webSources = webChunks)
                 }
             } catch (tce: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
@@ -705,7 +728,7 @@ class GeminiAiService {
                         lastCloudErrorSummary = null
                         lastSuccessfulModelLabel = slot.displayName
                         GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
-                        return GroundedInferenceResult(slot = slot, text = directText, webSources = emptyList())
+                        return@withContext GroundedInferenceResult(slot = slot, text = directText, webSources = emptyList())
                     }
                 }
             } catch (ce: CancellationException) {
@@ -730,7 +753,7 @@ class GeminiAiService {
                         com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
                             approxBytes = (prompt.length + fallbackText.length).toLong().coerceAtLeast(1_024L)
                         )
-                        return GroundedInferenceResult(slot = slot, text = fallbackText, webSources = emptyList())
+                        return@withContext GroundedInferenceResult(slot = slot, text = fallbackText, webSources = emptyList())
                     }
                 } else if (slot == AiModelSlot.LITE && isThinkingConfigUnsupportedError(e)) {
                     val noThinkText = try {
@@ -751,91 +774,90 @@ class GeminiAiService {
                         com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
                             approxBytes = (prompt.length + noThinkText.length).toLong().coerceAtLeast(1_024L)
                         )
-                        return GroundedInferenceResult(slot = slot, text = noThinkText, webSources = emptyList())
+                        return@withContext GroundedInferenceResult(slot = slot, text = noThinkText, webSources = emptyList())
                     }
                 }
                 recordCloudError(slot, e, "tryRequestGroundedCloudSynthesis")
-                if (quotaRouter.isInProjectBillingCooldown()) return null
+                if (quotaRouter.isInProjectBillingCooldown()) return@withContext null
             }
         }
-        return null
+        return@withContext null
+        } finally {
+            activeInteractiveRequests.decrementAndGet()
+        }
     }
 
     private suspend fun tryRequestCloudSynthesis(
         prompt: String,
         preferLiteFirst: Boolean = true,
         timeoutMs: Long = HYBRID_CLOUD_TIMEOUT_MS,
-        maxTokens: Int = 180
+        maxTokens: Int = 180,
+        allowForceProbe: Boolean = false
     ): CloudSynthesisResult? {
         val grounded = tryRequestGroundedCloudSynthesis(
             prompt = prompt,
             preferLiteFirst = preferLiteFirst,
             useSearchGrounding = false,
             timeoutMs = timeoutMs,
-            maxTokens = maxTokens
+            maxTokens = maxTokens,
+            allowForceProbe = allowForceProbe
         )
         return grounded?.let { CloudSynthesisResult(it.slot, it.text, it.customEngineLabel) }
     }
 
-    suspend fun distillBackgroundMacroTheme(prompt: String): String? {
-        if (quotaRouter.isInProjectBillingCooldown()) return null
+    suspend fun distillBackgroundMacroTheme(prompt: String): String? = withContext(Dispatchers.IO) {
+        // Yield immediately to interactive user AI requests or active server-overload cooldowns
+        if (activeInteractiveRequests.get() > 0 || quotaRouter.isInProjectBillingCooldown()) {
+            return@withContext null
+        }
         awaitAppCheckWarmupIfNeeded()
-        if (quotaRouter.tryAcquireSlot(AiModelSlot.LITE, forceProbe = false)) {
-            val direct = try {
-                val (text, _) = collectModelStreamText(ultraLiteJudgeModel, prompt, 20_000L)
-                if (text.length >= 18) {
+        if (activeInteractiveRequests.get() > 0) return@withContext null
+        if (!quotaRouter.tryAcquireSlot(AiModelSlot.LITE, forceProbe = false)) {
+            return@withContext null
+        }
+        try {
+            val (text, _) = collectModelStreamText(ultraLiteJudgeModel, prompt, 12_000L)
+            if (text.length >= 18) {
+                quotaRouter.markSuccess(AiModelSlot.LITE)
+                lastCloudErrorSummary = null
+                lastSuccessfulModelLabel = AiModelSlot.LITE.displayName
+                GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
+                com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
+                    approxBytes = (prompt.length + text.length).toLong().coerceAtLeast(512L)
+                )
+                text
+            } else {
+                null
+            }
+        } catch (tce: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            recordCloudError(AiModelSlot.LITE, tce, "distillBackgroundMacroTheme:timeout")
+            null
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Throwable) {
+            if (isThinkingConfigUnsupportedError(e)) {
+                val retryText = try {
+                    collectModelStreamText(ultraLiteNoThinkingModel, prompt, 12_000L).first
+                } catch (innerTce: TimeoutCancellationException) {
+                    currentCoroutineContext().ensureActive()
+                    ""
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Throwable) {
+                    ""
+                }
+                if (retryText.length >= 18) {
                     quotaRouter.markSuccess(AiModelSlot.LITE)
                     lastCloudErrorSummary = null
                     lastSuccessfulModelLabel = AiModelSlot.LITE.displayName
                     GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
-                    com.example.data.local.AppTelemetryStore.recordCloudOrAiExchange(
-                        approxBytes = (prompt.length + text.length).toLong().coerceAtLeast(512L)
-                    )
-                    text
-                } else {
-                    null
+                    return@withContext retryText
                 }
-            } catch (tce: TimeoutCancellationException) {
-                currentCoroutineContext().ensureActive()
-                recordCloudError(AiModelSlot.LITE, tce, "distillBackgroundMacroTheme:timeout")
-                null
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Throwable) {
-                if (isThinkingConfigUnsupportedError(e)) {
-                    val retryText = try {
-                        collectModelStreamText(ultraLiteNoThinkingModel, prompt, 18_000L).first
-                    } catch (innerTce: TimeoutCancellationException) {
-                        currentCoroutineContext().ensureActive()
-                        ""
-                    } catch (ce: CancellationException) {
-                        throw ce
-                    } catch (_: Throwable) {
-                        ""
-                    }
-                    if (retryText.length >= 18) {
-                        quotaRouter.markSuccess(AiModelSlot.LITE)
-                        lastCloudErrorSummary = null
-                        lastSuccessfulModelLabel = AiModelSlot.LITE.displayName
-                        GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
-                        return retryText
-                    }
-                }
-                recordCloudError(AiModelSlot.LITE, e, "distillBackgroundMacroTheme")
-                null
             }
-            if (!direct.isNullOrBlank()) return direct
+            recordCloudError(AiModelSlot.LITE, e, "distillBackgroundMacroTheme")
+            null
         }
-        val fallback = tryRequestCloudSynthesis(
-            prompt = prompt,
-            preferLiteFirst = false,
-            timeoutMs = 22_000L,
-            maxTokens = 140
-        )?.text?.trim()?.takeIf { it.length >= 18 }
-        if (!fallback.isNullOrBlank()) {
-            GemmaBackgroundEngine.syncCloudReadinessFromDiagnostics(readyOverride = true)
-        }
-        return fallback
     }
 
     private fun dedupHeadlines(headlines: List<MarketHeadline>): List<MarketHeadline> {
@@ -2009,7 +2031,8 @@ class GeminiAiService {
                 preferLiteFirst = false,
                 useSearchGrounding = true,
                 timeoutMs = if (isFeedbackRevision) FEEDBACK_CLOUD_TIMEOUT_MS else HYBRID_CLOUD_TIMEOUT_MS,
-                maxTokens = if (isShortDirect) 280 else 680
+                maxTokens = if (isShortDirect) 280 else 680,
+                allowForceProbe = true
             )
 
             if (cloudRes != null && cloudRes.webSources.isNotEmpty()) {

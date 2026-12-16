@@ -127,12 +127,11 @@ class MainActivity : ComponentActivity() {
         extractAndConsumeNotificationTarget(intent)
         // Install global uncaught force-close crash interceptor so sudden crashes persist diagnostics and auto-heal on restart
         LiveCrashAndStagedSelfHealEngine.installGlobalCrashInterceptor(applicationContext)
-        // Hydrate post-exit self-healed UI profile (with automatic boot-canary crash rollback) & behavioral feature blueprint
-        com.example.domain.AutonomousUiSelfHealingEngine.loadPersistedProfile(applicationContext)
-        com.example.domain.AutonomousFeatureSynthesizerEngine.loadPersistedState(applicationContext)
 
-        // Clean up any leftover ~1.5-2.0 GB legacy Gemma/LiteRT model files preserved across APK updates
+        // Offload non-blocking persisted state hydration & legacy cleanup off the main thread so first frame renders well under 1000ms
         lifecycleScope.launch(Dispatchers.IO) {
+            com.example.domain.AutonomousUiSelfHealingEngine.loadPersistedProfile(applicationContext)
+            com.example.domain.AutonomousFeatureSynthesizerEngine.loadPersistedState(applicationContext)
             com.example.data.local.AppTelemetryStore.purgeLegacyGemmaModelFiles(applicationContext)
         }
 

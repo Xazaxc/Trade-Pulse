@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,12 +43,9 @@ import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -562,37 +560,34 @@ fun ReportExportSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        OutlinedButton(
+                        LiquidGlassButton(
                             onClick = { launchShare() },
                             enabled = options.hasAnySection && !isExporting,
-                            shape = CircleShape,
-                            border = BorderStroke(1.dp, tpColors.blueAccent.copy(alpha = 0.45f)),
+                            isOutlined = true,
+                            accentColor = tpColors.blueAccent,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
                                 .testTag("report_export_share_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Share,
                                 contentDescription = null,
-                                tint = tpColors.blueAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = if (isId) "Bagikan" else "Share",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.blueAccent
-                                ),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        Button(
+                        LiquidGlassButton(
                             onClick = {
-                                if (!options.hasAnySection || isExporting) return@Button
+                                if (!options.hasAnySection || isExporting) return@LiquidGlassButton
                                 haptics.selectionTick()
                                 val fileName = ReportFileDelivery.buildFileName(selectedFormat)
                                 when (selectedFormat) {
@@ -601,14 +596,10 @@ fun ReportExportSheet(
                                 }
                             },
                             enabled = options.hasAnySection && !isExporting,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = tpColors.blueAccent,
-                                contentColor = Color.White
-                            ),
+                            accentColor = tpColors.blueAccent,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1.25f)
-                                .heightIn(min = 48.dp)
                                 .testTag("report_export_save_button")
                         ) {
                             if (isExporting) {
@@ -620,7 +611,8 @@ fun ReportExportSheet(
                                 Text(
                                     text = if (isId) "Membuat..." else "Exporting...",
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             } else {
                                 Icon(
@@ -633,6 +625,7 @@ fun ReportExportSheet(
                                     text = if (isId) "Simpan ${selectedFormat.extension.uppercase()}" else "Save ${selectedFormat.extension.uppercase()}",
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }

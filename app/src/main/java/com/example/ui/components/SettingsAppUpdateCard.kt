@@ -32,8 +32,6 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -425,19 +423,14 @@ internal fun SettingsAppUpdateCard(
             ) {
                 if (hasUpdate) {
                     // When an update is available, primary CTA is downloading the new Release APK
-                    Button(
+                    LiquidGlassButton(
                         onClick = {
                             haptics.confirm()
                             AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)
                         },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = tpColors.blueAccent,
-                            contentColor = Color.White
-                        ),
+                        accentColor = tpColors.blueAccent,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
                             .testTag("settings_ota_update_now_button")
                     ) {
                         Icon(
@@ -455,75 +448,60 @@ internal fun SettingsAppUpdateCard(
                         )
                     }
 
-                    // Secondary full-width crisp "Check Update" pill
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(CircleShape)
-                            .background(tpColors.subtleSurface)
-                            .clickable(enabled = !isChecking) {
-                                haptics.tap()
-                                onCheckForUpdates()
-                            }
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                            .testTag("settings_ota_check_button"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            if (isChecking) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(15.dp),
-                                    strokeWidth = 2.dp,
-                                    color = tpColors.blueAccent
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = null,
-                                    tint = tpColors.blueAccent,
-                                    modifier = Modifier.size(17.dp)
-                                )
-                            }
-                            Text(
-                                text = "Check Update",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.blueAccent
-                                ),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                } else {
-                    // Default / Up-to-Date state: prominent full-width "Check Update" pill
-                    Button(
+                    // Secondary full-width crisp 3D Glass "Check Update" pill
+                    LiquidGlassButton(
                         onClick = {
                             haptics.tap()
                             onCheckForUpdates()
                         },
                         enabled = !isChecking,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = tpColors.blueAccent,
-                            contentColor = Color.White,
-                            disabledContainerColor = tpColors.blueSoft,
-                            disabledContentColor = tpColors.blueOnSoft
-                        ),
+                        isOutlined = true,
+                        accentColor = tpColors.blueAccent,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .testTag("settings_ota_check_button")
+                    ) {
+                        if (isChecking) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(15.dp),
+                                strokeWidth = 2.dp,
+                                color = tpColors.blueAccent
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = "Check Update",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                } else {
+                    // Default / Up-to-Date state: prominent full-width 3D "Check Update" pill
+                    LiquidGlassButton(
+                        onClick = {
+                            haptics.tap()
+                            onCheckForUpdates()
+                        },
+                        enabled = !isChecking,
+                        accentColor = tpColors.blueAccent,
+                        modifier = Modifier
+                            .fillMaxWidth()
                             .testTag("settings_ota_check_button")
                     ) {
                         if (isChecking) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
                                 strokeWidth = 2.dp,
-                                color = tpColors.blueOnSoft
+                                color = Color.White
                             )
                         } else {
                             Icon(
@@ -541,42 +519,33 @@ internal fun SettingsAppUpdateCard(
                         )
                     }
 
-                    // Secondary full-width pill to re-download the latest Release APK directly
-                    Box(
+                    // Secondary full-width 3D Glass pill to re-download the latest Release APK directly
+                    LiquidGlassButton(
+                        onClick = {
+                            haptics.confirm()
+                            AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)
+                        },
+                        isOutlined = true,
+                        accentColor = tpColors.blueAccent,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(CircleShape)
-                            .background(tpColors.blueSoft)
-                            .clickable {
-                                haptics.confirm()
-                                AppUpdateCheckerEngine.openUpdateUrlInBrowser(context, state.apkDownloadUrl)
-                            }
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                            .testTag("settings_ota_update_now_button"),
-                        contentAlignment = Alignment.Center
+                            .testTag("settings_ota_update_now_button")
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CloudDownload,
-                                contentDescription = null,
-                                tint = tpColors.blueOnSoft,
-                                modifier = Modifier.size(17.dp)
-                            )
-                            Text(
-                                text = if (isId) "Unduh APK Terbaru" else "Download Latest APK",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = tpColors.blueOnSoft
-                                ),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = if (isId) "Unduh APK Terbaru" else "Download Latest APK",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

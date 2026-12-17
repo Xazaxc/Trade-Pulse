@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,9 +50,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -213,22 +217,44 @@ fun PortfolioPerformanceSummaryCard(
 
                 Spacer(Modifier.width(8.dp))
 
-                // Rounded 36.dp Area / Bar Mode Switcher Capsule (matches 36.dp Cost capsule on Growth card)
+                // Detached 3D Liquid Glass Area / Bar Switcher Capsules
                 Row(
-                    modifier = Modifier
-                        .height(36.dp)
-                        .clip(CircleShape)
-                        .background(tpColors.subtleSurface)
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val activeGlassBrush = Brush.verticalGradient(
+                        colors = listOf(
+                            lerp(tpColors.blueAccent, Color.White, 0.22f),
+                            tpColors.blueAccent,
+                            lerp(tpColors.blueAccent, Color.Black, 0.12f)
+                        )
+                    )
+                    val neutralGlassBrush = Brush.verticalGradient(
+                        colors = if (tpColors.isDark) {
+                            listOf(Color(0xCC2A2B36), Color(0xB31E1F28))
+                        } else {
+                            listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                        }
+                    )
+                    val neutralBorder = Brush.verticalGradient(
+                        colors = if (tpColors.isDark) {
+                            listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.05f))
+                        } else {
+                            listOf(Color.White, tpColors.hairline.copy(alpha = 0.85f))
+                        }
+                    )
+                    val activeBorder = Brush.verticalGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.52f), Color.Black.copy(alpha = 0.14f))
+                    )
+
                     val areaActive = chartMode == PerformanceChartMode.AREA_CUMULATIVE
                     Box(
                         modifier = Modifier
-                            .height(30.dp)
+                            .minimumInteractiveComponentSize()
+                            .size(width = 44.dp, height = 38.dp)
                             .clip(CircleShape)
-                            .background(if (areaActive) tpColors.blueAccent else Color.Transparent)
+                            .background(if (areaActive) activeGlassBrush else neutralGlassBrush)
+                            .border(0.9.dp, if (areaActive) activeBorder else neutralBorder, CircleShape)
                             .clickable {
                                 if (!areaActive) {
                                     haptics.selectionTick()
@@ -236,7 +262,6 @@ fun PortfolioPerformanceSummaryCard(
                                     scrubbedIndex = -1
                                 }
                             }
-                            .padding(horizontal = 10.dp)
                             .testTag("perf_mode_area"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -244,16 +269,18 @@ fun PortfolioPerformanceSummaryCard(
                             imageVector = Icons.Rounded.ShowChart,
                             contentDescription = if (isId) "Grafik Area Kumulatif" else "Cumulative Area Chart",
                             tint = if (areaActive) Color.White else tpColors.textMuted,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
                     val barActive = chartMode == PerformanceChartMode.BAR_INTERVALS
                     Box(
                         modifier = Modifier
-                            .height(30.dp)
+                            .minimumInteractiveComponentSize()
+                            .size(width = 44.dp, height = 38.dp)
                             .clip(CircleShape)
-                            .background(if (barActive) tpColors.blueAccent else Color.Transparent)
+                            .background(if (barActive) activeGlassBrush else neutralGlassBrush)
+                            .border(0.9.dp, if (barActive) activeBorder else neutralBorder, CircleShape)
                             .clickable {
                                 if (!barActive) {
                                     haptics.selectionTick()
@@ -261,7 +288,6 @@ fun PortfolioPerformanceSummaryCard(
                                     scrubbedIndex = -1
                                 }
                             }
-                            .padding(horizontal = 10.dp)
                             .testTag("perf_mode_bars"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -269,7 +295,7 @@ fun PortfolioPerformanceSummaryCard(
                             imageVector = Icons.Rounded.BarChart,
                             contentDescription = if (isId) "Grafik Batang Untung Rugi" else "Gains & Losses Bar Chart",
                             tint = if (barActive) Color.White else tpColors.textMuted,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -277,20 +303,48 @@ fun PortfolioPerformanceSummaryCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // 2. Time Period Filter Chips (36.dp height — strictly matched with Growth card)
+            // 2. Detached 3D Liquid Glass Time Period Filter Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PerformanceTimePeriod.entries.forEach { period ->
                     val active = period == selectedPeriod
+                    val chipBrush = if (active) {
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                lerp(tpColors.blueAccent, Color.White, 0.22f),
+                                tpColors.blueAccent,
+                                lerp(tpColors.blueAccent, Color.Black, 0.12f)
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            colors = if (tpColors.isDark) {
+                                listOf(Color(0xCC2A2B36), Color(0xB31E1F28))
+                            } else {
+                                listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                            }
+                        )
+                    }
+                    val borderBrush = Brush.verticalGradient(
+                        colors = if (active) {
+                            listOf(Color.White.copy(alpha = 0.52f), Color.Black.copy(alpha = 0.14f))
+                        } else if (tpColors.isDark) {
+                            listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.05f))
+                        } else {
+                            listOf(Color.White, tpColors.hairline.copy(alpha = 0.85f))
+                        }
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
+                            .minimumInteractiveComponentSize()
+                            .height(40.dp)
                             .clip(CircleShape)
-                            .background(if (active) tpColors.blueAccent else tpColors.subtleSurface)
+                            .background(chipBrush)
+                            .border(0.9.dp, borderBrush, CircleShape)
                             .clickable {
                                 if (!active) {
                                     haptics.selectionTick()
@@ -304,11 +358,13 @@ fun PortfolioPerformanceSummaryCard(
                         Text(
                             text = period.label,
                             style = TabularMonoTextStyle.copy(
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) Color.White else tpColors.textMuted
+                                color = if (active) Color.White else tpColors.textSecondary
                             ),
-                            maxLines = 1
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -812,14 +868,28 @@ fun PortfolioPerformanceSummaryCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // 7. Balanced 2-Column Rounded Capsule Footer Strip (40.dp height — strictly matches Growth card footer height)
+            // 7. Balanced 2-Column 3D Liquid Glass Footer Capsules
             val gainer = summary.topGainer
             val loser = summary.topLoser
+            val neutralGlassBrush = Brush.verticalGradient(
+                colors = if (tpColors.isDark) {
+                    listOf(Color(0xCC262730), Color(0xB31C1D24))
+                } else {
+                    listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                }
+            )
+            val neutralGlassBorder = Brush.verticalGradient(
+                colors = if (tpColors.isDark) {
+                    listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.05f))
+                } else {
+                    listOf(Color.White, tpColors.hairline.copy(alpha = 0.85f))
+                }
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .heightIn(min = 42.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (gainer != null) {
@@ -839,11 +909,12 @@ fun PortfolioPerformanceSummaryCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp)
+                            .heightIn(min = 42.dp)
                             .clip(CircleShape)
-                            .background(tpColors.subtleSurface)
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .background(neutralGlassBrush)
+                            .border(0.85.dp, neutralGlassBorder, CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "${if (isId) "Awal" else "Start"}: ${formatMoney(startPortfolioVal, compact = true)}",
@@ -852,6 +923,7 @@ fun PortfolioPerformanceSummaryCard(
                                 fontWeight = FontWeight.Bold,
                                 color = tpColors.textSecondary
                             ),
+                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -875,11 +947,19 @@ fun PortfolioPerformanceSummaryCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp)
+                            .heightIn(min = 42.dp)
                             .clip(CircleShape)
-                            .background(deltaBadgeBg)
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        lerp(deltaBadgeBg, Color.White, if (tpColors.isDark) 0.06f else 0.25f),
+                                        deltaBadgeBg
+                                    )
+                                )
+                            )
+                            .border(0.85.dp, deltaTint.copy(alpha = 0.30f), CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "${if (isId) "Kini" else "Now"}: ${formatMoney(activePortfolioVal, compact = true)} (${PriceFormatter.formatPercent(displayReturnPct)})",
@@ -888,6 +968,7 @@ fun PortfolioPerformanceSummaryCard(
                                 fontWeight = FontWeight.Bold,
                                 color = deltaTint
                             ),
+                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

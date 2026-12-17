@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,12 +38,10 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -443,41 +446,53 @@ fun PortfolioQuantRiskCard(
             // Apply buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
+                LiquidGlassButton(
                     onClick = {
                         val targets = report.allocations.associate { it.tvSymbol to it.riskParityWeightPct }
                         onApplyTargets(targets)
                     },
+                    isOutlined = true,
+                    accentColor = tpColors.blueAccent,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp)
                         .testTag("apply_risk_parity_button")
                 ) {
                     Text(
                         text = if (isId) "Pakai Risk Parity" else "Apply Risk Parity",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Button(
+                LiquidGlassButton(
                     onClick = {
                         val targets = report.allocations.associate { it.tvSymbol to it.blackLittermanWeightPct }
                         onApplyTargets(targets)
                     },
+                    accentColor = tpColors.blueAccent,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp)
                         .testTag("apply_black_litterman_button")
                 ) {
                     Text(
                         text = if (isId) "Pakai Black-Lit" else "Apply Black-Lit",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -697,60 +712,49 @@ fun TradingJournalSectionCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = AppleSystemBlue,
-                        modifier = Modifier
-                            .height(36.dp)
-                            .testTag("journal_how_it_works_toggle")
-                            .clickable { showHowItWorks = !showHowItWorks }
+                    LiquidGlassButton(
+                        onClick = { showHowItWorks = !showHowItWorks },
+                        isOutlined = true,
+                        accentColor = AppleSystemBlue,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("journal_how_it_works_toggle")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Info,
-                                contentDescription = if (isId) "Cara kerja jurnal" else "How journal works",
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = if (isId) "Info" else "Info",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            )
-                            Icon(
-                                imageVector = if (showHowItWorks) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = if (isId) "Cara kerja jurnal" else "How journal works",
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Info",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Spacer(Modifier.width(2.dp))
+                        Icon(
+                            imageVector = if (showHowItWorks) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
                     }
 
-                    Surface(
-                        shape = CircleShape,
-                        color = AppleSystemBlue,
-                        modifier = Modifier
-                            .height(36.dp)
-                            .testTag("add_journal_entry_button")
-                            .clickable(onClick = onOpenAddDialog)
+                    LiquidGlassButton(
+                        onClick = onOpenAddDialog,
+                        accentColor = AppleSystemBlue,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.testTag("add_journal_entry_button")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = if (isId) "Catat" else "Log",
-                                style = MaterialTheme.typography.labelMedium.copy(color = Color.White, fontWeight = FontWeight.Bold)
-                            )
-                        }
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = if (isId) "Catat" else "Log",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
@@ -993,7 +997,7 @@ fun TradingJournalSectionCard(
 
                 val hasMoreLocal = filteredEntries.size > visibleCount
                 if (hasMoreLocal || (hasMoreEntries && onLoadMoreEntries != null)) {
-                    OutlinedButton(
+                    LiquidGlassButton(
                         onClick = {
                             if (hasMoreLocal) {
                                 visibleCount += 12
@@ -1003,10 +1007,10 @@ fun TradingJournalSectionCard(
                             }
                         },
                         enabled = !isLoadingMoreEntries,
-                        shape = CircleShape,
+                        isOutlined = true,
+                        accentColor = tpColors.blueAccent,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(44.dp)
                             .testTag("journal_load_more_btn")
                     ) {
                         Text(
@@ -1015,33 +1019,44 @@ fun TradingJournalSectionCard(
                                 hasMoreLocal -> if (isId) "Tampilkan lebih banyak (${filteredEntries.size - visibleCount} lagi)" else "Show more (${filteredEntries.size - visibleCount} more)"
                                 else -> if (isId) "Muat riwayat sebelumnya dari Cloud" else "Load older history from Cloud"
                             },
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
 
             if (onNavigateToPsychology != null) {
-                OutlinedButton(
+                LiquidGlassButton(
                     onClick = onNavigateToPsychology,
-                    shape = RoundedCornerShape(12.dp),
+                    isOutlined = true,
+                    accentColor = Color(0xFF9333EA),
+                    shape = RoundedCornerShape(16.dp),
+                    cornerRadius = 16.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
                         .testTag("journal_goto_psychology_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Psychology,
                         contentDescription = null,
-                        tint = Color(0xFF9333EA),
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = if (isId) "Lihat Analisis Psikologi & Pola Pikir →" else "Open Cognitive Psychology & Mindset Lab →",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -1230,7 +1245,7 @@ fun AddJournalEntryDialog(
                             text = if (isId) "Harga pasar: $priceStr$holdStr" else "Market price: $priceStr$holdStr",
                             style = TabularMonoTextStyle.copy(fontSize = 10.5.sp, color = tpColors.textSecondary)
                         )
-                        OutlinedButton(
+                        LiquidGlassButton(
                             onClick = {
                                 if (effectiveLivePrice != null && effectiveLivePrice > 0.0) {
                                     entryPriceInput = effectiveLivePrice.toString()
@@ -1248,32 +1263,80 @@ fun AddJournalEntryDialog(
                                 }
                                 errorMsg = null
                             },
-                            shape = CircleShape,
+                            isOutlined = true,
+                            accentColor = tpColors.blueAccent,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(36.dp)
                                 .testTag("journal_autofill_btn")
                         ) {
                             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 text = if (isId) "Isi Otomatis Harga & Sinyal App" else "Auto-Fill Live Price & Signal",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     listOf("LONG", "SHORT").forEach { dir ->
                         val active = direction == dir
-                        OutlinedButton(
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = if (active) 7.dp else 3.dp,
+                            tintColor = if (active) AppleSystemBlue else null,
+                            contentAlignment = Alignment.Center,
                             onClick = { direction = dir },
-                            border = BorderStroke(if (active) 1.5.dp else 0.75.dp, if (active) AppleSystemBlue else Color.Gray),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
                         ) {
-                            Text(dir, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .then(
+                                        if (active) {
+                                            Modifier.background(
+                                                Brush.verticalGradient(
+                                                    listOf(
+                                                        lerp(AppleSystemBlue, Color.White, 0.20f),
+                                                        AppleSystemBlue,
+                                                        lerp(AppleSystemBlue, Color.Black, 0.14f)
+                                                    )
+                                                ),
+                                                CircleShape
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = dir,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (active) Color.White else tpColors.textPrimary
+                                    ),
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 }
@@ -1376,16 +1439,16 @@ fun AddJournalEntryDialog(
             }
         },
         confirmButton = {
-            Button(
+            LiquidGlassButton(
                 onClick = {
                     val ep = entryPriceInput.replace(",", ".").toDoubleOrNull()
                     if (symbolInput.isBlank() || ep == null || ep <= 0.0) {
                         errorMsg = if (isId) "Ticker & harga entry harus valid." else "Ticker and entry price must be valid."
-                        return@Button
+                        return@LiquidGlassButton
                     }
                     if (entryReason.trim().isEmpty()) {
                         errorMsg = if (isId) "Isi alasan entry atau klik 'Isi Otomatis'." else "Fill in entry rationale or tap Auto-Fill."
-                        return@Button
+                        return@LiquidGlassButton
                     }
                     val resolved = SymbolResolver.resolveAssetSymbol(symbolInput.trim())
                     val exitP = exitPriceInput.replace(",", ".").toDoubleOrNull()?.takeIf { it > 0.0 }
@@ -1403,9 +1466,15 @@ fun AddJournalEntryDialog(
                         effectiveAppScore
                     )
                 },
+                accentColor = AppleSystemBlue,
                 modifier = Modifier.testTag("journal_submit_button")
             ) {
-                Text(if (isId) "Simpan" else "Save")
+                Text(
+                    text = if (isId) "Simpan" else "Save",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         },
         dismissButton = {
@@ -1493,15 +1562,21 @@ fun CloseJournalTradeDialog(
             }
         },
         confirmButton = {
-            Button(
+            LiquidGlassButton(
                 onClick = {
                     val xp = exitPriceInput.replace(",", ".").toDoubleOrNull()
                     if (xp != null && xp > 0.0) {
                         onConfirm(xp, exitReason.trim().ifBlank { "Exit executed" }, selectedPsych)
                     }
-                }
+                },
+                accentColor = AppleSystemBlue
             ) {
-                Text(if (isId) "Tutup Posisi" else "Close Trade")
+                Text(
+                    text = if (isId) "Tutup Posisi" else "Close Trade",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         },
         dismissButton = {

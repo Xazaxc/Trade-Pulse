@@ -30,7 +30,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -512,7 +514,7 @@ class TradingFeaturesRepository(
     }
 
     private fun observeAuthUid(): Flow<String?> = callbackFlow {
-        val auth = firebaseAuth
+        val auth = withContext(Dispatchers.IO) { firebaseAuth }
         if (auth == null) {
             trySend(null)
             awaitClose { }
@@ -527,16 +529,21 @@ class TradingFeaturesRepository(
     // ==================== 1. PRICE ALERTS ====================
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observePriceAlerts(): Flow<List<PriceAlertRule>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) return localAlertsFlow
-        return observeAuthUid().flatMapLatest { uid ->
-            if (uid.isNullOrBlank()) {
-                localAlertsFlow
-            } else {
-                observeCloudPriceAlerts(db, uid)
-            }
+    fun observePriceAlerts(): Flow<List<PriceAlertRule>> = flow {
+        val (db, auth) = withContext(Dispatchers.IO) { firestore to firebaseAuth }
+        if (db == null || auth == null) {
+            emitAll(localAlertsFlow)
+            return@flow
         }
+        emitAll(
+            observeAuthUid().flatMapLatest { uid ->
+                if (uid.isNullOrBlank()) {
+                    localAlertsFlow
+                } else {
+                    observeCloudPriceAlerts(db, uid)
+                }
+            }
+        )
     }
 
     private fun observeCloudPriceAlerts(db: FirebaseFirestore, uid: String): Flow<List<PriceAlertRule>> = callbackFlow {
@@ -738,18 +745,23 @@ class TradingFeaturesRepository(
     // ==================== 2. CHART DRAWINGS ====================
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeChartDrawingsForAsset(tvSymbol: String): Flow<List<ChartDrawingObject>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) {
-            return localDrawingsFlow.map { list -> list.filter { it.tvSymbol == tvSymbol } }
-        }
-        return observeAuthUid().flatMapLatest { uid ->
-            if (uid.isNullOrBlank()) {
+    fun observeChartDrawingsForAsset(tvSymbol: String): Flow<List<ChartDrawingObject>> = flow {
+        val (db, auth) = withContext(Dispatchers.IO) { firestore to firebaseAuth }
+        if (db == null || auth == null) {
+            emitAll(
                 localDrawingsFlow.map { list -> list.filter { it.tvSymbol == tvSymbol } }
-            } else {
-                observeCloudChartDrawings(db, uid, tvSymbol)
-            }
+            )
+            return@flow
         }
+        emitAll(
+            observeAuthUid().flatMapLatest { uid ->
+                if (uid.isNullOrBlank()) {
+                    localDrawingsFlow.map { list -> list.filter { it.tvSymbol == tvSymbol } }
+                } else {
+                    observeCloudChartDrawings(db, uid, tvSymbol)
+                }
+            }
+        )
     }
 
     private fun observeCloudChartDrawings(
@@ -912,25 +924,30 @@ class TradingFeaturesRepository(
     // ==================== 3. TRADING JOURNAL ====================
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeJournalEntries(): Flow<List<TradingJournalEntry>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) return localJournalFlow
-        return observeAuthUid().flatMapLatest { uid ->
-            olderJournalPagesFlow.value = emptyList()
-            lastJournalCursor = null
-            journalPagesExhausted = false
-            _hasMoreJournalEntries.value = false
-            if (uid.isNullOrBlank()) {
-                localJournalFlow
-            } else {
-                combine(
-                    observeCloudJournalLatestPage(db, uid),
-                    olderJournalPagesFlow
-                ) { livePage, olderPages ->
-                    mergeUniqueJournalPages(livePage, olderPages)
+    fun observeJournalEntries(): Flow<List<TradingJournalEntry>> = flow {
+        val (db, auth) = withContext(Dispatchers.IO) { firestore to firebaseAuth }
+        if (db == null || auth == null) {
+            emitAll(localJournalFlow)
+            return@flow
+        }
+        emitAll(
+            observeAuthUid().flatMapLatest { uid ->
+                olderJournalPagesFlow.value = emptyList()
+                lastJournalCursor = null
+                journalPagesExhausted = false
+                _hasMoreJournalEntries.value = false
+                if (uid.isNullOrBlank()) {
+                    localJournalFlow
+                } else {
+                    combine(
+                        observeCloudJournalLatestPage(db, uid),
+                        olderJournalPagesFlow
+                    ) { livePage, olderPages ->
+                        mergeUniqueJournalPages(livePage, olderPages)
+                    }
                 }
             }
-        }
+        )
     }
 
     private fun mergeUniqueJournalPages(
@@ -1464,16 +1481,21 @@ class TradingFeaturesRepository(
     // ==================== 4. COGNITIVE PSYCHOLOGY & PREDICTION LAB ====================
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observePsychologyAnswers(): Flow<Map<String, String>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) return localPsychAnswersFlow
-        return observeAuthUid().flatMapLatest { uid ->
-            if (uid.isNullOrBlank()) {
-                localPsychAnswersFlow
-            } else {
-                observeCloudPsychologyAnswers(db, uid)
-            }
+    fun observePsychologyAnswers(): Flow<Map<String, String>> = flow {
+        val (db, auth) = withContext(Dispatchers.IO) { firestore to firebaseAuth }
+        if (db == null || auth == null) {
+            emitAll(localPsychAnswersFlow)
+            return@flow
         }
+        emitAll(
+            observeAuthUid().flatMapLatest { uid ->
+                if (uid.isNullOrBlank()) {
+                    localPsychAnswersFlow
+                } else {
+                    observeCloudPsychologyAnswers(db, uid)
+                }
+            }
+        )
     }
 
     private fun observeCloudPsychologyAnswers(
@@ -1503,25 +1525,30 @@ class TradingFeaturesRepository(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observePricePredictions(): Flow<List<PricePredictionRecord>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) return localPredictionsFlow
-        return observeAuthUid().flatMapLatest { uid ->
-            olderPredictionPagesFlow.value = emptyList()
-            lastPredictionCursor = null
-            predictionPagesExhausted = false
-            _hasMorePredictions.value = false
-            if (uid.isNullOrBlank()) {
-                localPredictionsFlow
-            } else {
-                combine(
-                    observeCloudPricePredictionsLatestPage(db, uid),
-                    olderPredictionPagesFlow
-                ) { livePage, olderPages ->
-                    mergeUniquePredictionPages(livePage, olderPages)
+    fun observePricePredictions(): Flow<List<PricePredictionRecord>> = flow {
+        val (db, auth) = withContext(Dispatchers.IO) { firestore to firebaseAuth }
+        if (db == null || auth == null) {
+            emitAll(localPredictionsFlow)
+            return@flow
+        }
+        emitAll(
+            observeAuthUid().flatMapLatest { uid ->
+                olderPredictionPagesFlow.value = emptyList()
+                lastPredictionCursor = null
+                predictionPagesExhausted = false
+                _hasMorePredictions.value = false
+                if (uid.isNullOrBlank()) {
+                    localPredictionsFlow
+                } else {
+                    combine(
+                        observeCloudPricePredictionsLatestPage(db, uid),
+                        olderPredictionPagesFlow
+                    ) { livePage, olderPages ->
+                        mergeUniquePredictionPages(livePage, olderPages)
+                    }
                 }
             }
-        }
+        )
     }
 
     private fun mergeUniquePredictionPages(

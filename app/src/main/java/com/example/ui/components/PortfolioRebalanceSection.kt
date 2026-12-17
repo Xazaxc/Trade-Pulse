@@ -42,8 +42,6 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -1588,13 +1586,17 @@ private fun RebalanceTargetsDialog(
             }
         },
         confirmButton = {
-            Button(
+            LiquidGlassButton(
                 onClick = { onSave(parsedValues) },
                 enabled = totalPct > 0.0,
-                colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent),
-                shape = CircleShape
+                accentColor = tpColors.blueAccent
             ) {
-                Text(if (isId) "Simpan Target" else "Save Targets", color = Color.White)
+                Text(
+                    text = if (isId) "Simpan Target" else "Save Targets",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         },
         dismissButton = {

@@ -91,6 +91,8 @@ object DisplayRefreshRateController {
     private var frameMetricsListener: Window.OnFrameMetricsAvailableListener? = null
     private var metricsThread: HandlerThread? = null
     private var metricsHandler: Handler? = null
+    private var pendingAttachRunnable: Runnable? = null
+    private var pendingResumeRunnable: Runnable? = null
 
     /**
      * Pure, deterministic display mode selection algorithm:
@@ -159,18 +161,21 @@ object DisplayRefreshRateController {
     fun attach(activity: ComponentActivity) {
         boundActivity = activity
         val decor = activity.window?.decorView
-        if (decor != null) {
-            decor.post {
-                if (boundActivity === activity && !activity.isFinishing && !activity.isDestroyed) {
-                    applyRefreshRatePolicy(activity)
-                    registerDisplayListener(activity)
-                    attachFrameMetricsListener(activity)
-                }
+        pendingAttachRunnable?.let { runnable -> decor?.removeCallbacks(runnable) }
+        val runnable = Runnable {
+            if (boundActivity === activity && !activity.isFinishing && !activity.isDestroyed) {
+                applyRefreshRatePolicy(activity)
+                registerDisplayListener(activity)
+                attachFrameMetricsListener(activity)
             }
+        }
+        pendingAttachRunnable = runnable
+        if (decor != null) {
+            // Post well past Frame 1 SurfaceSyncGroup (wmsSync-VRI / VRI) so ARR / mode negotiation
+            // never triggers a synchronous WindowManager relayout during startup.
+            decor.postDelayed(runnable, 380L)
         } else {
-            applyRefreshRatePolicy(activity)
-            registerDisplayListener(activity)
-            attachFrameMetricsListener(activity)
+            runnable.run()
         }
     }
 
@@ -179,19 +184,27 @@ object DisplayRefreshRateController {
             boundActivity = activity
         }
         val decor = activity.window?.decorView
-        if (decor != null) {
-            decor.post {
-                if (boundActivity === activity && !activity.isFinishing && !activity.isDestroyed) {
-                    applyRefreshRatePolicy(activity)
-                }
+        pendingResumeRunnable?.let { runnable -> decor?.removeCallbacks(runnable) }
+        val runnable = Runnable {
+            if (boundActivity === activity && !activity.isFinishing && !activity.isDestroyed) {
+                applyRefreshRatePolicy(activity)
             }
+        }
+        pendingResumeRunnable = runnable
+        if (decor != null) {
+            decor.postDelayed(runnable, 420L)
         } else {
-            applyRefreshRatePolicy(activity)
+            runnable.run()
         }
     }
 
     fun detach(activity: ComponentActivity) {
         if (boundActivity !== activity) return
+        val decor = activity.window?.decorView
+        pendingAttachRunnable?.let { decor?.removeCallbacks(it) }
+        pendingResumeRunnable?.let { decor?.removeCallbacks(it) }
+        pendingAttachRunnable = null
+        pendingResumeRunnable = null
         detachFrameMetricsListener(activity)
         unregisterDisplayListener()
         boundActivity = null

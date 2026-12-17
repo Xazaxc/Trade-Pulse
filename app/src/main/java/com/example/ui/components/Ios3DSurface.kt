@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,9 +34,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -53,6 +59,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -608,6 +615,186 @@ fun LiquidGlassChromeSurface(
         contentAlignment = contentAlignment,
         content = content
     )
+}
+
+/**
+ * 3D Tactile Liquid Glass Action Button:
+ * Replaces flat Material 3 buttons with a spatial 3D capsule featuring top specular dome sheen,
+ * convex Fresnel rim catchlight, luminous gradient body (or neutral frosted glass when outlined),
+ * outer spot halo shadow, damped spring press physics, and guaranteed 48.dp touch target.
+ */
+@Composable
+fun LiquidGlassButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    accentColor: Color = TradePulseTheme.colors.blueAccent,
+    contentColor: Color? = null,
+    isOutlined: Boolean = false,
+    shape: Shape = CircleShape,
+    cornerRadius: Dp = 24.dp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val tpColors = TradePulseTheme.colors
+    val isDark = tpColors.isDark
+    val prefersReducedMotion = rememberPrefersReducedMotion()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val pressScale by animateFloatAsState(
+        targetValue = if (enabled && isPressed && !prefersReducedMotion) 0.968f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 520f),
+        label = "lg_button_press_scale"
+    )
+
+    val resolvedContentColor = contentColor ?: when {
+        !enabled && !isOutlined -> Color.White.copy(alpha = 0.68f)
+        !enabled && isOutlined -> tpColors.textMuted
+        isOutlined -> accentColor
+        else -> Color.White
+    }
+
+    val bodyBrush = remember(accentColor, isOutlined, enabled, isDark) {
+        if (isOutlined) {
+            val top = when {
+                !enabled -> if (isDark) Color(0x661C1C24) else Color(0x99F1F5F9)
+                isDark -> Color(0xD1282933)
+                else -> Color(0xEFFFFFFF)
+            }
+            val bottom = when {
+                !enabled -> if (isDark) Color(0x4D17171E) else Color(0x7AE2E8F0)
+                isDark -> Color(0xBD1D1E26)
+                else -> Color(0xCCF1F5F9)
+            }
+            Brush.verticalGradient(listOf(top, bottom))
+        } else {
+            val base = if (enabled) accentColor else accentColor.copy(alpha = 0.42f)
+            val top = lerp(base, Color.White, if (isDark) 0.18f else 0.24f)
+            val mid = base
+            val bottom = lerp(base, Color.Black, if (isDark) 0.18f else 0.12f)
+            Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0.00f to top,
+                    0.46f to mid,
+                    1.00f to bottom
+                )
+            )
+        }
+    }
+
+    val borderBrush = remember(accentColor, isOutlined, enabled, isDark) {
+        if (isOutlined) {
+            val tintAlpha = if (enabled) (if (isDark) 0.34f else 0.30f) else 0.12f
+            Brush.verticalGradient(
+                colors = listOf(
+                    if (isDark) Color.White.copy(alpha = 0.26f) else Color.White.copy(alpha = 0.96f),
+                    accentColor.copy(alpha = tintAlpha)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = if (enabled) 0.56f else 0.22f),
+                    Color.White.copy(alpha = if (enabled) 0.14f else 0.06f),
+                    Color.Black.copy(alpha = if (enabled) 0.16f else 0.04f)
+                )
+            )
+        }
+    }
+
+    val shadowElevation = when {
+        !enabled -> 0.dp
+        isOutlined -> if (isDark) 4.dp else 3.dp
+        isPressed -> 3.dp
+        else -> if (isDark) 7.dp else 6.dp
+    }
+    val spotShadowColor = when {
+        !enabled -> Color.Transparent
+        isOutlined -> if (isDark) Color.Black.copy(alpha = 0.55f) else Color(0xFF0F172A).copy(alpha = 0.10f)
+        else -> accentColor.copy(alpha = if (isDark) 0.38f else 0.32f)
+    }
+
+    Box(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .heightIn(min = 48.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .shadow(
+                elevation = shadowElevation,
+                shape = shape,
+                ambientColor = if (isDark) Color.Black.copy(alpha = 0.50f) else Color(0xFF0F172A).copy(alpha = 0.08f),
+                spotColor = spotShadowColor
+            )
+            .clip(shape)
+            .background(bodyBrush)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(
+                    color = if (isOutlined) accentColor else Color.White
+                ),
+                role = Role.Button,
+                onClick = onClick
+            )
+            .drawWithContent {
+                val rPx = if (shape == CircleShape) {
+                    size.minDimension * 0.5f
+                } else {
+                    cornerRadius.toPx().coerceAtMost(size.minDimension * 0.5f)
+                }
+                drawContent()
+
+                // Top specular dome sheen
+                if (enabled) {
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.00f to Color.White.copy(alpha = if (isOutlined) 0.22f else 0.24f),
+                                0.42f to Color.White.copy(alpha = 0.04f),
+                                0.55f to Color.Transparent,
+                                1.00f to Color.Transparent
+                            )
+                        ),
+                        cornerRadius = CornerRadius(rPx, rPx)
+                    )
+                }
+
+                // Convex Fresnel bevel rim
+                val strokePx = 1.dp.toPx()
+                val halfStroke = strokePx * 0.5f
+                drawRoundRect(
+                    brush = borderBrush,
+                    topLeft = Offset(halfStroke, halfStroke),
+                    size = Size(
+                        (size.width - strokePx).coerceAtLeast(0f),
+                        (size.height - strokePx).coerceAtLeast(0f)
+                    ),
+                    cornerRadius = CornerRadius((rPx - halfStroke).coerceAtLeast(0f), (rPx - halfStroke).coerceAtLeast(0f)),
+                    style = Stroke(width = strokePx)
+                )
+            }
+            .padding(contentPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
+            ProvideTextStyle(
+                value = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = resolvedContentColor
+                )
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = content
+                )
+            }
+        }
+    }
 }
 
 /**

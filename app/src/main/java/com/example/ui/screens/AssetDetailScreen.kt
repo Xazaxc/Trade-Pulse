@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,6 +98,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -577,18 +579,23 @@ fun AssetDetailScreen(
                                                 )
                                                 Spacer(Modifier.width(8.dp))
                                                 LiquidGlassChromeSurface(
-                                                    modifier = Modifier.testTag("refresh_cached_analysis_button"),
+                                                    modifier = Modifier
+                                                        .heightIn(min = 48.dp)
+                                                        .testTag("refresh_cached_analysis_button"),
                                                     shape = CircleShape,
                                                     cornerRadius = 50.dp,
                                                     elevation = 4.dp,
                                                     tintColor = tpColors.blueAccent,
+                                                    contentAlignment = Alignment.Center,
                                                     onClick = {
                                                         haptics.tap()
                                                         onRefreshDetail()
                                                     }
                                                 ) {
                                                     Row(
-                                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                                        modifier = Modifier
+                                                            .defaultMinSize(minHeight = 48.dp)
+                                                            .padding(horizontal = 13.dp, vertical = 8.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                     ) {
@@ -604,7 +611,9 @@ fun AssetDetailScreen(
                                                                 color = tpColors.blueOnSoft,
                                                                 fontWeight = FontWeight.Bold,
                                                                 fontSize = 11.sp
-                                                            )
+                                                            ),
+                                                            maxLines = 1,
+                                                            softWrap = false
                                                         )
                                                     }
                                                 }
@@ -714,20 +723,25 @@ fun AssetDetailScreen(
 
                             if (onLogToJournal != null) {
                                 item(key = "quick_log_journal_cta") {
-                                    androidx.compose.material3.OutlinedButton(
+                                    com.example.ui.components.LiquidGlassButton(
                                         onClick = {
                                             haptics.tap()
                                             showQuickJournalDialog = true
                                         },
-                                        shape = RoundedCornerShape(14.dp),
+                                        isOutlined = true,
+                                        accentColor = tpColors.blueAccent,
+                                        shape = RoundedCornerShape(16.dp),
+                                        cornerRadius = 16.dp,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
                                             .testTag("detail_log_journal_button")
                                     ) {
                                         Text(
                                             text = if (isId) "Catat Setup ${asset.symbol} ke Jurnal Trading" else "Log ${asset.symbol} Setup to Trading Journal",
-                                            fontWeight = FontWeight.Bold
+                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -1252,6 +1266,8 @@ private fun DetailSectionTabBar(
         }
 
         // Layer 2: Continuous Sliding Liquid Glass Active Droplet Lens gliding across the separated capsules
+        // At rest: TradePulse Blue 3D pill; during slide/drag: neutral crystal white/silver frosted glass
+        val activeBlueTint = if (isDark) Color(0xFF60A5FA) else Color(0xFF007AFF)
         Box(
             modifier = Modifier
                 .offset {
@@ -1268,30 +1284,47 @@ private fun DetailSectionTabBar(
                 }
                 .clip(lensShape)
                 .background(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                        colors = if (isDark) {
-                            listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                        } else {
-                            listOf(Color(0xFF007AFF), Color(0xFF0055D4))
-                        }
-                    )
+                    if (isDragging) {
+                        Brush.verticalGradient(
+                            colors = if (isDark) {
+                                listOf(Color(0x3DF8FAFC), Color(0x1EE2E8F0))
+                            } else {
+                                listOf(Color(0x66FFFFFF), Color(0x38F1F5F9))
+                            }
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            colors = if (isDark) {
+                                listOf(Color(0xFF2E9BFF), Color(0xFF0A84FF), Color(0xFF0058CC))
+                            } else {
+                                listOf(Color(0xFF33A0FF), Color(0xFF007AFF), Color(0xFF0055D4))
+                            }
+                        )
+                    }
                 )
         ) {
             androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
                 val r = size.height / 2f
                 drawRoundRect(
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.42f),
-                            Color.White.copy(alpha = 0.08f)
-                        )
+                    brush = Brush.verticalGradient(
+                        colors = if (isDragging) {
+                            listOf(
+                                Color.White.copy(alpha = if (isDark) 0.56f else 0.92f),
+                                Color(0xFFE2E8F0).copy(alpha = if (isDark) 0.16f else 0.34f)
+                            )
+                        } else {
+                            listOf(
+                                Color.White.copy(alpha = 0.48f),
+                                Color.White.copy(alpha = 0.10f)
+                            )
+                        }
                     ),
-                    topLeft = androidx.compose.ui.geometry.Offset(0.75f, 0.75f),
-                    size = androidx.compose.ui.geometry.Size(
+                    topLeft = Offset(0.75f, 0.75f),
+                    size = Size(
                         (size.width - 1.5f).coerceAtLeast(0f),
                         (size.height - 1.5f).coerceAtLeast(0f)
                     ),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                    cornerRadius = CornerRadius(r, r),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
                 )
             }
@@ -1305,7 +1338,11 @@ private fun DetailSectionTabBar(
         ) {
             tabs.forEachIndexed { idx, (tab, label) ->
                 val isSelected = idx == activeIdx
-                val textColor = if (isSelected) Color.White else tpColors.textPrimary
+                val textColor = when {
+                    isSelected && !isDragging -> Color.White
+                    isSelected && isDragging -> activeBlueTint
+                    else -> tpColors.textPrimary
+                }
 
                 Row(
                     modifier = Modifier
@@ -1320,7 +1357,7 @@ private fun DetailSectionTabBar(
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
-                            tint = if (isSelected) Color.White else tpColors.blueAccent,
+                            tint = textColor.takeIf { isSelected } ?: tpColors.blueAccent,
                             modifier = Modifier.size(13.dp)
                         )
                         Spacer(Modifier.width(3.dp))
@@ -2009,10 +2046,13 @@ private fun AssetSpecificNewsCard(
                 ) {
                     if (headlines.isNotEmpty()) {
                         LiquidGlassChromeSurface(
-                            modifier = Modifier.testTag("asset_news_sort_button"),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("asset_news_sort_button"),
                             shape = CircleShape,
                             cornerRadius = 50.dp,
                             elevation = 4.dp,
+                            contentAlignment = Alignment.Center,
                             onClick = {
                                 haptics.selectionTick()
                                 val entries = NewsSortOrder.entries
@@ -2020,7 +2060,9 @@ private fun AssetSpecificNewsCard(
                             }
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .padding(horizontal = 13.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
@@ -2036,7 +2078,9 @@ private fun AssetSpecificNewsCard(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = tpColors.textPrimary
-                                    )
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -2044,11 +2088,12 @@ private fun AssetSpecificNewsCard(
 
                     LiquidGlassChromeSurface(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .testTag("refresh_asset_news_button"),
                         shape = CircleShape,
-                        cornerRadius = 22.dp,
+                        cornerRadius = 24.dp,
                         elevation = 4.dp,
+                        contentAlignment = Alignment.Center,
                         onClick = if (!isLoading) {
                             {
                                 haptics.tap()

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -59,11 +60,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -205,37 +208,28 @@ fun GoldPortfolioCompactBannerCard(
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = AppleSystemBlue,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
-                    modifier = Modifier
-                        .heightIn(min = 44.dp)
-                        .minimumInteractiveComponentSize()
-                        .clip(CircleShape)
-                        .clickable { onQuickAddGold() }
-                        .testTag("gold_banner_add_button")
+                LiquidGlassButton(
+                    onClick = { onQuickAddGold() },
+                    accentColor = AppleSystemBlue,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.testTag("gold_banner_add_button")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = if (isId) "Tambah Emas" else "Add Gold",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            ),
-                            maxLines = 1
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = if (isId) "Tambah Emas" else "Add Gold",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        ),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
@@ -799,106 +793,106 @@ fun GoldPortfolioStudioSection(
                     }
                 }
 
-                // Slim Primary Actions Row: + Digital, + Fisik, & XAU Chart (Unified Add Asset capsule style)
-                Row(
+                // Symmetrical 50/50 Primary Gold Actions + Balanced Full-Width XAU Spot Chart Liquid Glass Button
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
-                        onClick = {
-                            editingPosition = null
-                            defaultDialogCategory = GoldProductCategory.DIGITAL_PLUANG
-                            defaultDialogProvider = GoldPlatformProvider.PEGADAIAN_DIGITAL
-                            showAddOrEditDialog = true
-                        },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AppleSystemBlue,
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 44.dp)
-                            .minimumInteractiveComponentSize()
-                            .testTag("gold_add_digital_button")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = if (isId) "Emas Digital" else "Digital Gold",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            editingPosition = null
-                            defaultDialogCategory = GoldProductCategory.ANTAM_FISIK
-                            defaultDialogProvider = GoldPlatformProvider.ANTAM_LOGAM_MULIA
-                            showAddOrEditDialog = true
-                        },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFD97706),
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 44.dp)
-                            .minimumInteractiveComponentSize()
-                            .testTag("gold_add_antam_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = if (isId) "Emas Fisik" else "Physical Gold",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1
-                        )
-                    }
-
-                    Surface(
-                        shape = CircleShape,
-                        color = goldPillBg,
-                        border = BorderStroke(0.85.dp, goldBorder),
-                        modifier = Modifier
-                            .heightIn(min = 44.dp)
-                            .minimumInteractiveComponentSize()
-                            .clip(CircleShape)
-                            .clickable { onInspectGoldSpotChart() }
-                            .testTag("gold_inspect_xauusd_chart_button")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        LiquidGlassButton(
+                            onClick = {
+                                editingPosition = null
+                                defaultDialogCategory = GoldProductCategory.DIGITAL_PLUANG
+                                defaultDialogProvider = GoldPlatformProvider.PEGADAIAN_DIGITAL
+                                showAddOrEditDialog = true
+                            },
+                            accentColor = AppleSystemBlue,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("gold_add_digital_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.ShowChart,
+                                imageVector = Icons.Rounded.Add,
                                 contentDescription = null,
-                                tint = goldAccentInk,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
+                            Spacer(Modifier.width(5.dp))
                             Text(
-                                text = "XAU",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = goldAccentInk
-                                )
+                                text = if (isId) "Emas Digital" else "Digital Gold",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+
+                        LiquidGlassButton(
+                            onClick = {
+                                editingPosition = null
+                                defaultDialogCategory = GoldProductCategory.ANTAM_FISIK
+                                defaultDialogProvider = GoldPlatformProvider.ANTAM_LOGAM_MULIA
+                                showAddOrEditDialog = true
+                            },
+                            accentColor = Color(0xFFD97706),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("gold_add_antam_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = if (isId) "Emas Fisik" else "Physical Gold",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    LiquidGlassButton(
+                        onClick = { onInspectGoldSpotChart() },
+                        isOutlined = true,
+                        accentColor = goldAccentInk,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("gold_inspect_xauusd_chart_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ShowChart,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (isId) "Grafik Emas Spot Global (XAU/USD)" else "Global Gold Spot Chart (XAU/USD)",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -922,43 +916,58 @@ fun GoldPortfolioStudioSection(
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Apple HIG Liquid Glass Segmented Control Header (matches CalculatorScreen)
-                LiquidGlassChromeSurface(
-                    shape = CircleShape,
-                    cornerRadius = 50.dp,
-                    elevation = 4.dp,
-                    modifier = Modifier.fillMaxWidth()
+                // Symmetrical Detached 3D Liquid Glass Tab Switcher (Daftar Posisi vs Analisis Emas)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        val tabTitles = listOf(
-                            if (isId) "Daftar Posisi (${summary.positions.size})" else "Holdings (${summary.positions.size})",
-                            if (isId) "Analisis Emas" else "Gold Analysis"
+                    val tabTitles = listOf(
+                        if (isId) "Daftar Posisi (${summary.positions.size})" else "Holdings (${summary.positions.size})",
+                        if (isId) "Analisis Emas" else "Gold Analysis"
+                    )
+                    val activeBlueBrush = Brush.verticalGradient(
+                        colors = listOf(
+                            lerp(tpColors.blueAccent, Color.White, 0.22f),
+                            tpColors.blueAccent,
+                            lerp(tpColors.blueAccent, Color.Black, 0.12f)
                         )
-                        tabTitles.forEachIndexed { idx, label ->
-                            val selected = detailSegment == idx
+                    )
+                    tabTitles.forEachIndexed { idx, label ->
+                        val selected = detailSegment == idx
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = if (selected) 7.dp else 4.dp,
+                            tintColor = if (selected) tpColors.blueAccent else null,
+                            contentAlignment = Alignment.Center,
+                            onClick = { detailSegment = idx },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag(if (idx == 0) "gold_positions_tab_button" else "gold_analysis_tab_button")
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 40.dp)
-                                    .clip(CircleShape)
-                                    .background(if (selected) tpColors.blueAccent else Color.Transparent)
-                                    .clickable { detailSegment = idx }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                                    .testTag(if (idx == 0) "gold_positions_tab_button" else "gold_analysis_tab_button"),
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .then(
+                                        if (selected) Modifier.background(activeBlueBrush)
+                                        else Modifier
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = label,
-                                    style = MaterialTheme.typography.labelMedium.copy(
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (selected) Color.White else tpColors.textMuted
+                                        color = if (selected) Color.White else tpColors.textSecondary
                                     ),
+                                    textAlign = TextAlign.Center,
                                     maxLines = 1,
+                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -1749,17 +1758,17 @@ fun GoldHoldingFormDialog(
             }
         },
         confirmButton = {
-            Button(
+            LiquidGlassButton(
                 onClick = {
                     val g = PortfolioHoldingMathEngine.parseLocaleNumber(gramsInput)
                     val avg = PortfolioHoldingMathEngine.parseLocaleNumber(avgBuyInput)
                     if (g == null || g <= 0.0) {
                         errorText = if (isId) "Masukkan saldo gram yang valid (> 0)." else "Enter a valid gram balance (> 0)."
-                        return@Button
+                        return@LiquidGlassButton
                     }
                     if (avg == null || avg <= 0.0) {
                         errorText = if (isId) "Masukkan harga beli rata-rata (Rp/gr) yang valid." else "Enter a valid average buy price (IDR/g)."
-                        return@Button
+                        return@LiquidGlassButton
                     }
                     onConfirm(
                         editingPosition?.entity?.id ?: 0L,
@@ -1771,9 +1780,14 @@ fun GoldHoldingFormDialog(
                         selectedProvider.providerKey
                     )
                 },
+                accentColor = AppleSystemBlue,
                 modifier = Modifier.testTag("gold_dialog_save_button")
             ) {
-                Text(if (isId) "Simpan Posisi" else "Save Position")
+                Text(
+                    text = if (isId) "Simpan Posisi" else "Save Position",
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
             }
         },
         dismissButton = {
@@ -1861,19 +1875,24 @@ private fun AntamManualCalibrationDialog(
             }
         },
         confirmButton = {
-            Button(
+            LiquidGlassButton(
                 onClick = {
                     val r = PortfolioHoldingMathEngine.parseLocaleNumber(retailInput)
                     val b = PortfolioHoldingMathEngine.parseLocaleNumber(buybackInput)
                     if (r == null || r < 200_000.0 || b == null || b < 150_000.0 || b > r) {
                         err = if (isId) "Pastikan harga ritel & buyback valid (buyback <= ritel)." else "Ensure retail and buyback prices are valid (buyback <= retail)."
-                        return@Button
+                        return@LiquidGlassButton
                     }
                     onSaveOverride(r, b)
                 },
+                accentColor = AppleSystemBlue,
                 modifier = Modifier.testTag("antam_calibrate_save_button")
             ) {
-                Text(if (isId) "Terapkan" else "Apply")
+                Text(
+                    text = if (isId) "Terapkan" else "Apply",
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
             }
         },
         dismissButton = {

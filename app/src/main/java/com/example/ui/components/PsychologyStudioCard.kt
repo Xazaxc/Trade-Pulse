@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -60,14 +62,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -240,7 +245,7 @@ fun PsychologyStudioCard(
                 }
             }
 
-            // Detached Liquid Glass Pill Switcher: hides Kuis tab automatically once all 8 questions are answered
+            // Detached 3D Liquid Glass Pill Switcher: hides Kuis tab automatically once all 8 questions are answered
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -253,51 +258,51 @@ fun PsychologyStudioCard(
                     }
                     add(2 to (if (isId) "Prediksi Live" else "Live Calls"))
                 }
+                val activeBlueBrush = Brush.verticalGradient(
+                    colors = listOf(
+                        lerp(tpColors.blueAccent, Color.White, 0.22f),
+                        tpColors.blueAccent,
+                        lerp(tpColors.blueAccent, Color.Black, 0.12f)
+                    )
+                )
                 visibleTabs.forEach { (tabId, label) ->
                     val selected = activeSubTab == tabId
-                    Box(
+                    LiquidGlassChromeSurface(
+                        shape = CircleShape,
+                        cornerRadius = 50.dp,
+                        elevation = if (selected) 7.dp else 4.dp,
+                        tintColor = if (selected) tpColors.blueAccent else null,
+                        contentAlignment = Alignment.Center,
+                        onClick = { activeSubTab = tabId },
                         modifier = Modifier
                             .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = 38.dp)
-                            .clip(CircleShape)
-                            .background(
-                                brush = if (selected) {
-                                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                                        if (tpColors.isDark) listOf(Color(0xFF2E9BFF), Color(0xFF0A84FF))
-                                        else listOf(Color(0xFF33A0FF), Color(0xFF007AFF))
-                                    )
-                                } else {
-                                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                                        if (tpColors.isDark) listOf(Color(0xFF28282D), Color(0xFF212126))
-                                        else listOf(Color(0xFFFFFFFF), Color(0xFFF3F4F8))
-                                    )
-                                }
-                            )
-                            .border(
-                                width = if (selected) 0.9.dp else 0.75.dp,
-                                color = if (selected) {
-                                    Color.White.copy(alpha = 0.32f)
-                                } else {
-                                    tpColors.hairline.copy(alpha = 0.7f)
-                                },
-                                shape = CircleShape
-                            )
-                            .clickable(role = Role.Tab) { activeSubTab = tabId }
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
-                            .testTag("psych_subtab_$tabId"),
-                        contentAlignment = Alignment.Center
+                            .heightIn(min = 48.dp)
+                            .testTag("psych_subtab_$tabId")
                     ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) Color.White else tpColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .then(
+                                    if (selected) Modifier.background(activeBlueBrush)
+                                    else Modifier
+                                )
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) Color.White else tpColors.textPrimary
+                                ),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -571,17 +576,19 @@ private fun PsychologyProfileOverviewSection(
             }
         }
 
-        // Actions
+        // Symmetrical 3D Liquid Glass Actions
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(
+            LiquidGlassButton(
                 onClick = if (profile.answeredCount >= 8) onResetQuiz else onStartOrRetakeQuiz,
-                shape = RoundedCornerShape(12.dp),
+                isOutlined = true,
+                accentColor = purpleAccent,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .minimumInteractiveComponentSize()
                     .testTag("psych_retake_quiz_btn")
             ) {
                 Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -590,20 +597,22 @@ private fun PsychologyProfileOverviewSection(
                     text = if (profile.answeredCount >= 8) {
                         if (isId) "Ulangi Kuis" else "Retake Quiz"
                     } else {
-                        if (isId) "Lanjut Kuis (${profile.answeredCount}/8)" else "Continue Quiz"
+                        if (isId) "Lanjut (${profile.answeredCount}/8)" else "Continue (${profile.answeredCount}/8)"
                     },
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Button(
+            LiquidGlassButton(
                 onClick = onOpenPredictionLab,
-                colors = ButtonDefaults.buttonColors(containerColor = purpleAccent, contentColor = Color.White),
-                shape = RoundedCornerShape(12.dp),
+                accentColor = purpleAccent,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .minimumInteractiveComponentSize()
                     .testTag("psych_open_pred_lab_btn")
             ) {
                 Icon(Icons.Rounded.ShowChart, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -612,7 +621,10 @@ private fun PsychologyProfileOverviewSection(
                     text = if (isId) "Tes Prediksi (${profile.predictionCount})" else "Predict (${profile.predictionCount})",
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -803,61 +815,73 @@ private fun PsychologyInteractiveQuizSection(
             }
         }
 
-        // Prev / Next Navigation
+        // Symmetrical 50/50 3D Liquid Glass Prev / Next Navigation
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(
+            LiquidGlassButton(
                 onClick = {
                     if (currentQuestionIdx > 0) onSelectQuestionIdx(currentQuestionIdx - 1)
                     else onResetQuiz()
                 },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.minimumInteractiveComponentSize()
+                isOutlined = true,
+                accentColor = purpleAccent,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.weight(1f)
             ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = if (currentQuestionIdx > 0) (if (isId) "Sebelumnya" else "Prev") else (if (isId) "Reset" else "Reset"),
+                    text = if (currentQuestionIdx > 0) (if (isId) "Sebelumnya" else "Prev") else "Reset",
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 
             if (currentQuestionIdx < questions.lastIndex) {
-                Button(
+                LiquidGlassButton(
                     onClick = { onSelectQuestionIdx(currentQuestionIdx + 1) },
-                    colors = ButtonDefaults.buttonColors(containerColor = purpleAccent, contentColor = Color.White),
-                    shape = RoundedCornerShape(12.dp),
+                    accentColor = purpleAccent,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
+                        .weight(1f)
                         .testTag("psych_quiz_next_btn")
                 ) {
                     Text(
                         text = if (isId) "Lanjut" else "Next",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Spacer(Modifier.width(4.dp))
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(15.dp))
                 }
             } else {
-                Button(
+                LiquidGlassButton(
                     onClick = onFinishToProfile,
-                    colors = ButtonDefaults.buttonColors(containerColor = tpColors.greenText, contentColor = Color.White),
-                    shape = RoundedCornerShape(12.dp),
+                    accentColor = tpColors.greenText,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
+                        .weight(1f)
                         .testTag("psych_quiz_finish_btn")
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = if (isId) "Lihat Profil ($answeredTotal/8)" else "View Profile ($answeredTotal/8)",
+                        text = if (isId) "Lihat Profil ($answeredTotal/8)" else "Profile ($answeredTotal/8)",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -1029,23 +1053,26 @@ private fun LivePricePredictionLabSection(
                 ),
                 modifier = Modifier.weight(1f)
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = CircleShape,
-                    color = tpColors.blueAccent,
-                    modifier = Modifier
-                        .heightIn(min = 36.dp)
-                        .clip(CircleShape)
-                        .clickable { showLivePredHowItWorks = !showLivePredHowItWorks }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .testTag("live_pred_how_it_works_toggle")
+            Spacer(Modifier.width(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                LiquidGlassButton(
+                    onClick = { showLivePredHowItWorks = !showLivePredHowItWorks },
+                    accentColor = tpColors.blueAccent,
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp),
+                    modifier = Modifier.testTag("live_pred_how_it_works_toggle")
                 ) {
                     Text(
                         text = if (isId) "? Cara Kerja" else "? How It Works",
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = Color.White,
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold
-                        )
+                        ),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
                 IconButton(
@@ -1103,20 +1130,44 @@ private fun LivePricePredictionLabSection(
         }
 
         if (availableSnapshots.isNotEmpty()) {
-            // Asset Quick Picker
+            // Asset Quick Picker (3D Centered Capsules)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 availableSnapshots.forEach { snap ->
                     val selected = snap.asset.tvSymbol == activeSnap?.asset?.tvSymbol
-                    Surface(
-                        shape = CircleShape,
-                        color = if (selected) purpleAccent else tpColors.subtleSurface,
-                        border = BorderStroke(0.8.dp, if (selected) purpleAccent else tpColors.hairline),
-                        modifier = Modifier.clickable { selectedTvSymbol = snap.asset.tvSymbol }
+                    val chipBrush = if (selected) {
+                        Brush.verticalGradient(
+                            listOf(
+                                lerp(purpleAccent, Color.White, 0.22f),
+                                purpleAccent,
+                                lerp(purpleAccent, Color.Black, 0.12f)
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            if (tpColors.isDark) listOf(Color(0xCC2A2B36), Color(0xB31E1F28))
+                            else listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = 38.dp)
+                            .clip(CircleShape)
+                            .background(chipBrush)
+                            .border(
+                                width = 0.85.dp,
+                                color = if (selected) Color.White.copy(alpha = 0.45f) else tpColors.hairline,
+                                shape = CircleShape
+                            )
+                            .clickable { selectedTvSymbol = snap.asset.tvSymbol }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "${snap.asset.symbol} ${PriceFormatter.formatPercent(snap.changePercent)}",
@@ -1125,7 +1176,9 @@ private fun LivePricePredictionLabSection(
                                 fontWeight = FontWeight.Bold,
                                 color = if (selected) Color.White else tpColors.textPrimary
                             ),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -1174,13 +1227,14 @@ private fun LivePricePredictionLabSection(
                     }
                 }
 
-                // Direction Chips — Vivid Apple Chart Palette
+                // Centered Symmetrical 3D Liquid Glass Direction Chips (Bullish / Bearish / Sideways)
                 val chartGreen = tpColors.greenAccent
                 val chartRed = tpColors.redAccent
                 val chartAmber = tpColors.amberAccent
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     PredictionDirection.entries.forEach { dir ->
                         val active = selectedDir == dir
@@ -1189,23 +1243,47 @@ private fun LivePricePredictionLabSection(
                             PredictionDirection.BEARISH -> chartRed
                             PredictionDirection.SIDEWAYS -> chartAmber
                         }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (active) accent.copy(alpha = if (tpColors.isDark) 0.18f else 0.13f) else tpColors.subtleSurface,
-                            border = BorderStroke(if (active) 1.1.dp else 0.75.dp, if (active) accent.copy(alpha = 0.72f) else tpColors.hairline),
+                        val dirBrush = if (active) {
+                            Brush.verticalGradient(
+                                listOf(
+                                    accent.copy(alpha = if (tpColors.isDark) 0.28f else 0.20f),
+                                    accent.copy(alpha = if (tpColors.isDark) 0.16f else 0.11f)
+                                )
+                            )
+                        } else {
+                            Brush.verticalGradient(
+                                if (tpColors.isDark) listOf(Color(0xCC2A2B36), Color(0xB31E1F28))
+                                else listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                            )
+                        }
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 48.dp)
+                                .clip(CircleShape)
+                                .background(dirBrush)
+                                .border(
+                                    width = if (active) 1.15.dp else 0.85.dp,
+                                    color = if (active) accent.copy(alpha = 0.78f) else tpColors.hairline,
+                                    shape = CircleShape
+                                )
                                 .clickable { selectedDir = dir }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (isId) dir.labelId else dir.labelEn,
                                 style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = if (active) accent else tpColors.textPrimary
                                 ),
+                                textAlign = TextAlign.Center,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp)
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
@@ -1234,33 +1312,52 @@ private fun LivePricePredictionLabSection(
                     )
                 }
 
-                // Quick Rationale Pills
+                // Quick Rationale Pills (Centered 3D Capsules)
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     rationaleOptions.forEachIndexed { idx, label ->
                         val active = selectedRationaleIdx == idx
-                        Surface(
-                            shape = CircleShape,
-                            color = if (active) tpColors.blueSoft else tpColors.subtleSurface,
-                            border = BorderStroke(0.75.dp, if (active) tpColors.blueAccent else tpColors.hairline),
-                            modifier = Modifier.clickable { selectedRationaleIdx = idx }
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 38.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        if (active) {
+                                            listOf(
+                                                tpColors.blueSoft,
+                                                tpColors.blueSoft.copy(alpha = 0.72f)
+                                            )
+                                        } else if (tpColors.isDark) {
+                                            listOf(Color(0xCC2A2B36), Color(0xB31E1F28))
+                                        } else {
+                                            listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                                        }
+                                    )
+                                )
+                                .border(0.85.dp, if (active) tpColors.blueAccent else tpColors.hairline, CircleShape)
+                                .clickable { selectedRationaleIdx = idx }
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                     color = if (active) tpColors.blueOnSoft else tpColors.textPrimary
                                 ),
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                textAlign = TextAlign.Center,
+                                maxLines = 1
                             )
                         }
                     }
                 }
 
-                Button(
+                LiquidGlassButton(
                     onClick = {
                         onSubmitPrediction(
                             snap.asset,
@@ -1271,16 +1368,15 @@ private fun LivePricePredictionLabSection(
                             activeAnalysis?.decision?.name ?: "UNKNOWN"
                         )
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent, contentColor = Color.White),
-                    shape = RoundedCornerShape(12.dp),
+                    accentColor = tpColors.blueAccent,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
                         .testTag("psych_submit_prediction_btn")
                 ) {
                     Text(
                         text = if (isId) "Kunci Prediksi ${snap.asset.symbol}" else "Lock ${snap.asset.symbol} Prediction",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
                 }
             }

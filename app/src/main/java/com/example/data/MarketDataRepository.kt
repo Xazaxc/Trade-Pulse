@@ -14,6 +14,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -397,12 +399,15 @@ class MarketDataRepository(
     /**
      * Reactive Room Flow of cached market snapshots for instant offline-capable dashboard display.
      */
-    fun observeCachedSnapshots(): Flow<Map<String, MarketAssetSnapshot>> {
-        return marketCacheDao.observeAllSnapshots().map { entities ->
-            entities.associate { entity ->
-                entity.tvSymbol to entity.toSnapshot(dailyCandles = emptyList())
+    fun observeCachedSnapshots(): Flow<Map<String, MarketAssetSnapshot>> = flow {
+        val dao = withContext(Dispatchers.IO) { marketCacheDao }
+        emitAll(
+            dao.observeAllSnapshots().map { entities ->
+                entities.associate { entity ->
+                    entity.tvSymbol to entity.toSnapshot(dailyCandles = emptyList())
+                }
             }
-        }
+        )
     }
 
     /**

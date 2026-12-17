@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,14 +30,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -196,13 +195,21 @@ fun PriceAlertBottomSheet(
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        OutlinedButton(
+                        LiquidGlassButton(
                             onClick = {
                                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             },
+                            isOutlined = true,
+                            accentColor = AppleAmber,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             modifier = Modifier.testTag("alert_request_permission_button")
                         ) {
-                            Text(if (isId) "Izinkan" else "Allow", fontSize = 12.sp)
+                            Text(
+                                text = if (isId) "Izinkan" else "Allow",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
@@ -357,20 +364,21 @@ fun PriceAlertBottomSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(
+                LiquidGlassButton(
                     onClick = {
                         val parsed = thresholdText.replace(",", ".").toDoubleOrNull()
                         if (parsed == null || !parsed.isFinite() || parsed <= 0.0) {
                             errorText = if (isId) "Masukkan angka valid > 0." else "Enter a valid number > 0."
-                            return@Button
+                            return@LiquidGlassButton
                         }
                         if ((selectedType == PriceAlertType.RSI_OVERBOUGHT || selectedType == PriceAlertType.RSI_OVERSOLD) &&
                             (parsed < 5.0 || parsed > 95.0)
                         ) {
                             errorText = if (isId) "Ambang RSI harus di antara 5 dan 95." else "RSI threshold must be between 5 and 95."
-                            return@Button
+                            return@LiquidGlassButton
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
                             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -378,21 +386,32 @@ fun PriceAlertBottomSheet(
                         onAddAlert(selectedType, parsed, noteText.trim().takeIf { it.isNotEmpty() })
                         noteText = ""
                     },
+                    accentColor = tpColors.blueAccent,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
                         .testTag("alert_save_button")
                 ) {
-                    Text(if (isId) "Simpan Alert" else "Save Alert", fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (isId) "Simpan Alert" else "Save Alert",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
 
-                OutlinedButton(
+                LiquidGlassButton(
                     onClick = onRunImmediateCheck,
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("alert_check_now_button")
+                    isOutlined = true,
+                    accentColor = tpColors.blueAccent,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.testTag("alert_check_now_button")
                 ) {
-                    Text(if (isId) "Cek Sekarang" else "Check Now", fontSize = 12.sp)
+                    Text(
+                        text = if (isId) "Cek Sekarang" else "Check Now",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 

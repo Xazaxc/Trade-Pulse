@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,12 +31,10 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -529,21 +528,16 @@ fun TimesFmQuantileForecastCard(
                                 }
 
                                 val isLoadingAi = aiRiskUiState is TimesFmAiRiskUiState.Loading
-                                OutlinedButton(
+                                LiquidGlassButton(
                                     onClick = {
                                         haptics.tap()
                                         onAnalyzeRiskWithAi(activeForecast)
                                     },
                                     enabled = !isLoadingAi,
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        containerColor = tpColors.blueSoft,
-                                        contentColor = tpColors.blueOnSoft
-                                    ),
-                                    border = BorderStroke(1.dp, tpColors.blueAccent.copy(alpha = 0.25f)),
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("timesfm_ai_scenario_btn")
+                                    isOutlined = true,
+                                    accentColor = tpColors.blueAccent,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.testTag("timesfm_ai_scenario_btn")
                                 ) {
                                     if (isLoadingAi) {
                                         CircularProgressIndicator(
@@ -554,7 +548,9 @@ fun TimesFmQuantileForecastCard(
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             text = if (isId) "Memproses" else "Analyzing",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     } else {
                                         Text(
@@ -563,7 +559,9 @@ fun TimesFmQuantileForecastCard(
                                                 is TimesFmAiRiskUiState.Error -> if (isId) "Coba Lagi" else "Retry AI"
                                                 else -> if (isId) "Analisis AI" else "Analyze AI"
                                             },
-                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }

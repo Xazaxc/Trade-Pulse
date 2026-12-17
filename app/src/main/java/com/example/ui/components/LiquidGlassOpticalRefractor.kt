@@ -4,10 +4,13 @@ import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
@@ -161,7 +164,7 @@ half4 main(float2 fragCoord) {
 
     float rimGain = rimStrength * (isDark > 0.5 ? 0.26 : 0.34);
     half3 topTint = half3(1.0, 1.0, 1.0) * half(topLight * rimGain);
-    half3 botTint = (isDark > 0.5 ? half3(0.62, 0.84, 1.0) : half3(0.88, 0.94, 1.0)) * half(botLight * rimGain * 0.75);
+    half3 botTint = (isDark > 0.5 ? half3(0.84, 0.86, 0.90) : half3(0.96, 0.97, 0.99)) * half(botLight * rimGain * 0.72);
 
     half alphaMask = clamp(refracted.a, half(0.0), half(1.0));
     half3 finalRgb = clamp(refracted.rgb + (topTint + botTint) * alphaMask, half(0.0), half(1.0));
@@ -231,10 +234,10 @@ half4 main(float2 fragCoord) {
     float2 maxBound = res - float2(0.5, 0.5);
     samplePos = clamp(samplePos, minBound, maxBound);
 
-    // 3. Prismatic R, G, B channel separation (2.2px..3.8px) across curved meniscus
-    float dispStrength = smoothstep(0.48, 0.98, normRadius);
-    float chromaticShift = mix(2.2, 3.8, clamp(uDragProgress, 0.0, 1.0)) * dispStrength;
-    float2 dispDir = float2(n.x * 0.92 + 0.16, n.y * 0.72);
+    // 3. Subtle neutral crystal edge aberration (keeps white/silver refraction without cyan/blue wash)
+    float dispStrength = smoothstep(0.50, 0.98, normRadius);
+    float chromaticShift = mix(0.45, 0.85, clamp(uDragProgress, 0.0, 1.0)) * dispStrength;
+    float2 dispDir = float2(n.x * 0.85 + 0.12, n.y * 0.65);
 
     float2 pR = clamp(samplePos - dispDir * chromaticShift, minBound, maxBound);
     float2 pG = samplePos;
@@ -247,12 +250,12 @@ half4 main(float2 fragCoord) {
     half outA = max(colG.a, max(colR.a, colB.a) * half(0.95));
     half3 baseRgb = half3(colR.r, colG.g, colB.b);
 
-    // Prismatic cyan/blue & magenta/amber dispersion tint on refracted foreground ink
+    // Pure white & neutral silver-gray optical meniscus highlight on refracted edges
     float dirSign = clamp(dot(n, normalize(float2(-0.6, -0.8))), -1.0, 1.0);
-    half3 cyanBlue = half3(0.18, 0.82, 1.0);
-    half3 magentaAmber = (uIsDark > 0.5) ? half3(1.0, 0.42, 0.78) : half3(1.0, 0.52, 0.20);
-    half3 prismTint = mix(magentaAmber, cyanBlue, half(dirSign * 0.5 + 0.5));
-    half3 finalRgb = clamp(baseRgb + prismTint * half(dispStrength * uDragProgress * 0.24) * outA, half(0.0), half(1.0));
+    half3 crystalWhite = half3(1.0, 1.0, 1.0);
+    half3 silverMist = (uIsDark > 0.5) ? half3(0.76, 0.79, 0.84) : half3(0.90, 0.92, 0.95);
+    half3 neutralRimTint = mix(silverMist, crystalWhite, half(dirSign * 0.5 + 0.5));
+    half3 finalRgb = clamp(baseRgb + neutralRimTint * half(dispStrength * uDragProgress * 0.18) * outA, half(0.0), half(1.0));
 
     return half4(finalRgb, outA);
 }
@@ -305,7 +308,7 @@ half4 main(float2 fragCoord) {
     float bend = lipCurve * lipCurve * 16.0 * uDragProgress;
     float2 samplePos = clamp(fragCoord - n * bend, float2(0.5, 0.5), res - float2(0.5, 0.5));
 
-    float shift = 2.6 * lipCurve * uDragProgress;
+    float shift = 0.65 * lipCurve * uDragProgress;
     float2 pR = clamp(samplePos - n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
     float2 pB = clamp(samplePos + n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
 
@@ -313,8 +316,8 @@ half4 main(float2 fragCoord) {
     half4 colG = composable.eval(samplePos);
     half4 colB = composable.eval(pB);
 
-    // Subtle caustic brightening inside the lens area on the dock surface
-    float caustic = (1.0 - smoothstep(0.0, 0.85, normRadius)) * 0.08 * uDragProgress;
+    // Subtle white caustic brightening inside the lens area on the dock surface
+    float caustic = (1.0 - smoothstep(0.0, 0.85, normRadius)) * 0.11 * uDragProgress;
     half3 rgb = clamp(half3(colR.r, colG.g, colB.b) + half3(caustic) * colG.a, half(0.0), half(1.0));
     return half4(rgb, colG.a);
 }
@@ -343,6 +346,19 @@ fun Modifier.liquidGlassOpticalRefraction(
     }
 
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !params.enabled) {
+        return@composed this
+    }
+
+    // Allow Frame 1 RenderThread & SurfaceSyncGroup transaction to complete cleanly before
+    // compiling and attaching multiple Skia AGSL RuntimeShader RenderEffects.
+    var shaderReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        delay(90L)
+        shaderReady = true
+    }
+
+    if (!shaderReady) {
         return@composed this
     }
 
@@ -399,6 +415,15 @@ fun Modifier.liquidGlassDropletLensRefraction(
         return@composed this
     }
 
+    val isDropletActive = dragProgress > 0.005f
+    var shaderRequested by remember { mutableStateOf(false) }
+    if (isDropletActive && !shaderRequested) {
+        shaderRequested = true
+    }
+    if (!shaderRequested) {
+        return@composed this
+    }
+
     val runtimeShader = remember {
         runCatching { RuntimeShader(LIQUID_GLASS_DROPLET_LENS_AGSL) }.getOrNull()
     } ?: return@composed this
@@ -450,6 +475,15 @@ fun Modifier.liquidGlassDockDropletRefraction(
     reduceTransparency: Boolean = false
 ): Modifier = composed {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !refractionEnabled || reduceTransparency) {
+        return@composed this
+    }
+
+    val isDropletActive = dragProgress > 0.005f
+    var shaderRequested by remember { mutableStateOf(false) }
+    if (isDropletActive && !shaderRequested) {
+        shaderRequested = true
+    }
+    if (!shaderRequested) {
         return@composed this
     }
 

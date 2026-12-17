@@ -3,9 +3,9 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +56,7 @@ fun LiveTickerTape(
     modifier: Modifier = Modifier,
     isParentScrolling: Boolean = false
 ) {
-    val scrollState = rememberScrollState()
+    val listState = rememberLazyListState()
     val haptics = rememberTactileHaptics()
     val tpColors = TradePulseTheme.colors
     val prefersReducedMotion = rememberPrefersReducedMotion()
@@ -62,10 +64,16 @@ fun LiveTickerTape(
     val density = LocalDensity.current
     val speedPxPerSec = remember(density) { with(density) { 26.dp.toPx() } }
 
-    // Refresh-rate-adaptive marquee pacing (16ms@60Hz, 11ms@90Hz, 8ms@120Hz, 7ms@144Hz)
-    // driven by elapsed nanoseconds without pinning Compose's MonotonicFrameClock idling state.
-    LaunchedEffect(scrollState, assets.size, prefersReducedMotion, isParentScrolling, speedPxPerSec) {
+    val loopItems = remember(assets) {
+        if (assets.isNotEmpty()) assets + assets else emptyList()
+    }
+
+    // Refresh-rate-adaptive marquee pacing using LazyRow virtualization so Frame 1 composes
+    // only the visible pills instead of eagerly inflating dozens of AsyncImage painters.
+    LaunchedEffect(listState, assets.size, prefersReducedMotion, isParentScrolling, speedPxPerSec) {
         if (prefersReducedMotion || isParentScrolling || assets.isEmpty()) return@LaunchedEffect
+        // Delay start slightly so Frame 1 settles before starting marquee ticks
+        delay(220L)
         var lastTickNs = System.nanoTime()
         var fractionalPx = 0f
         while (isActive) {
@@ -73,18 +81,17 @@ fun LiveTickerTape(
             val frameDelayMs = (1000L / activeHz).coerceIn(7L, 16L)
             delay(frameDelayMs)
             val nowNs = System.nanoTime()
-            if (!scrollState.isScrollInProgress) {
-                val maxVal = scrollState.maxValue
-                if (maxVal > 0) {
-                    val dtSec = ((nowNs - lastTickNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                    fractionalPx += dtSec * speedPxPerSec
-                    val wholePx = fractionalPx.toInt()
-                    if (wholePx >= 1) {
-                        fractionalPx -= wholePx
-                        val halfLoop = (maxVal / 2).coerceAtLeast(1)
-                        val next = scrollState.value + wholePx
-                        val wrapped = if (next >= halfLoop) next - halfLoop else next
-                        scrollState.dispatchRawDelta((wrapped - scrollState.value).toFloat())
+            if (!listState.isScrollInProgress) {
+                val dtSec = ((nowNs - lastTickNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                fractionalPx += dtSec * speedPxPerSec
+                val wholePx = fractionalPx.toInt()
+                if (wholePx >= 1) {
+                    fractionalPx -= wholePx
+                    val consumed = listState.dispatchRawDelta(wholePx.toFloat())
+                    val firstIdx = listState.firstVisibleItemIndex
+                    if (firstIdx >= assets.size || (!listState.canScrollForward && consumed < 0.5f)) {
+                        val wrappedIdx = (firstIdx - assets.size).coerceIn(0, (assets.size - 1).coerceAtLeast(0))
+                        listState.scrollToItem(wrappedIdx, listState.firstVisibleItemScrollOffset)
                     }
                 }
             }
@@ -92,24 +99,22 @@ fun LiveTickerTape(
         }
     }
 
-    val loopItems = remember(assets) {
-        if (assets.isNotEmpty()) assets + assets else emptyList()
-    }
-
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(scrollState)
-                .padding(horizontal = TradePulseTheme.adaptive.horizontalPaddingDp.dp),
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = TradePulseTheme.adaptive.horizontalPaddingDp.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            loopItems.forEachIndexed { idx, asset ->
+            itemsIndexed(
+                items = loopItems,
+                key = { idx, asset -> "${asset.tvSymbol}_$idx" }
+            ) { idx, asset ->
                 val snap = snapshots[asset.tvSymbol]
                 val lastPrice = snap?.lastPrice
                 val pct = snap?.changePercent ?: 0.0

@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,9 +46,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AssetCategory
@@ -303,51 +307,86 @@ fun PortfolioGrowthChartCard(
 
                 Spacer(Modifier.width(8.dp))
 
-                // Rounded 36.dp Cost Basis Legend Capsule (matches 36.dp switcher on PnL card)
-                Row(
-                    modifier = Modifier
-                        .height(36.dp)
-                        .clip(CircleShape)
-                        .background(tpColors.subtleSurface)
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // 3D Liquid Glass Cost Basis Legend Capsule
+                LiquidGlassChromeSurface(
+                    shape = CircleShape,
+                    cornerRadius = 50.dp,
+                    elevation = 3.dp,
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.heightIn(min = 38.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .width(12.dp)
-                            .height(2.dp)
-                            .clip(CircleShape)
-                            .background(tpColors.textSubtle)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = if (isId) "Modal" else "Cost",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = tpColors.textMuted
-                        ),
-                        maxLines = 1
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(12.dp)
+                                .height(2.dp)
+                                .clip(CircleShape)
+                                .background(tpColors.textSubtle)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (isId) "Modal" else "Cost",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = tpColors.textMuted
+                            ),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
 
             Spacer(Modifier.height(10.dp))
 
-            // 2. Timeframe Filter Chips (36.dp height — strictly matched with PnL card)
+            // 2. Detached 3D Liquid Glass Timeframe Filter Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 PortfolioChartRange.entries.forEach { range ->
                     val active = range == activeRange
+                    val chipBrush = if (active) {
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                lerp(tpColors.blueAccent, Color.White, 0.22f),
+                                tpColors.blueAccent,
+                                lerp(tpColors.blueAccent, Color.Black, 0.12f)
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            colors = if (tpColors.isDark) {
+                                listOf(Color(0xCC2A2B36), Color(0xB31E1F28))
+                            } else {
+                                listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                            }
+                        )
+                    }
+                    val borderBrush = Brush.verticalGradient(
+                        colors = if (active) {
+                            listOf(Color.White.copy(alpha = 0.52f), Color.Black.copy(alpha = 0.14f))
+                        } else if (tpColors.isDark) {
+                            listOf(Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.05f))
+                        } else {
+                            listOf(Color.White, tpColors.hairline.copy(alpha = 0.85f))
+                        }
+                    )
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
+                            .minimumInteractiveComponentSize()
+                            .height(40.dp)
                             .clip(CircleShape)
-                            .background(if (active) tpColors.blueAccent else tpColors.subtleSurface)
+                            .background(chipBrush)
+                            .border(width = 0.9.dp, brush = borderBrush, shape = CircleShape)
                             .clickable {
                                 if (!active) {
                                     haptics.selectionTick()
@@ -362,11 +401,13 @@ fun PortfolioGrowthChartCard(
                         Text(
                             text = range.label,
                             style = TabularMonoTextStyle.copy(
-                                fontSize = 11.sp,
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (active) Color.White else tpColors.textMuted
+                                color = if (active) Color.White else tpColors.textSecondary
                             ),
-                            maxLines = 1
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -756,22 +797,37 @@ fun PortfolioGrowthChartCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // 6. Balanced 2-Column Rounded Capsule Footer Strip (40.dp height — strictly matches PnL card footer height)
+            // 6. Balanced 2-Column 3D Liquid Glass Footer Capsules
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .heightIn(min = 42.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val neutralGlassBrush = Brush.verticalGradient(
+                    colors = if (tpColors.isDark) {
+                        listOf(Color(0xCC262730), Color(0xB31C1D24))
+                    } else {
+                        listOf(Color(0xF5FFFFFF), Color(0xCCF1F5F9))
+                    }
+                )
+                val neutralGlassBorder = Brush.verticalGradient(
+                    colors = if (tpColors.isDark) {
+                        listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.05f))
+                    } else {
+                        listOf(Color.White, tpColors.hairline.copy(alpha = 0.85f))
+                    }
+                )
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .heightIn(min = 42.dp)
                         .clip(CircleShape)
-                        .background(tpColors.subtleSurface)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.CenterStart
+                        .background(neutralGlassBrush)
+                        .border(0.85.dp, neutralGlassBorder, CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "${if (isId) "Awal" else "Start"} (${series.first().label}): ${formatValue(firstVal, compact = true)}",
@@ -780,6 +836,7 @@ fun PortfolioGrowthChartCard(
                             fontWeight = FontWeight.Bold,
                             color = tpColors.textSecondary
                         ),
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
@@ -787,11 +844,19 @@ fun PortfolioGrowthChartCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .heightIn(min = 42.dp)
                         .clip(CircleShape)
-                        .background(badgeBg)
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.CenterStart
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    lerp(badgeBg, Color.White, if (tpColors.isDark) 0.06f else 0.25f),
+                                    badgeBg
+                                )
+                            )
+                        )
+                        .border(0.85.dp, badgeInk.copy(alpha = 0.30f), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "${if (isId) "Kini" else "Now"}: ${formatValue(activePoint.totalValueUsd, compact = true)} (${PriceFormatter.formatPercent(periodPct)})",
@@ -800,6 +865,7 @@ fun PortfolioGrowthChartCard(
                             fontWeight = FontWeight.Bold,
                             color = badgeInk
                         ),
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )

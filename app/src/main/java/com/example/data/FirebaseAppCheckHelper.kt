@@ -9,6 +9,9 @@ import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val APP_CHECK_TAG = "AppCheckInit"
@@ -62,7 +65,39 @@ object FirebaseAiDiagnostics {
     }
 }
 
+fun configureAppCheckAsync(context: Context, intent: Intent?, scope: CoroutineScope) {
+    val appCtx = context.applicationContext
+    val debugToken = runCatching { intent?.getStringExtra(DEBUG_TOKEN_EXTRA) }.getOrNull()
+    val warmup = if (FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.TOKEN_VERIFIED &&
+        appCheckWarmupDeferred?.isCompleted == true
+    ) {
+        return
+    } else {
+        CompletableDeferred<Boolean>().also { appCheckWarmupDeferred = it }
+    }
+    scope.launch(Dispatchers.IO) {
+        configureAppCheckInternal(appCtx, debugToken, warmup)
+    }
+}
+
 fun configureAppCheck(context: Context, intent: Intent?) {
+    val debugToken = runCatching { intent?.getStringExtra(DEBUG_TOKEN_EXTRA) }.getOrNull()
+    val existingWarmup = appCheckWarmupDeferred
+    if (FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.TOKEN_VERIFIED &&
+        existingWarmup?.isCompleted == true
+    ) {
+        return
+    }
+    val warmup = CompletableDeferred<Boolean>().also { appCheckWarmupDeferred = it }
+    configureAppCheckInternal(context.applicationContext, debugToken, warmup)
+}
+
+@Synchronized
+private fun configureAppCheckInternal(
+    context: Context,
+    debugToken: String?,
+    warmup: CompletableDeferred<Boolean>
+) {
     try {
         if (FirebaseApp.getApps(context).isEmpty()) {
             FirebaseApp.initializeApp(context)
@@ -82,7 +117,6 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 DEFAULT_DEBUG_STORE,
                 Context.MODE_PRIVATE
             )
-            val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
             if (!debugToken.isNullOrEmpty()) {
                 // Synchronous commit() ensures the secret is written before provider factory reads it.
                 scopedPrefs.edit()
@@ -121,16 +155,6 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 )
             }
         }
-
-        val existingWarmup = appCheckWarmupDeferred
-        if (FirebaseAiDiagnostics.connectionStatus == AppCheckConnectionStatus.TOKEN_VERIFIED &&
-            existingWarmup?.isCompleted == true
-        ) {
-            return
-        }
-
-        val warmup = CompletableDeferred<Boolean>()
-        appCheckWarmupDeferred = warmup
 
         // Probe App Check attestation asynchronously to warm up reCAPTCHA/Debug token before Gemini calls
         FirebaseAppCheck.getInstance().getAppCheckToken(false)

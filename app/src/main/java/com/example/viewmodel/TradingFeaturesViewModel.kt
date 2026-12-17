@@ -143,8 +143,9 @@ class TradingFeaturesViewModel(
     )
 
     init {
-        // Ensure background periodic alert worker stays scheduled whenever active alerts exist
-        viewModelScope.launch {
+        // Ensure background periodic alert worker stays scheduled off the Main Thread past Frame 1
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            kotlinx.coroutines.delay(1_500L)
             priceAlerts.collect { list ->
                 if (list.any { it.enabled }) {
                     MarketPriceAlertScheduler.schedulePeriodicMonitoring(appContext)

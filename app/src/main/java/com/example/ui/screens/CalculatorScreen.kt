@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,7 +37,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -61,12 +62,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -81,6 +84,7 @@ import com.example.domain.UnifiedQuantFormulaEngine
 import com.example.domain.UserPsychologyProfile
 import com.example.ui.components.Ios3DCard
 import com.example.ui.components.Ios3DSubTile
+import com.example.ui.components.LiquidGlassButton
 import com.example.ui.components.LiquidGlassChromeSurface
 import com.example.ui.components.ios3DHeroBevel
 import com.example.ui.theme.AppleAmber
@@ -327,16 +331,20 @@ fun CalculatorScreen(
                     cornerRadius = 50.dp,
                     elevation = 5.dp,
                     tintColor = if (showGuide) tpColors.blueAccent else null,
+                    contentAlignment = Alignment.Center,
                     onClick = {
                         haptics.selectionTick()
                         showGuide = !showGuide
                     },
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
+                        .heightIn(min = 48.dp)
                         .testTag("calc_guide_toggle")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -352,7 +360,9 @@ fun CalculatorScreen(
                                 fontSize = adaptive.constrainedBadgeSp(12f).sp,
                                 fontWeight = FontWeight.Bold,
                                 color = tpColors.blueOnSoft
-                            )
+                            ),
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Icon(
                             imageVector = if (showGuide) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -366,46 +376,66 @@ fun CalculatorScreen(
         }
 
         item(key = "calc_segment") {
-            LiquidGlassChromeSurface(
-                shape = CircleShape,
-                cornerRadius = 50.dp,
-                elevation = 6.dp,
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(
-                        if (isId) "Position Sizer & Risk" else "Position Sizer",
-                        if (isId) "DCA & Compound" else "DCA Planner"
-                    ).forEachIndexed { idx, label ->
-                        val active = selectedTab == idx
+                listOf(
+                    if (isId) "Position Sizer & Risk" else "Position Sizer",
+                    if (isId) "DCA & Compound" else "DCA Planner"
+                ).forEachIndexed { idx, label ->
+                    val active = selectedTab == idx
+                    LiquidGlassChromeSurface(
+                        shape = CircleShape,
+                        cornerRadius = 50.dp,
+                        elevation = if (active) 8.dp else 4.dp,
+                        tintColor = if (active) tpColors.blueAccent else null,
+                        contentAlignment = Alignment.Center,
+                        onClick = {
+                            if (selectedTab != idx) {
+                                haptics.selectionTick()
+                                selectedTab = idx
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("calc_tab_$idx")
+                    ) {
                         Box(
                             modifier = Modifier
-                                .weight(1f)
-                                .testTag("calc_tab_$idx")
-                                .clip(CircleShape)
-                                .background(if (active) tpColors.blueAccent else Color.Transparent)
-                                .clickable {
-                                    if (selectedTab != idx) {
-                                        haptics.selectionTick()
-                                        selectedTab = idx
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .then(
+                                    if (active) {
+                                        Modifier.background(
+                                            Brush.verticalGradient(
+                                                listOf(
+                                                    lerp(tpColors.blueAccent, Color.White, 0.20f),
+                                                    tpColors.blueAccent,
+                                                    lerp(tpColors.blueAccent, Color.Black, 0.14f)
+                                                )
+                                            ),
+                                            CircleShape
+                                        )
+                                    } else {
+                                        Modifier
                                     }
-                                }
-                                .padding(vertical = 11.dp),
+                                )
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (active) Color.White else tpColors.textMuted
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                                    color = if (active) Color.White else tpColors.textPrimary
                                 ),
+                                textAlign = TextAlign.Center,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -1092,7 +1122,7 @@ fun CalculatorScreen(
                                     }
                                 }
 
-                                OutlinedButton(
+                                LiquidGlassButton(
                                     onClick = {
                                         haptics.confirm()
                                         val p = activeAnalysis.tradingPlan
@@ -1101,8 +1131,8 @@ fun CalculatorScreen(
                                         stopLossText = formatCalcInputPrice(p.stopLoss, isIdxAsset)
                                         targetText = formatCalcInputPrice(p.tp1, isIdxAsset)
                                     },
-                                    shape = CircleShape,
-                                    border = BorderStroke(1.dp, tpColors.blueAccent),
+                                    isOutlined = true,
+                                    accentColor = tpColors.blueAccent,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
@@ -1111,8 +1141,10 @@ fun CalculatorScreen(
                                         } else {
                                             "Reset to ${activeAnalysis.symbol} Trading Plan"
                                         },
-                                        color = tpColors.blueAccent,
-                                        fontWeight = FontWeight.Bold
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -1189,16 +1221,16 @@ fun CalculatorScreen(
                                     )
                                     if (abs(riskPct - psychGuardrail.suggestedMaxRiskPct) >= 0.15) {
                                         val idealRiskStr = String.format(Locale.US, "%.1f", psychGuardrail.suggestedMaxRiskPct)
-                                        OutlinedButton(
+                                        LiquidGlassButton(
                                             onClick = {
                                                 haptics.confirm()
                                                 riskPercentText = idealRiskStr
                                             },
-                                            shape = CircleShape,
-                                            border = BorderStroke(1.dp, guardAccent),
+                                            isOutlined = true,
+                                            accentColor = guardAccent,
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(38.dp)
                                                 .testTag("calculator_apply_ideal_risk_btn")
                                         ) {
                                             Text(
@@ -1207,9 +1239,13 @@ fun CalculatorScreen(
                                                 } else {
                                                     "Apply Ideal Mindset Risk ($idealRiskStr%)"
                                                 },
-                                                fontSize = 11.5.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = guardAccent
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                textAlign = TextAlign.Center,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }

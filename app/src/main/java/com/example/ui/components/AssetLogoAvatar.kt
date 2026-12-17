@@ -173,7 +173,6 @@ private object AssetLogoImageLoaderProvider {
     }
 
     fun get(context: Context): ImageLoader {
-        ensureRegistryLoaded(context)
         return cachedLoader ?: synchronized(this) {
             cachedLoader ?: run {
                 val appCtx = context.applicationContext
@@ -228,6 +227,7 @@ object AssetLogoPrewarmer {
         if (!hasStarted.compareAndSet(false, true)) return
         val appCtx = context.applicationContext
         withContext(Dispatchers.IO) {
+            AssetLogoImageLoaderProvider.ensureRegistryLoaded(appCtx)
             val imageLoader = AssetLogoImageLoaderProvider.get(appCtx)
             assets.distinctBy { it.tvSymbol }.forEach { asset ->
                 val resolvedCached = AssetLogoImageLoaderProvider.resolvedSymbolUrlCache[asset.tvSymbol]

@@ -81,6 +81,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -467,9 +468,12 @@ fun MarketsScreen(
                                         .then(
                                             if (isSelected) {
                                                 Modifier.background(
-                                                    Brush.horizontalGradient(
-                                                        if (tpColors.isDark) listOf(Color(0xFF2E9BFF), Color(0xFF0A84FF))
-                                                        else listOf(Color(0xFF33A0FF), Color(0xFF007AFF))
+                                                    Brush.verticalGradient(
+                                                        if (tpColors.isDark) {
+                                                            listOf(Color(0xFF42A8FF), Color(0xFF0A84FF), Color(0xFF0058CC))
+                                                        } else {
+                                                            listOf(Color(0xFF3DA6FF), Color(0xFF007AFF), Color(0xFF0055D4))
+                                                        }
                                                     ),
                                                     CircleShape
                                                 )
@@ -479,7 +483,7 @@ fun MarketsScreen(
                                         )
                                         .padding(horizontal = 16.dp, vertical = 11.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
                                 ) {
                                     Text(
                                         text = label,
@@ -488,6 +492,7 @@ fun MarketsScreen(
                                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                             color = if (isSelected) Color.White else tpColors.textPrimary
                                         ),
+                                        textAlign = TextAlign.Center,
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -1196,9 +1201,12 @@ private fun MarketCategoryTabBar(
                         .then(
                             if (isSelected) {
                                 Modifier.background(
-                                    Brush.horizontalGradient(
-                                        if (tpColors.isDark) listOf(Color(0xFF0A84FF), Color(0xFF0058CC))
-                                        else listOf(Color(0xFF007AFF), Color(0xFF0055D4))
+                                    Brush.verticalGradient(
+                                        if (tpColors.isDark) {
+                                            listOf(Color(0xFF42A8FF), Color(0xFF0A84FF), Color(0xFF0058CC))
+                                        } else {
+                                            listOf(Color(0xFF3DA6FF), Color(0xFF007AFF), Color(0xFF0055D4))
+                                        }
                                     ),
                                     CircleShape
                                 )
@@ -1224,6 +1232,7 @@ private fun MarketCategoryTabBar(
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                             color = if (isSelected) Color.White else tpColors.textPrimary
                         ),
+                        textAlign = TextAlign.Center,
                         maxLines = 1,
                         softWrap = false
                     )

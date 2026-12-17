@@ -60,13 +60,10 @@ import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.ShowChart
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.WorkspacePremium
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -819,13 +816,13 @@ fun FirstInstallOnboardingShowcaseCard(
                 }
             }
 
-            // 3. Sleek iOS Bottom Controls: Soft Frosted Pill Prev + Vibrant iOS System Action Pill
+            // 3. Sleek 3D Liquid Glass Bottom Controls: Symmetrical Frosted Prev + Luminous Action Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
+                LiquidGlassButton(
                     onClick = {
                         if (!isOnFirstSlide) {
                             coroutineScope.launch {
@@ -834,54 +831,40 @@ fun FirstInstallOnboardingShowcaseCard(
                         }
                     },
                     enabled = !isOnFirstSlide,
-                    shape = CircleShape,
-                    color = iOSCapBg.copy(alpha = if (isOnFirstSlide) 0.45f else 1f),
-                    border = BorderStroke(0.75.dp, iOSCapBorder),
+                    isOutlined = true,
+                    accentColor = tpColors.textPrimary,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(0.92f)
-                        .heightIn(min = 46.dp)
                         .testTag("onboarding_carousel_prev_button")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null,
-                            tint = if (isOnFirstSlide) tpColors.textMuted else tpColors.textPrimary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = if (isId) "Sebelumnya" else "Previous",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isOnFirstSlide) tpColors.textMuted else tpColors.textPrimary
-                            ),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = if (isId) "Sebelumnya" else "Previous",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
 
                 if (!isOnLastSlide) {
-                    Button(
+                    LiquidGlassButton(
                         onClick = {
                             coroutineScope.launch {
                                 pagerState.animateScrollToPage(pagerState.currentPage + 1)
                             }
                         },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AppleSystemBlue,
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                        accentColor = AppleSystemBlue,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1.38f)
-                            .heightIn(min = 46.dp)
                             .testTag("onboarding_carousel_next_button")
                     ) {
                         Text(
@@ -902,17 +885,12 @@ fun FirstInstallOnboardingShowcaseCard(
                         )
                     }
                 } else {
-                    Button(
+                    LiquidGlassButton(
                         onClick = onDismissOk,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = tpColors.greenText,
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+                        accentColor = tpColors.greenText,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .weight(1.38f)
-                            .heightIn(min = 46.dp)
                             .testTag("onboarding_dismiss_ok_button")
                     ) {
                         Icon(
@@ -1402,7 +1380,7 @@ fun FirstTimeStockChartTutorialCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
+                LiquidGlassButton(
                     onClick = {
                         if (!isFirstTab) {
                             coroutineScope.launch {
@@ -1411,31 +1389,47 @@ fun FirstTimeStockChartTutorialCard(
                         }
                     },
                     enabled = !isFirstTab,
-                    shape = CircleShape,
-                    color = iOSCapBg.copy(alpha = if (isFirstTab) 0.45f else 1f),
-                    border = BorderStroke(0.75.dp, iOSCapBorder),
+                    isOutlined = true,
+                    accentColor = tpColors.textPrimary,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
                     modifier = Modifier
                         .weight(0.95f)
-                        .heightIn(min = 44.dp)
                         .testTag("stock_tutorial_prev_button")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = if (isId) "Kembali" else "Prev",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+
+                if (!isLastTab) {
+                    LiquidGlassButton(
+                        onClick = {
+                            coroutineScope.launch {
+                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                            }
+                        },
+                        isOutlined = true,
+                        accentColor = if (tpColors.isDark) Color(0xFF60A5FA) else AppleSystemBlue,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp),
+                        modifier = Modifier
+                            .weight(1.0f)
+                            .testTag("stock_tutorial_next_button")
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null,
-                            tint = if (isFirstTab) tpColors.textMuted else tpColors.textPrimary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
                         Text(
-                            text = if (isId) "Kembali" else "Prev",
+                            text = if (isId) "Lanjut" else "Next",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isFirstTab) tpColors.textMuted else tpColors.textPrimary
+                                fontWeight = FontWeight.Bold
                             ),
                             maxLines = 1,
                             softWrap = false
@@ -1443,46 +1437,12 @@ fun FirstTimeStockChartTutorialCard(
                     }
                 }
 
-                if (!isLastTab) {
-                    Surface(
-                        onClick = {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        },
-                        shape = CircleShape,
-                        color = AppleSystemBlue.copy(alpha = if (tpColors.isDark) 0.22f else 0.12f),
-                        border = BorderStroke(0.85.dp, AppleSystemBlue.copy(alpha = 0.42f)),
-                        modifier = Modifier
-                            .weight(1.0f)
-                            .heightIn(min = 44.dp)
-                            .testTag("stock_tutorial_next_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp)) {
-                            Text(
-                                text = if (isId) "Lanjut" else "Next",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (tpColors.isDark) Color(0xFF60A5FA) else AppleSystemBlue
-                                ),
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
-                }
-
-                Button(
+                LiquidGlassButton(
                     onClick = onDismissOnceAndForAll,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AppleSystemBlue,
-                        contentColor = Color.White
-                    ),
+                    accentColor = AppleSystemBlue,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
                     modifier = Modifier
                         .weight(if (isLastTab) 1.35f else 1.05f)
-                        .heightIn(min = 44.dp)
                         .testTag("dismiss_first_stock_chart_tutorial_button")
                 ) {
                     Icon(

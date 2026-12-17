@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,6 +84,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -246,6 +248,7 @@ fun WatchlistHeatmapCard(
                     cornerRadius = 50.dp,
                     elevation = 4.dp,
                     tintColor = tpColors.blueAccent,
+                    contentAlignment = Alignment.Center,
                     onClick = {
                         haptics.tap()
                         colorMode = if (colorMode == HeatmapColorMode.RELATIVE_TO_PORTFOLIO) {
@@ -259,7 +262,9 @@ fun WatchlistHeatmapCard(
                         .testTag("heatmap_mode_toggle")
                 ) {
                     Box(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -271,7 +276,10 @@ fun WatchlistHeatmapCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = tpColors.blueOnSoft,
                                 fontWeight = FontWeight.Bold
-                            )
+                            ),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -289,11 +297,19 @@ fun WatchlistHeatmapCard(
                 ) {
                     HeatmapTimeframe.entries.forEach { tf ->
                         val active = timeframe == tf
+                        val activeBlueBrush = Brush.verticalGradient(
+                            colors = listOf(
+                                lerp(tpColors.blueAccent, Color.White, 0.20f),
+                                tpColors.blueAccent,
+                                lerp(tpColors.blueAccent, Color.Black, 0.12f)
+                            )
+                        )
                         LiquidGlassChromeSurface(
                             shape = CircleShape,
                             cornerRadius = 50.dp,
-                            elevation = if (active) 5.dp else 3.dp,
+                            elevation = if (active) 6.dp else 3.dp,
                             tintColor = if (active) tpColors.blueAccent else null,
+                            contentAlignment = Alignment.Center,
                             onClick = {
                                 if (!active) {
                                     haptics.selectionTick()
@@ -306,18 +322,24 @@ fun WatchlistHeatmapCard(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .background(if (active) tpColors.blueAccent else Color.Transparent)
-                                    .padding(horizontal = 13.dp, vertical = 10.dp),
+                                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                    .then(
+                                        if (active) Modifier.background(activeBlueBrush)
+                                        else Modifier
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = tf.label,
                                     style = TabularMonoTextStyle.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (active) Color.White else tpColors.textSecondary
                                     ),
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -334,6 +356,7 @@ fun WatchlistHeatmapCard(
                             cornerRadius = 50.dp,
                             elevation = 4.dp,
                             tintColor = tpColors.amberAccent,
+                            contentAlignment = Alignment.Center,
                             onClick = {
                                 haptics.selectionTick()
                                 zoomScale = 1f
@@ -345,10 +368,11 @@ fun WatchlistHeatmapCard(
                         ) {
                             Row(
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .background(tpColors.amberSoft.copy(alpha = 0.72f))
-                                    .padding(horizontal = 11.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.ZoomOutMap,
@@ -359,11 +383,13 @@ fun WatchlistHeatmapCard(
                                 Text(
                                     text = "${String.format(Locale.US, "%.1f", zoomScale)}×",
                                     style = TabularMonoTextStyle.copy(
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = tpColors.amberAccent
                                     ),
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -375,6 +401,7 @@ fun WatchlistHeatmapCard(
                             cornerRadius = 50.dp,
                             elevation = if (useSectorClusters) 5.dp else 3.dp,
                             tintColor = if (useSectorClusters) tpColors.blueAccent else null,
+                            contentAlignment = Alignment.Center,
                             onClick = {
                                 haptics.selectionTick()
                                 useSectorClusters = !useSectorClusters
@@ -385,13 +412,14 @@ fun WatchlistHeatmapCard(
                         ) {
                             Row(
                                 modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .background(
                                         if (useSectorClusters) tpColors.blueSoft.copy(alpha = 0.72f)
                                         else Color.Transparent
                                     )
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Layers,
@@ -406,11 +434,13 @@ fun WatchlistHeatmapCard(
                                         if (isId) "Rata" else "Flat"
                                     },
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (useSectorClusters) tpColors.blueAccent else tpColors.textSecondary
                                     ),
-                                    maxLines = 1
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -1467,10 +1497,9 @@ private fun HeatmapQuickRebalanceDialog(
                         )
                     )
                     if (onAddToPortfolio != null) {
-                        Button(
+                        LiquidGlassButton(
                             onClick = onAddToPortfolio,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent),
+                            accentColor = tpColors.blueAccent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("quick_rebalance_add_portfolio")
@@ -1478,7 +1507,7 @@ private fun HeatmapQuickRebalanceDialog(
                             Text(
                                 text = if (isId) "Tambah ke Portofolio" else "Add to Portfolio",
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -1487,7 +1516,7 @@ private fun HeatmapQuickRebalanceDialog(
         },
         confirmButton = {
             if (isHeld) {
-                Button(
+                LiquidGlassButton(
                     onClick = {
                         val targetPct = sliderPct.roundToInt().toDouble().coerceIn(0.0, 100.0)
                         val remainingPct = (100.0 - targetPct).coerceAtLeast(0.0)
@@ -1505,13 +1534,13 @@ private fun HeatmapQuickRebalanceDialog(
                         }
                         onSaveTargets(nextMap)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent),
+                    accentColor = tpColors.blueAccent,
                     modifier = Modifier.testTag("quick_rebalance_save_button")
                 ) {
                     Text(
                         text = if (isId) "Simpan Target" else "Save Target",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
                     )
                 }
             } else {

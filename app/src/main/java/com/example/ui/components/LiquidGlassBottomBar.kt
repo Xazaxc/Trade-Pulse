@@ -128,13 +128,13 @@ private fun neutralFrostedLensSpec(isDark: Boolean): LiquidGlassLensSpec {
             fillTop = NeutralLiquidGlassPalette.RestingPillowTopDark,
             fillMid = NeutralLiquidGlassPalette.RestingPillowMidDark,
             fillBottom = NeutralLiquidGlassPalette.RestingPillowBottomDark,
-            specularDome = Color(0xE8FFFFFF),
-            causticGlow = Color(0x7360A5FA),
-            rimTop = Color(0x94FFFFFF),
-            rimBottom = Color(0x5293C5FD),
-            outerContour = Color(0x38FFFFFF),
-            dispersionCool = Color(0x8038BDF8),
-            dispersionWarm = Color(0x6BFF6B9E),
+            specularDome = Color(0xF0FFFFFF),
+            causticGlow = Color(0x52FFFFFF),
+            rimTop = Color(0xBAFFFFFF),
+            rimBottom = Color(0x4ACBD5E1),
+            outerContour = Color(0x40FFFFFF),
+            dispersionCool = Color(0x59FFFFFF),
+            dispersionWarm = Color(0x40CBD5E1),
             shadowTint = Color(0x94000000),
             activeInk = NeutralLiquidGlassPalette.ActiveInkDark
         )
@@ -143,13 +143,13 @@ private fun neutralFrostedLensSpec(isDark: Boolean): LiquidGlassLensSpec {
             fillTop = NeutralLiquidGlassPalette.RestingPillowTopLight,
             fillMid = NeutralLiquidGlassPalette.RestingPillowMidLight,
             fillBottom = NeutralLiquidGlassPalette.RestingPillowBottomLight,
-            specularDome = Color(0xFAFFFFFF),
-            causticGlow = Color(0x6E38BDF8),
-            rimTop = Color(0xF5FFFFFF),
-            rimBottom = Color(0x59007AFF),
-            outerContour = Color(0x290F172A),
-            dispersionCool = Color(0x7500B4FF),
-            dispersionWarm = Color(0x61FF7A2F),
+            specularDome = Color(0xFCFFFFFF),
+            causticGlow = Color(0x6BFFFFFF),
+            rimTop = Color(0xFCFFFFFF),
+            rimBottom = Color(0x4794A3B8),
+            outerContour = Color(0x2E0F172A),
+            dispersionCool = Color(0x66FFFFFF),
+            dispersionWarm = Color(0x4094A3B8),
             shadowTint = Color(0x2E0F172A),
             activeInk = NeutralLiquidGlassPalette.ActiveInkLight
         )
@@ -1137,10 +1137,10 @@ internal fun LiquidGlassSlidingLens(
         lensSpec.fillBottom
     }
 
-    // Crystal-clear glass center while lifted/dragging (strictly <= 0.12f top edge, <= 0.04f center)
-    val crystalTop = if (isDark) Color(0x1CFFFFFF) else Color(0x1EFFFFFF) // ~11-12%
-    val crystalMid = if (isDark) Color(0x05FFFFFF) else Color(0x05FFFFFF) // ~2% ultra clear center
-    val crystalBottom = if (isDark) Color(0x1793C5FD) else Color(0x17007AFF) // ~9% caustic tint
+    // Crystal-clear neutral white/silver glass center while lifted/dragging (strictly <= 0.12f, zero blue tint)
+    val crystalTop = if (isDark) Color(0x1EFFFFFF) else Color(0x1FFFFFFF) // ~12% white specular edge
+    val crystalMid = if (isDark) Color(0x06FFFFFF) else Color(0x06FFFFFF) // ~2.4% ultra-clear center
+    val crystalBottom = if (isDark) Color(0x14E2E8F0) else Color(0x1494A3B8) // ~8% neutral silver-gray bounce
 
     val fillTop by animateColorAsState(
         targetValue = lerp(restTopColor, crystalTop, dragBoost),
@@ -1410,8 +1410,8 @@ internal fun LiquidGlassSlidingLens(
             }
             val contourHalf = contourPx * 0.5f
             val contourColor = when {
-                isDragging && reduceTransparency -> if (isDark) Color(0x8A60A5FA) else Color(0x80007AFF)
-                isDragging -> if (isDark) Color(0x52FFFFFF) else Color(0x3D0F172A)
+                isDragging && reduceTransparency -> if (isDark) Color(0x8ACBD5E1) else Color(0x7064748B)
+                isDragging -> if (isDark) Color(0x61FFFFFF) else Color(0x4764748B)
                 else -> outerContour
             }
             drawRoundRect(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -93,6 +94,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -132,6 +134,7 @@ import com.example.ui.components.AssetLogoAvatar
 import com.example.ui.components.Ios3DCard
 import com.example.ui.components.Ios3DSubTile
 import com.example.ui.components.IosPullToRefreshBox
+import com.example.ui.components.LiquidGlassButton
 import com.example.ui.components.LiquidGlassChromeSurface
 import com.example.ui.components.PortfolioGrowthChartCard
 import com.example.ui.components.PortfolioPerformanceSummaryCard
@@ -1344,39 +1347,51 @@ fun PortfolioScreen(
                             modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Liquid Glass Segmented Chart Switcher (matches CalculatorScreen segment control)
-                            LiquidGlassChromeSurface(
-                                shape = CircleShape,
-                                cornerRadius = 50.dp,
-                                elevation = 5.dp,
-                                modifier = Modifier.fillMaxWidth()
+                            // Detached 3D Liquid Glass Chart Switcher Capsules (Kurva Pertumbuhan | Performa & P&L)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(5.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    val tabs = listOf(
-                                        if (isId) "Kurva Pertumbuhan" else "Growth Curve",
-                                        if (isId) "Performa & P&L" else "Performance & P&L"
+                                val tabs = listOf(
+                                    if (isId) "Kurva Pertumbuhan" else "Growth Curve",
+                                    if (isId) "Performa & P&L" else "Performance & P&L"
+                                )
+                                val activeBlueBrush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        lerp(tpColors.blueAccent, Color.White, 0.22f),
+                                        tpColors.blueAccent,
+                                        lerp(tpColors.blueAccent, Color.Black, 0.12f)
                                     )
-                                    tabs.forEachIndexed { idx, label ->
-                                        val selected = pagerState.currentPage == idx
+                                )
+                                tabs.forEachIndexed { idx, label ->
+                                    val selected = pagerState.currentPage == idx
+                                    LiquidGlassChromeSurface(
+                                        shape = CircleShape,
+                                        cornerRadius = 50.dp,
+                                        elevation = if (selected) 7.dp else 4.dp,
+                                        tintColor = if (selected) tpColors.blueAccent else null,
+                                        contentAlignment = Alignment.Center,
+                                        onClick = {
+                                            if (!selected) {
+                                                haptics.selectionTick()
+                                                chartScope.launch { pagerState.animateScrollToPage(idx) }
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("portfolio_chart_tab_$idx")
+                                    ) {
                                         Box(
                                             modifier = Modifier
-                                                .weight(1f)
-                                                .height(40.dp)
-                                                .clip(CircleShape)
-                                                .background(if (selected) tpColors.blueAccent else Color.Transparent)
-                                                .clickable {
-                                                    if (!selected) {
-                                                        haptics.selectionTick()
-                                                        chartScope.launch { pagerState.animateScrollToPage(idx) }
-                                                    }
-                                                }
-                                                .padding(horizontal = 10.dp)
-                                                .testTag("portfolio_chart_tab_$idx"),
+                                                .fillMaxWidth()
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .then(
+                                                    if (selected) Modifier.background(activeBlueBrush)
+                                                    else Modifier
+                                                )
+                                                .padding(horizontal = 10.dp, vertical = 10.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
@@ -1384,9 +1399,11 @@ fun PortfolioScreen(
                                                 style = MaterialTheme.typography.labelLarge.copy(
                                                     fontSize = adaptive.constrainedBadgeSp(12f).sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = if (selected) Color.White else tpColors.textMuted
+                                                    color = if (selected) Color.White else tpColors.textSecondary
                                                 ),
+                                                textAlign = TextAlign.Center,
                                                 maxLines = 1,
+                                                softWrap = false,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
@@ -1823,17 +1840,13 @@ fun PortfolioScreen(
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(2.dp))
-                                Button(
+                                LiquidGlassButton(
                                     onClick = {
                                         haptics.tap()
                                         showAddDialog = true
                                     },
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = tpColors.blueAccent,
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    accentColor = tpColors.blueAccent,
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Add,
@@ -1843,7 +1856,8 @@ fun PortfolioScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = if (isId) "Tambah Aset Pertama" else "Add First Asset",
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -1999,17 +2013,13 @@ fun PortfolioScreen(
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(2.dp))
-                                Button(
+                                LiquidGlassButton(
                                     onClick = {
                                         haptics.tap()
                                         showAddDialog = true
                                     },
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = tpColors.blueAccent,
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    accentColor = tpColors.blueAccent,
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Add,
@@ -2019,7 +2029,8 @@ fun PortfolioScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = if (isId) "Tambah Aset Portofolio" else "Add Portfolio Asset",
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -2642,50 +2653,66 @@ fun HoldingFormDialog(
                             color = tpColors.textMuted
                         )
                     )
-                    LiquidGlassChromeSurface(
-                        shape = CircleShape,
-                        cornerRadius = 50.dp,
-                        elevation = 4.dp,
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf(
-                                HoldingInputCurrency.USD to "USD ($)",
-                                HoldingInputCurrency.IDR to "IDR (Rp)"
-                            ).forEach { (cur, label) ->
-                                val isSelected = selectedCurrency == cur
+                        val activeBlueBrush = Brush.verticalGradient(
+                            colors = listOf(
+                                lerp(tpColors.blueAccent, Color.White, 0.22f),
+                                tpColors.blueAccent,
+                                lerp(tpColors.blueAccent, Color.Black, 0.12f)
+                            )
+                        )
+                        listOf(
+                            HoldingInputCurrency.USD to "USD ($)",
+                            HoldingInputCurrency.IDR to "IDR (Rp)"
+                        ).forEach { (cur, label) ->
+                            val isSelected = selectedCurrency == cur
+                            LiquidGlassChromeSurface(
+                                shape = CircleShape,
+                                cornerRadius = 50.dp,
+                                elevation = if (isSelected) 6.dp else 3.dp,
+                                tintColor = if (isSelected) tpColors.blueAccent else null,
+                                contentAlignment = Alignment.Center,
+                                onClick = {
+                                    if (!isSelected) {
+                                        haptics.selectionTick()
+                                        amountInput = PortfolioHoldingMathEngine.convertAmountInput(
+                                            rawText = amountInput,
+                                            from = selectedCurrency,
+                                            to = cur,
+                                            usdToIdrRate = effectiveRate
+                                        )
+                                        selectedCurrency = cur
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("holding_currency_${cur.code.lowercase()}")
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("holding_currency_${cur.code.lowercase()}")
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
-                                        .clickable {
-                                            if (!isSelected) {
-                                                haptics.selectionTick()
-                                                amountInput = PortfolioHoldingMathEngine.convertAmountInput(
-                                                    rawText = amountInput,
-                                                    from = selectedCurrency,
-                                                    to = cur,
-                                                    usdToIdrRate = effectiveRate
-                                                )
-                                                selectedCurrency = cur
-                                            }
-                                        }
-                                        .padding(vertical = 9.dp),
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .then(
+                                            if (isSelected) Modifier.background(activeBlueBrush)
+                                            else Modifier
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 10.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isSelected) Color.White else tpColors.textMuted
-                                        )
+                                            color = if (isSelected) Color.White else tpColors.textSecondary
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -2702,69 +2729,86 @@ fun HoldingFormDialog(
                             color = tpColors.textMuted
                         )
                     )
-                    LiquidGlassChromeSurface(
-                        shape = CircleShape,
-                        cornerRadius = 50.dp,
-                        elevation = 4.dp,
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf(
-                                HoldingInputBasis.AVG_PRICE_PER_UNIT to (if (isId) "Harga / Unit" else "Avg Price / Unit"),
-                                HoldingInputBasis.TOTAL_COST_BASIS to (if (isId) "Total Modal" else "Total Invested")
-                            ).forEach { (basis, label) ->
-                                val isSelected = selectedBasis == basis
+                        val activeBlueBrush = Brush.verticalGradient(
+                            colors = listOf(
+                                lerp(tpColors.blueAccent, Color.White, 0.22f),
+                                tpColors.blueAccent,
+                                lerp(tpColors.blueAccent, Color.Black, 0.12f)
+                            )
+                        )
+                        listOf(
+                            HoldingInputBasis.AVG_PRICE_PER_UNIT to (if (isId) "Harga / Unit" else "Avg Price / Unit"),
+                            HoldingInputBasis.TOTAL_COST_BASIS to (if (isId) "Total Modal" else "Total Invested")
+                        ).forEach { (basis, label) ->
+                            val isSelected = selectedBasis == basis
+                            LiquidGlassChromeSurface(
+                                shape = CircleShape,
+                                cornerRadius = 50.dp,
+                                elevation = if (isSelected) 6.dp else 3.dp,
+                                tintColor = if (isSelected) tpColors.blueAccent else null,
+                                contentAlignment = Alignment.Center,
+                                onClick = {
+                                    if (!isSelected) {
+                                        haptics.selectionTick()
+                                        val hasValidQty = (parsedQty ?: 0.0) > 0.0
+                                        amountInput = if (!hasValidQty) {
+                                            // Never carry a pre-filled live per-unit price into Total Modal when quantity is still blank
+                                            if (basis == HoldingInputBasis.TOTAL_COST_BASIS && !isAmountUserEdited) {
+                                                ""
+                                            } else if (basis == HoldingInputBasis.AVG_PRICE_PER_UNIT && amountInput.isBlank() && liveNativePrice != null) {
+                                                val unitInCur = PortfolioHoldingMathEngine.nativeToInputCurrency(
+                                                    nativeAmount = liveNativePrice,
+                                                    isIdxAsset = isIdxAsset,
+                                                    targetCurrency = selectedCurrency,
+                                                    usdToIdrRate = effectiveRate
+                                                )
+                                                PortfolioHoldingMathEngine.formatEditableAmount(unitInCur, selectedCurrency)
+                                            } else {
+                                                amountInput
+                                            }
+                                        } else {
+                                            PortfolioHoldingMathEngine.convertBasisInput(
+                                                rawAmountText = amountInput,
+                                                rawQuantityText = quantityInput,
+                                                from = selectedBasis,
+                                                to = basis,
+                                                currency = selectedCurrency
+                                            )
+                                        }
+                                        selectedBasis = basis
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("holding_basis_${basis.name.lowercase()}")
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("holding_basis_${basis.name.lowercase()}")
-                                        .clip(CircleShape)
-                                        .background(if (isSelected) tpColors.blueAccent else Color.Transparent)
-                                        .clickable {
-                                            if (!isSelected) {
-                                                haptics.selectionTick()
-                                                val hasValidQty = (parsedQty ?: 0.0) > 0.0
-                                                amountInput = if (!hasValidQty) {
-                                                    // Never carry a pre-filled live per-unit price into Total Modal when quantity is still blank
-                                                    if (basis == HoldingInputBasis.TOTAL_COST_BASIS && !isAmountUserEdited) {
-                                                        ""
-                                                    } else if (basis == HoldingInputBasis.AVG_PRICE_PER_UNIT && amountInput.isBlank() && liveNativePrice != null) {
-                                                        val unitInCur = PortfolioHoldingMathEngine.nativeToInputCurrency(
-                                                            nativeAmount = liveNativePrice,
-                                                            isIdxAsset = isIdxAsset,
-                                                            targetCurrency = selectedCurrency,
-                                                            usdToIdrRate = effectiveRate
-                                                        )
-                                                        PortfolioHoldingMathEngine.formatEditableAmount(unitInCur, selectedCurrency)
-                                                    } else {
-                                                        amountInput
-                                                    }
-                                                } else {
-                                                    PortfolioHoldingMathEngine.convertBasisInput(
-                                                        rawAmountText = amountInput,
-                                                        rawQuantityText = quantityInput,
-                                                        from = selectedBasis,
-                                                        to = basis,
-                                                        currency = selectedCurrency
-                                                    )
-                                                }
-                                                selectedBasis = basis
-                                            }
-                                        }
-                                        .padding(vertical = 9.dp),
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .then(
+                                            if (isSelected) Modifier.background(activeBlueBrush)
+                                            else Modifier
+                                        )
+                                        .padding(horizontal = 10.dp, vertical = 10.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isSelected) Color.White else tpColors.textMuted
-                                        )
+                                            color = if (isSelected) Color.White else tpColors.textSecondary
+                                        ),
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -3014,16 +3058,16 @@ fun HoldingFormDialog(
                     ) {
                         Text(if (isId) "Batal" else "Cancel", color = tpColors.textMuted, fontWeight = FontWeight.SemiBold)
                     }
-                    Button(
+                    LiquidGlassButton(
                         onClick = {
                             val qty = parsedQty
                             if (qty == null || qty <= 0.0) {
                                 errorMsg = if (isId) "Jumlah unit harus lebih besar dari 0." else "Quantity must be greater than 0."
-                                return@Button
+                                return@LiquidGlassButton
                             }
                             if (!preview.isValid || preview.averagePriceNative <= 0.0) {
                                 errorMsg = if (isId) "Harga beli atau modal harus lebih besar dari 0." else "Buy price or cost must be greater than 0."
-                                return@Button
+                                return@LiquidGlassButton
                             }
                             onConfirm(
                                 resolvedAsset,
@@ -3032,17 +3076,15 @@ fun HoldingFormDialog(
                                 notesInput.trim().takeIf { it.isNotEmpty() }
                             )
                         },
+                        accentColor = tpColors.blueAccent,
                         modifier = Modifier
                             .weight(1.4f)
-                            .heightIn(min = 48.dp)
-                            .testTag("holding_save_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent),
-                        shape = CircleShape
+                            .testTag("holding_save_button")
                     ) {
                         Text(
                             text = if (isId) "Simpan Posisi" else "Save Position",
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -3265,21 +3307,18 @@ private fun RegisteredHoldingsBottomSheet(
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(4.dp))
-                                Button(
+                                LiquidGlassButton(
                                     onClick = {
                                         haptics.tap()
                                         onAddNew()
                                     },
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = tpColors.blueAccent,
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier.heightIn(min = 48.dp)
+                                    accentColor = tpColors.blueAccent,
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                                 ) {
                                     Text(
                                         text = if (isId) "Tambah Aset Pertama" else "Add First Asset",
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }

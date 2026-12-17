@@ -9,17 +9,17 @@ import androidx.compose.ui.graphics.Color
 // --- Light Mode System Accent Colors (Official Apple Titanium / System Tints) ---
 val AppleSystemBlue = Color(0xFF007AFF) // Official iOS Light systemBlue
 val AppleBlueBright = Color(0xFF0A84FF) // Standard bright Apple blue pairing
-val AppleBlueDeep = Color(0xFF007AFF) // Standard Apple systemBlue (Light)
+val AppleBlueDeep = Color(0xFF0055D4) // Apple accessible deep systemBlue (WCAG AA+ >= 4.5:1 on AppleBlueSoft)
 val AppleBlueSoft = Color(0xFFE5F1FF) // 10% Apple systemBlue composited on white
 val AppleBlueTint = Color(0x1A007AFF)
 
 val AppleGreen = Color(0xFF34C759) // Official iOS Light systemGreen (true stock-chart green)
 val AppleGreenBadge = Color(0xFF28B84E) // Vivid Apple chart-green solid pill / badge
-val AppleGreenDark = Color(0xFF22A847) // Crisp chart-green ink on AppleGreenSoft & white
+val AppleGreenDark = Color(0xFF147D33) // Apple accessible green ink (>= 4.5:1 WCAG AA on AppleGreenSoft & white)
 val AppleGreenSoft = Color(0xFFE6F8EB) // 12% Apple systemGreen composited on white
 
 val AppleRed = Color(0xFFFF3B30) // Official iOS Light systemRed
-val AppleRedDark = Color(0xFFEF2D24) // Vivid Apple chart-red ink (Light)
+val AppleRedDark = Color(0xFFC92118) // Apple accessible red ink (>= 4.5:1 WCAG AA on AppleRedSoft & white)
 val AppleRedSoft = Color(0xFFFFEBE9) // 10% Apple systemRed composited on white
 
 val AppleAmber = Color(0xFFFF9500) // Official iOS Light systemOrange
@@ -94,7 +94,7 @@ val DarkInkSubtle = Color(0xFF8E8E93) // Apple systemGray
 val DarkGreenSoft = Color(0x2630D158) // 15% Apple systemGreen tint
 val DarkGreenText = Color(0xFF30D158)
 val DarkRedSoft = Color(0x26FF453A) // 15% Apple systemRed tint
-val DarkRedText = Color(0xFFFF453A) // Vivid Apple chart-red text (Dark)
+val DarkRedText = Color(0xFFFF6961) // Apple accessible chart-red text (Dark, >= 4.5:1 WCAG AA on DarkRedSoft)
 val DarkAmberSoft = Color(0x26FF9F0A) // 15% Apple systemOrange tint
 val DarkAmberText = Color(0xFFFF9F0A) // Vivid Apple systemOrange text (Dark)
 val DarkGoldCardBg = Color(0xFF1F1C14)

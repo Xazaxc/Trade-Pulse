@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,8 +24,6 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -309,7 +308,7 @@ fun NewsPreviewDialog(
                 Spacer(Modifier.height(16.dp))
 
                 if (onAnalyzeInResearch != null) {
-                    Button(
+                    LiquidGlassButton(
                         onClick = {
                             haptics.tap()
                             val enriched = headline.copy(
@@ -319,27 +318,27 @@ fun NewsPreviewDialog(
                             onDismiss()
                             onAnalyzeInResearch(enriched)
                         },
+                        accentColor = tpColors.blueAccent,
                         shape = RoundedCornerShape(ConcentricTokens.TileRadius),
-                        colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent),
+                        cornerRadius = ConcentricTokens.TileRadius,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("news_analyze_in_research_button")
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
                             contentDescription = null,
-                            tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = if (isId) "Ringkas & Analisis di Riset AI" else "Summarize & Analyze in Research",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                fontWeight = FontWeight.Bold
                             ),
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Spacer(Modifier.height(10.dp))
@@ -387,24 +386,22 @@ fun NewsPreviewDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    Button(
+                    LiquidGlassButton(
                         onClick = {
                             haptics.tap()
                             onDismiss()
                         },
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = tpColors.blueAccent),
-                        modifier = Modifier
-                            .height(48.dp)
-                            .testTag("news_preview_dismiss_button")
+                        accentColor = tpColors.blueAccent,
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                        modifier = Modifier.testTag("news_preview_dismiss_button")
                     ) {
                         Text(
                             text = if (isId) "Tutup" else "Close",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                fontWeight = FontWeight.Bold
                             ),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

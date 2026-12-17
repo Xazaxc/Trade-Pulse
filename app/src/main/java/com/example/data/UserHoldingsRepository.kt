@@ -12,7 +12,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -258,16 +260,42 @@ object HoldingsValuationCalculator {
  * Room-backed Repository abstracting [UserHoldingDao] and [MarketCacheDao] historical candle updates.
  * Strictly obeys Repository Pattern — never accesses DAOs from Composables or blocks the main thread.
  */
-class UserHoldingsRepository(
-    private val userHoldingDao: UserHoldingDao,
-    private val marketCacheDao: MarketCacheDao
+class UserHoldingsRepository private constructor(
+    userHoldingDaoInstance: UserHoldingDao?,
+    marketCacheDaoInstance: MarketCacheDao?,
+    private val appContext: Context?
 ) {
-    constructor(context: Context) : this(
-        userHoldingDao = TradePulseDatabase.getInstance(context.applicationContext).userHoldingDao(),
-        marketCacheDao = TradePulseDatabase.getInstance(context.applicationContext).marketCacheDao()
+    constructor(
+        userHoldingDao: UserHoldingDao,
+        marketCacheDao: MarketCacheDao
+    ) : this(
+        userHoldingDaoInstance = userHoldingDao,
+        marketCacheDaoInstance = marketCacheDao,
+        appContext = null
     )
 
-    val allHoldings: Flow<List<UserHoldingEntity>> = userHoldingDao.observeAllHoldings()
+    constructor(context: Context) : this(
+        userHoldingDaoInstance = null,
+        marketCacheDaoInstance = null,
+        appContext = context.applicationContext
+    )
+
+    private val userHoldingDaoLazy: Lazy<UserHoldingDao> = lazy {
+        userHoldingDaoInstance
+            ?: TradePulseDatabase.getInstance(requireNotNull(appContext)).userHoldingDao()
+    }
+    private val marketCacheDaoLazy: Lazy<MarketCacheDao> = lazy {
+        marketCacheDaoInstance
+            ?: TradePulseDatabase.getInstance(requireNotNull(appContext)).marketCacheDao()
+    }
+
+    private val userHoldingDao: UserHoldingDao get() = userHoldingDaoLazy.value
+    private val marketCacheDao: MarketCacheDao get() = marketCacheDaoLazy.value
+
+    val allHoldings: Flow<List<UserHoldingEntity>> = flow {
+        val dao = withContext(Dispatchers.IO) { userHoldingDao }
+        emitAll(dao.observeAllHoldings())
+    }
 
     /**
      * Reactively observes persisted [UserHoldingEntity] rows combined with Room `historical_candles`
@@ -278,28 +306,31 @@ class UserHoldingsRepository(
     fun observeHistoricalValuation(
         liveSnapshotsFlow: Flow<Map<String, MarketAssetSnapshot>>,
         usdToIdrRateFlow: Flow<Double>
-    ): Flow<HoldingsHistoricalSummary> {
-        return userHoldingDao.observeAllHoldings().flatMapLatest { holdings ->
-            if (holdings.isEmpty()) {
-                flowOf(HoldingsHistoricalSummary())
-            } else {
-                val tvSymbols = holdings.map { it.tvSymbol }.distinct()
-                combine(
-                    marketCacheDao.observeHistoricalCandlesForSymbols(tvSymbols),
-                    marketCacheDao.observeAllSnapshots(),
-                    liveSnapshotsFlow,
-                    usdToIdrRateFlow
-                ) { candles, cachedSnaps, liveSnaps, fxRate ->
-                    HoldingsValuationCalculator.calculate(
-                        holdings = holdings,
-                        historicalCandles = candles,
-                        cachedSnapshots = cachedSnaps,
-                        liveSnapshots = liveSnaps,
-                        usdToIdrRate = fxRate
-                    )
+    ): Flow<HoldingsHistoricalSummary> = flow {
+        val (uDao, mDao) = withContext(Dispatchers.IO) { userHoldingDao to marketCacheDao }
+        emitAll(
+            uDao.observeAllHoldings().flatMapLatest { holdings ->
+                if (holdings.isEmpty()) {
+                    flowOf(HoldingsHistoricalSummary())
+                } else {
+                    val tvSymbols = holdings.map { it.tvSymbol }.distinct()
+                    combine(
+                        mDao.observeHistoricalCandlesForSymbols(tvSymbols),
+                        mDao.observeAllSnapshots(),
+                        liveSnapshotsFlow,
+                        usdToIdrRateFlow
+                    ) { candles, cachedSnaps, liveSnaps, fxRate ->
+                        HoldingsValuationCalculator.calculate(
+                            holdings = holdings,
+                            historicalCandles = candles,
+                            cachedSnapshots = cachedSnaps,
+                            liveSnapshots = liveSnaps,
+                            usdToIdrRate = fxRate
+                        )
+                    }
                 }
             }
-        }
+        )
     }
 
     suspend fun upsertHolding(

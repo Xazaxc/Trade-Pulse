@@ -68,7 +68,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.example.data.ResolvedAsset
 import com.example.data.SymbolResolver
-import com.example.data.configureAppCheck
+import com.example.data.configureAppCheckAsync
 import com.example.domain.LiveCrashAndStagedSelfHealEngine
 import com.example.ui.components.AppleCanvasAtmosphere
 import com.example.ui.components.AssetLogoPrewarmer
@@ -122,8 +122,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // CRITICAL: Initialize Firebase App Check BEFORE enableEdgeToEdge / setContent / ViewModels
-        configureAppCheck(this, intent)
+        // Pre-arm App Check off the Main Thread so FirebaseApp discovery/token probe never blocks Frame 1
+        configureAppCheckAsync(applicationContext, intent, lifecycleScope)
         extractAndConsumeNotificationTarget(intent)
         // Install global uncaught force-close crash interceptor so sudden crashes persist diagnostics and auto-heal on restart
         LiveCrashAndStagedSelfHealEngine.installGlobalCrashInterceptor(applicationContext)
@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        configureAppCheck(this, intent)
+        configureAppCheckAsync(applicationContext, intent, lifecycleScope)
         extractAndConsumeNotificationTarget(intent)
     }
 }
@@ -283,6 +283,10 @@ fun TradePulseApp(
         if (lastAppliedDark == null && uiState.themeMode == AppThemeMode.SYSTEM) {
             lastAppliedDark = isDarkTheme
             return@LaunchedEffect
+        }
+        if (lastAppliedDark == null) {
+            // Allow Frame 1 SurfaceSyncGroup transaction to complete before updating system bar contrast style
+            androidx.compose.runtime.withFrameNanos { }
         }
         if (lastAppliedDark != isDarkTheme) {
             lastAppliedDark = isDarkTheme

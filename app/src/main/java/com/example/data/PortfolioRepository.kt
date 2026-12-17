@@ -9,6 +9,7 @@ import com.example.data.local.LocalWatchlistEntity
 import com.example.data.local.TradePulseDatabase
 import com.example.data.local.UserHoldingDao
 import com.example.data.local.UserHoldingEntity
+import com.google.firebase.FirebaseApp
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentId
@@ -31,7 +32,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -106,13 +109,66 @@ data class WatchlistItem(
  * Unauthenticated sessions strictly remain device-local on Room and never attach Firestore
  * snapshot listeners or make anonymous network calls.
  */
-class PortfolioRepository(
-    private val localPortfolioDao: LocalPortfolioDao,
-    private val firestore: FirebaseFirestore? = null,
-    private val firebaseAuth: FirebaseAuth? = null,
-    private val roomMirrorScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-    private val userHoldingDao: UserHoldingDao? = null
+class PortfolioRepository private constructor(
+    localPortfolioDaoInstance: LocalPortfolioDao?,
+    private val appContext: Context?,
+    firestoreInstance: FirebaseFirestore?,
+    firebaseAuthInstance: FirebaseAuth?,
+    private val useDefaultFirebaseProviders: Boolean,
+    private val roomMirrorScope: CoroutineScope,
+    userHoldingDaoInstance: UserHoldingDao?
 ) {
+    constructor(
+        localPortfolioDao: LocalPortfolioDao,
+        firestore: FirebaseFirestore? = null,
+        firebaseAuth: FirebaseAuth? = null,
+        roomMirrorScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        userHoldingDao: UserHoldingDao? = null
+    ) : this(
+        localPortfolioDaoInstance = localPortfolioDao,
+        appContext = null,
+        firestoreInstance = firestore,
+        firebaseAuthInstance = firebaseAuth,
+        useDefaultFirebaseProviders = false,
+        roomMirrorScope = roomMirrorScope,
+        userHoldingDaoInstance = userHoldingDao
+    )
+
+    private val localPortfolioDaoLazy: Lazy<LocalPortfolioDao> = lazy {
+        localPortfolioDaoInstance
+            ?: TradePulseDatabase.getInstance(requireNotNull(appContext)).localPortfolioDao()
+    }
+    private val userHoldingDaoLazy: Lazy<UserHoldingDao?> = lazy {
+        userHoldingDaoInstance
+            ?: appContext?.let { TradePulseDatabase.getInstance(it).userHoldingDao() }
+    }
+    private val firestoreLazy: Lazy<FirebaseFirestore?> = lazy {
+        val ctx = appContext
+        firestoreInstance ?: if (useDefaultFirebaseProviders && ctx != null) {
+            runCatching {
+                if (FirebaseApp.getApps(ctx).isEmpty()) {
+                    FirebaseApp.initializeApp(ctx)
+                }
+                FirebaseFirestore.getInstance(ctx.getString(R.string.firestore_database_id))
+            }.getOrNull()
+        } else null
+    }
+    private val firebaseAuthLazy: Lazy<FirebaseAuth?> = lazy {
+        val ctx = appContext
+        firebaseAuthInstance ?: if (useDefaultFirebaseProviders && ctx != null) {
+            runCatching {
+                if (FirebaseApp.getApps(ctx).isEmpty()) {
+                    FirebaseApp.initializeApp(ctx)
+                }
+                FirebaseAuth.getInstance()
+            }.getOrNull()
+        } else null
+    }
+
+    private val localPortfolioDao: LocalPortfolioDao get() = localPortfolioDaoLazy.value
+    private val userHoldingDao: UserHoldingDao? get() = userHoldingDaoLazy.value
+    private val firestore: FirebaseFirestore? get() = firestoreLazy.value
+    private val firebaseAuth: FirebaseAuth? get() = firebaseAuthLazy.value
     private val _cloudSyncError = MutableStateFlow<String?>(null)
     val cloudSyncError: StateFlow<String?> = _cloudSyncError.asStateFlow()
 
@@ -250,29 +306,33 @@ class PortfolioRepository(
     }
 
     constructor(context: Context) : this(
-        localPortfolioDao = TradePulseDatabase.getInstance(context.applicationContext).localPortfolioDao(),
-        firestore = runCatching {
-            FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
-        }.getOrNull(),
-        firebaseAuth = runCatching { FirebaseAuth.getInstance() }.getOrNull(),
-        userHoldingDao = TradePulseDatabase.getInstance(context.applicationContext).userHoldingDao()
+        localPortfolioDaoInstance = null,
+        appContext = context.applicationContext,
+        firestoreInstance = null,
+        firebaseAuthInstance = null,
+        useDefaultFirebaseProviders = true,
+        roomMirrorScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        userHoldingDaoInstance = null
     )
 
-    fun observeAuthUserId(): Flow<String?> = callbackFlow {
-        val auth = firebaseAuth
+    fun observeAuthUserId(): Flow<String?> = flow {
+        val auth = withContext(Dispatchers.IO) { firebaseAuth }
         if (auth == null) {
-            trySend(null)
-            awaitClose { }
-            return@callbackFlow
+            emit(null)
+            return@flow
         }
-        val listener = FirebaseAuth.AuthStateListener { instance ->
-            trySend(instance.currentUser?.uid)
-        }
-        auth.addAuthStateListener(listener)
-        trySend(auth.currentUser?.uid)
-        awaitClose {
-            auth.removeAuthStateListener(listener)
-        }
+        emitAll(
+            callbackFlow {
+                val listener = FirebaseAuth.AuthStateListener { instance ->
+                    trySend(instance.currentUser?.uid)
+                }
+                auth.addAuthStateListener(listener)
+                trySend(auth.currentUser?.uid)
+                awaitClose {
+                    auth.removeAuthStateListener(listener)
+                }
+            }
+        )
     }
 
     fun getCurrentAccountInfo(): CloudAccountInfo? {
@@ -287,22 +347,29 @@ class PortfolioRepository(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeHoldings(): Flow<List<PortfolioHolding>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) {
-            return localPortfolioDao.observeHoldingsForUser(LOCAL_USER_ID).map { list ->
-                list.map { it.toDomain() }
-            }
+    fun observeHoldings(): Flow<List<PortfolioHolding>> = flow {
+        val (dao, db, auth) = withContext(Dispatchers.IO) {
+            Triple(localPortfolioDao, firestore, firebaseAuth)
         }
-        return observeAuthUserId().flatMapLatest { uid ->
-            if (uid.isNullOrBlank()) {
-                localPortfolioDao.observeHoldingsForUser(LOCAL_USER_ID).map { list ->
+        if (db == null || auth == null) {
+            emitAll(
+                dao.observeHoldingsForUser(LOCAL_USER_ID).map { list ->
                     list.map { it.toDomain() }
                 }
-            } else {
-                observeCloudHoldings(db, uid)
-            }
+            )
+            return@flow
         }
+        emitAll(
+            observeAuthUserId().flatMapLatest { uid ->
+                if (uid.isNullOrBlank()) {
+                    dao.observeHoldingsForUser(LOCAL_USER_ID).map { list ->
+                        list.map { it.toDomain() }
+                    }
+                } else {
+                    observeCloudHoldings(db, uid)
+                }
+            }
+        )
     }
 
     private fun observeCloudHoldings(db: FirebaseFirestore, uid: String): Flow<List<PortfolioHolding>> = callbackFlow {
@@ -366,22 +433,29 @@ class PortfolioRepository(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observeWatchlist(): Flow<List<WatchlistItem>> {
-        val db = firestore
-        if (db == null || firebaseAuth == null) {
-            return localPortfolioDao.observeWatchlist().map { list ->
-                list.map { it.toDomain() }
-            }
+    fun observeWatchlist(): Flow<List<WatchlistItem>> = flow {
+        val (dao, db, auth) = withContext(Dispatchers.IO) {
+            Triple(localPortfolioDao, firestore, firebaseAuth)
         }
-        return observeAuthUserId().flatMapLatest { uid ->
-            if (uid.isNullOrBlank()) {
-                localPortfolioDao.observeWatchlist().map { list ->
+        if (db == null || auth == null) {
+            emitAll(
+                dao.observeWatchlist().map { list ->
                     list.map { it.toDomain() }
                 }
-            } else {
-                observeCloudWatchlist(db, uid)
-            }
+            )
+            return@flow
         }
+        emitAll(
+            observeAuthUserId().flatMapLatest { uid ->
+                if (uid.isNullOrBlank()) {
+                    dao.observeWatchlist().map { list ->
+                        list.map { it.toDomain() }
+                    }
+                } else {
+                    observeCloudWatchlist(db, uid)
+                }
+            }
+        )
     }
 
     private fun observeCloudWatchlist(db: FirebaseFirestore, uid: String): Flow<List<WatchlistItem>> = callbackFlow {

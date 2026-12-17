@@ -64,7 +64,7 @@ class PortfolioViewModel(
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000L),
-                initialValue = repository.getCurrentAccountInfo()
+                initialValue = null
             )
 
     val holdingsState: StateFlow<PortfolioListUiState<List<PortfolioHolding>>> =

@@ -104,8 +104,8 @@ fun liquidGlassSpec(
             specularBottomCaustic = Color(0x38FFFFFF),
             outerHairline = Color(0x4DFFFFFF),
             innerRefractionRim = Color(0x3DFFFFFF),
-            dispersionCool = Color(0x337AC8FF),
-            dispersionWarm = Color(0x24FFE2BD),
+            dispersionCool = Color(0x3DFFFFFF),
+            dispersionWarm = Color(0x29CBD5E1),
             shadowElevation = 16.dp
         )
     } else {
@@ -116,8 +116,8 @@ fun liquidGlassSpec(
             specularBottomCaustic = Color(0x5CFFFFFF),
             outerHairline = Color(0x9ED2D2D7),
             innerRefractionRim = Color(0xADFFFFFF),
-            dispersionCool = Color(0x26007AFF),
-            dispersionWarm = Color(0x1CFF9F0A),
+            dispersionCool = Color(0x4DFFFFFF),
+            dispersionWarm = Color(0x2694A3B8),
             shadowElevation = 11.dp
         )
     }
@@ -131,8 +131,8 @@ fun liquidGlassSpec(
             specularBottomCaustic = Color(0x29FFFFFF),
             outerHairline = Color(0x3DFFFFFF),
             innerRefractionRim = Color(0x29FFFFFF),
-            dispersionCool = Color(0x2664B5FF),
-            dispersionWarm = Color(0x1AFFE0B8),
+            dispersionCool = Color(0x33FFFFFF),
+            dispersionWarm = Color(0x21CBD5E1),
             shadowElevation = 16.dp
         )
     } else {
@@ -143,8 +143,8 @@ fun liquidGlassSpec(
             specularBottomCaustic = Color(0x6BFFFFFF),
             outerHairline = Color(0xC7DCDCE2),
             innerRefractionRim = Color(0x9EFFFFFF),
-            dispersionCool = Color(0x1F007AFF),
-            dispersionWarm = Color(0x14FF9F0A),
+            dispersionCool = Color(0x47FFFFFF),
+            dispersionWarm = Color(0x2194A3B8),
             shadowElevation = 13.dp
         )
     }
@@ -158,8 +158,8 @@ fun liquidGlassSpec(
             specularBottomCaustic = Color(0x1AFFFFFF),
             outerHairline = Color(0x42FFFFFF),
             innerRefractionRim = Color(0x1FFFFFFF),
-            dispersionCool = Color(0x1464B5FF),
-            dispersionWarm = Color(0x0DFFFFFF),
+            dispersionCool = Color(0x24FFFFFF),
+            dispersionWarm = Color(0x14CBD5E1),
             shadowElevation = 18.dp
         )
     } else {
@@ -170,8 +170,8 @@ fun liquidGlassSpec(
             specularBottomCaustic = Color(0x4DFFFFFF),
             outerHairline = Color(0xE0D2D2D7),
             innerRefractionRim = Color(0x7AFFFFFF),
-            dispersionCool = Color(0x12007AFF),
-            dispersionWarm = Color(0x0AFFFFFF),
+            dispersionCool = Color(0x2EFFFFFF),
+            dispersionWarm = Color(0x1794A3B8),
             shadowElevation = 14.dp
         )
     }

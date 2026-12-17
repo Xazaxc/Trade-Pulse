@@ -9,14 +9,19 @@ import com.example.domain.GoldPlatformProvider
 import com.example.domain.GoldPortfolioEngine
 import com.example.domain.GoldPortfolioSummary
 import com.example.domain.GoldProductCategory
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -26,15 +31,34 @@ import kotlinx.coroutines.withContext
  */
 class GoldHoldingsRepository(
     context: Context,
-    private val goldDao: GoldHoldingDao = TradePulseDatabase.getInstance(context).goldHoldingDao()
+    goldDaoParam: GoldHoldingDao? = null
 ) {
-    private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val goldDaoLazy: Lazy<GoldHoldingDao> = lazy {
+        goldDaoParam ?: TradePulseDatabase.getInstance(appContext).goldHoldingDao()
+    }
+    private val goldDao: GoldHoldingDao get() = goldDaoLazy.value
 
-    private val _antamQuoteFlow = MutableStateFlow(loadPersistedAntamQuote())
+    private val prefs by lazy {
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    private val _antamQuoteFlow = MutableStateFlow<AntamGoldPriceQuote?>(null)
     val antamQuoteFlow: StateFlow<AntamGoldPriceQuote?> = _antamQuoteFlow.asStateFlow()
 
-    val allGoldHoldings: Flow<List<GoldHoldingEntity>> =
-        goldDao.observeAllGoldHoldings().distinctUntilChanged()
+    init {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            val loaded = loadPersistedAntamQuote()
+            if (loaded != null && _antamQuoteFlow.value == null) {
+                _antamQuoteFlow.value = loaded
+            }
+        }
+    }
+
+    val allGoldHoldings: Flow<List<GoldHoldingEntity>> = flow {
+        val dao = withContext(Dispatchers.IO) { goldDao }
+        emitAll(dao.observeAllGoldHoldings())
+    }.distinctUntilChanged()
 
     /**
      * Reactive stream computing the full [GoldPortfolioSummary] whenever user Gold holdings,

@@ -49,6 +49,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -266,6 +268,7 @@ fun PortfolioScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var showRegisteredHoldingsSheet by remember { mutableStateOf(false) }
     var showPortfolioGuide by remember { mutableStateOf(false) }
+    var showExportReportSheet by remember { mutableStateOf(false) }
     var editingHolding by remember { mutableStateOf<PortfolioHolding?>(null) }
     var quickAddHoldingAsset by remember { mutableStateOf<ResolvedAsset?>(null) }
     var internalPortfolioTab by remember { androidx.compose.runtime.mutableIntStateOf((selectedSubTab ?: 0).coerceIn(0, 5)) }
@@ -462,6 +465,31 @@ fun PortfolioScreen(
                                 ),
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                             )
+                        }
+
+                        LiquidGlassChromeSurface(
+                            shape = CircleShape,
+                            cornerRadius = 50.dp,
+                            elevation = 5.dp,
+                            onClick = {
+                                haptics.selectionTick()
+                                showExportReportSheet = true
+                            },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("portfolio_export_report_button")
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Download,
+                                    contentDescription = if (isId) "Ekspor laporan CSV atau PDF" else "Export CSV or PDF report",
+                                    tint = tpColors.blueAccent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
 
                         LiquidGlassChromeSurface(
@@ -1031,6 +1059,44 @@ fun PortfolioScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("portfolio_hero_export_button")
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.16f))
+                                .clickable {
+                                    haptics.tap()
+                                    showExportReportSheet = true
+                                }
+                                .padding(horizontal = 16.dp, vertical = 11.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Description,
+                                    contentDescription = null,
+                                    tint = heroInk,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    text = if (isId) "Ekspor Laporan (CSV / PDF)" else "Export Report (CSV / PDF)",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = adaptive.constrainedBadgeSp(12.5f).sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = heroInk
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -2056,6 +2122,23 @@ fun PortfolioScreen(
                 onCloseJournalEntry?.invoke(entry, xp, xr, psych)
                 closingJournalEntry = null
             }
+        )
+    }
+
+    if (showExportReportSheet) {
+        com.example.ui.components.ReportExportSheet(
+            holdings = holdings,
+            watchlist = watchlist,
+            snapshots = snapshots,
+            goldSummary = goldSummary,
+            journalEntries = journalEntries,
+            journalAnalytics = journalAnalytics,
+            pricePredictions = pricePredictions,
+            quantRiskReport = quantRiskReport,
+            currency = currency,
+            usdToIdrRate = usdToIdrRate,
+            language = language,
+            onDismiss = { showExportReportSheet = false }
         )
     }
 

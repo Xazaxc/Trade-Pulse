@@ -489,6 +489,24 @@ fun LiquidGlassChromeSurface(
                 scaleX = pressScale
                 scaleY = pressScale
             }
+            .outerGlassShadow(
+                cornerRadiusDp = if (shape == CircleShape) null else cornerRadius,
+                elevation = shadowElev,
+                isDark = isDark,
+                enabled = !reduceTransparency
+            )
+            .then(
+                if (reduceTransparency) {
+                    Modifier.shadow(
+                        elevation = shadowElev,
+                        shape = shape,
+                        ambientColor = if (isDark) Color(0xB3000000) else Color(0x22000000),
+                        spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .liquidGlassOpticalRefraction(
                 glassMode = glassMode,
                 refractionEnabled = refractionEnabled,
@@ -496,12 +514,6 @@ fun LiquidGlassChromeSurface(
                 cornerRadiusPx = cornerRadiusPx,
                 isDragging = isPressed,
                 reduceTransparency = reduceTransparency
-            )
-            .shadow(
-                elevation = shadowElev,
-                shape = shape,
-                ambientColor = if (isDark) Color(0xB3000000) else Color(0x22000000),
-                spotColor = if (isDark) Color(0xCC000000) else Color(0x2B000000)
             )
             .clip(shape)
             .background(baseBackground)
@@ -740,9 +752,9 @@ fun ScrollEdgeAtmosphereFade(
             LiquidGlassMode.TINTED -> 0.94f
         }
         else -> when (glassMode) {
-            LiquidGlassMode.CLEAR -> 0.22f
-            LiquidGlassMode.REGULAR -> 0.42f
-            LiquidGlassMode.TINTED -> 0.68f
+            LiquidGlassMode.CLEAR -> 0.12f
+            LiquidGlassMode.REGULAR -> 0.22f
+            LiquidGlassMode.TINTED -> 0.48f
         }
     }
 

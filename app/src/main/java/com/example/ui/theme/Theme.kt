@@ -98,26 +98,26 @@ fun liquidGlassSpec(
     // CLEAR: Ultra-clean colorless crystal lens, minimal frost, crisp Fresnel edge
     LiquidGlassMode.CLEAR -> if (isDark) {
         LiquidGlassSpec(
-            fillTop = Color(0x402C2C2E),
-            fillBottom = Color(0x2B161618),
-            specularTopRim = Color(0x99FFFFFF),
-            specularBottomCaustic = Color(0x2EFFFFFF),
-            outerHairline = Color(0x47FFFFFF),
-            innerRefractionRim = Color(0x36FFFFFF),
-            dispersionCool = Color(0x297AC8FF),      // Restrained optical cool edge (16%)
-            dispersionWarm = Color(0x1CFFE2BD),      // Restrained optical warm edge (11%)
+            fillTop = Color(0x3D2C2C2E),
+            fillBottom = Color(0x26161618),
+            specularTopRim = Color(0xA6FFFFFF),
+            specularBottomCaustic = Color(0x38FFFFFF),
+            outerHairline = Color(0x4DFFFFFF),
+            innerRefractionRim = Color(0x3DFFFFFF),
+            dispersionCool = Color(0x337AC8FF),
+            dispersionWarm = Color(0x24FFE2BD),
             shadowElevation = 16.dp
         )
     } else {
         LiquidGlassSpec(
-            fillTop = Color(0x78FFFFFF),
-            fillBottom = Color(0x52F5F5F7),
+            fillTop = Color(0x40FFFFFF),
+            fillBottom = Color(0x28F5F5F7),
             specularTopRim = Color(0xFAFFFFFF),
-            specularBottomCaustic = Color(0x52FFFFFF),
-            outerHairline = Color(0x70D2D2D7),
-            innerRefractionRim = Color(0x9EFFFFFF),
-            dispersionCool = Color(0x1F007AFF),      // Subtle Apple blue prism hint (12%)
-            dispersionWarm = Color(0x14FF9F0A),      // Subtle warm prism hint (8%)
+            specularBottomCaustic = Color(0x5CFFFFFF),
+            outerHairline = Color(0x9ED2D2D7),
+            innerRefractionRim = Color(0xADFFFFFF),
+            dispersionCool = Color(0x26007AFF),
+            dispersionWarm = Color(0x1CFF9F0A),
             shadowElevation = 11.dp
         )
     }
@@ -125,26 +125,26 @@ fun liquidGlassSpec(
     // REGULAR: Official adaptive Apple Liquid Glass — balanced crystal depth & legibility
     LiquidGlassMode.REGULAR -> if (isDark) {
         LiquidGlassSpec(
-            fillTop = Color(0xAD262628),
-            fillBottom = Color(0x9918181A),
-            specularTopRim = Color(0x6EFFFFFF),
-            specularBottomCaustic = Color(0x1FFFFFFF),
-            outerHairline = Color(0x36FFFFFF),
-            innerRefractionRim = Color(0x24FFFFFF),
-            dispersionCool = Color(0x1F64B5FF),      // 12%
-            dispersionWarm = Color(0x14FFE0B8),      // 8%
-            shadowElevation = 18.dp
+            fillTop = Color(0x6E262628),
+            fillBottom = Color(0x5418181A),
+            specularTopRim = Color(0x78FFFFFF),
+            specularBottomCaustic = Color(0x29FFFFFF),
+            outerHairline = Color(0x3DFFFFFF),
+            innerRefractionRim = Color(0x29FFFFFF),
+            dispersionCool = Color(0x2664B5FF),
+            dispersionWarm = Color(0x1AFFE0B8),
+            shadowElevation = 16.dp
         )
     } else {
         LiquidGlassSpec(
-            fillTop = Color(0xC7FFFFFF),
-            fillBottom = Color(0xB3F5F5F7),
-            specularTopRim = Color(0xFFFFFFFF),
-            specularBottomCaustic = Color(0x66FFFFFF),
-            outerHairline = Color(0xB8DCDCE2),
-            innerRefractionRim = Color(0x94FFFFFF),
-            dispersionCool = Color(0x17007AFF),      // 9%
-            dispersionWarm = Color(0x0FFF9F0A),      // 6%
+            fillTop = Color(0x70FFFFFF),
+            fillBottom = Color(0x52F5F5F7),
+            specularTopRim = Color(0xFAFFFFFF),
+            specularBottomCaustic = Color(0x6BFFFFFF),
+            outerHairline = Color(0xC7DCDCE2),
+            innerRefractionRim = Color(0x9EFFFFFF),
+            dispersionCool = Color(0x1F007AFF),
+            dispersionWarm = Color(0x14FF9F0A),
             shadowElevation = 13.dp
         )
     }
@@ -152,27 +152,27 @@ fun liquidGlassSpec(
     // TINTED: iOS 26.1+ High-contrast translucent titanium/graphite surface
     LiquidGlassMode.TINTED -> if (isDark) {
         LiquidGlassSpec(
-            fillTop = Color(0xEB222224),
-            fillBottom = Color(0xF0171719),
-            specularTopRim = Color(0x3DFFFFFF),
-            specularBottomCaustic = Color(0x14FFFFFF),
-            outerHairline = Color(0x3DFFFFFF),
-            innerRefractionRim = Color(0x17FFFFFF),
-            dispersionCool = Color(0x0F64B5FF),      // 6%
-            dispersionWarm = Color(0x08FFFFFF),      // 3%
-            shadowElevation = 20.dp
+            fillTop = Color(0xC7222224),
+            fillBottom = Color(0xBA171719),
+            specularTopRim = Color(0x47FFFFFF),
+            specularBottomCaustic = Color(0x1AFFFFFF),
+            outerHairline = Color(0x42FFFFFF),
+            innerRefractionRim = Color(0x1FFFFFFF),
+            dispersionCool = Color(0x1464B5FF),
+            dispersionWarm = Color(0x0DFFFFFF),
+            shadowElevation = 18.dp
         )
     } else {
         LiquidGlassSpec(
-            fillTop = Color(0xF5FFFFFF),
-            fillBottom = Color(0xEDF0F0F5),
-            specularTopRim = Color(0xF2FFFFFF),
-            specularBottomCaustic = Color(0x47FFFFFF),
-            outerHairline = Color(0xFFD2D2D7),
-            innerRefractionRim = Color(0x70FFFFFF),
-            dispersionCool = Color(0x0D007AFF),      // 5%
-            dispersionWarm = Color(0x08FFFFFF),      // 3%
-            shadowElevation = 15.dp
+            fillTop = Color(0xC2FFFFFF),
+            fillBottom = Color(0xB0F0F0F5),
+            specularTopRim = Color(0xF5FFFFFF),
+            specularBottomCaustic = Color(0x4DFFFFFF),
+            outerHairline = Color(0xE0D2D2D7),
+            innerRefractionRim = Color(0x7AFFFFFF),
+            dispersionCool = Color(0x12007AFF),
+            dispersionWarm = Color(0x0AFFFFFF),
+            shadowElevation = 14.dp
         )
     }
 }

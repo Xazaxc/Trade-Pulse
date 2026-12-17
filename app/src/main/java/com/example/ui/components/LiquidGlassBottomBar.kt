@@ -88,13 +88,13 @@ import kotlin.math.roundToInt
 private object NeutralLiquidGlassPalette {
     fun dockFillTop(isDark: Boolean, mode: LiquidGlassMode): Color = when (mode) {
         LiquidGlassMode.CLEAR -> if (isDark) Color(0x451C1E26) else Color(0x3BFFFFFF)
-        LiquidGlassMode.REGULAR -> if (isDark) Color(0x6E1C1E26) else Color(0x6EFFFFFF)
+        LiquidGlassMode.REGULAR -> if (isDark) Color(0xC41C1E26) else Color(0xCCFFFFFF)
         LiquidGlassMode.TINTED -> if (isDark) Color(0xC21C1E26) else Color(0xB8FFFFFF)
     }
 
     fun dockFillBottom(isDark: Boolean, mode: LiquidGlassMode): Color = when (mode) {
         LiquidGlassMode.CLEAR -> if (isDark) Color(0x2E14161D) else Color(0x26F8FAFC)
-        LiquidGlassMode.REGULAR -> if (isDark) Color(0x5714161D) else Color(0x52F8FAFC)
+        LiquidGlassMode.REGULAR -> if (isDark) Color(0xB514161D) else Color(0xB8F8FAFC)
         LiquidGlassMode.TINTED -> if (isDark) Color(0xB014161D) else Color(0xA6F1F5F9)
     }
 
@@ -417,7 +417,7 @@ fun FloatingLiquidGlassNavBar(
                 )
                 .liquidGlassOpticalRefraction(
                     glassMode = glassMode,
-                    refractionEnabled = refractionEnabled,
+                    refractionEnabled = refractionEnabled && dragProgress <= 0.005f,
                     isDark = isDark,
                     cornerRadiusPx = 999f,
                     isDragging = false,

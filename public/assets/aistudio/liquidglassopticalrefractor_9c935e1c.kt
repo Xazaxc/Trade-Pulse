@@ -1,0 +1,431 @@
+package com.example.ui.components
+
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.RuntimeShader
+import android.os.Build
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import com.example.ui.theme.LiquidGlassMode
+
+@Immutable
+data class LiquidGlassOpticalParams(
+    val refractPx: Float,
+    val bezelPx: Float,
+    val magnification: Float,
+    val dispersionPx: Float,
+    val rimStrength: Float,
+    val enabled: Boolean
+)
+
+fun liquidGlassOpticalParams(
+    mode: LiquidGlassMode,
+    refractionEnabled: Boolean,
+    isDragging: Boolean = false,
+    reduceTransparency: Boolean = false
+): LiquidGlassOpticalParams {
+    if (!refractionEnabled || reduceTransparency) {
+        return LiquidGlassOpticalParams(
+            refractPx = 0f,
+            bezelPx = 0f,
+            magnification = 1.0f,
+            dispersionPx = 0f,
+            rimStrength = 0f,
+            enabled = false
+        )
+    }
+
+    val dragBoost = if (isDragging) 1.25f else 1.0f
+    return when (mode) {
+        LiquidGlassMode.CLEAR -> LiquidGlassOpticalParams(
+            refractPx = 30f * dragBoost,
+            bezelPx = 32f,
+            magnification = if (isDragging) 1.075f else 1.05f,
+            dispersionPx = 2.6f * dragBoost,
+            rimStrength = 0.96f,
+            enabled = true
+        )
+        LiquidGlassMode.REGULAR -> LiquidGlassOpticalParams(
+            refractPx = 22f * dragBoost,
+            bezelPx = 28f,
+            magnification = if (isDragging) 1.055f else 1.036f,
+            dispersionPx = 1.75f * dragBoost,
+            rimStrength = 0.85f,
+            enabled = true
+        )
+        LiquidGlassMode.TINTED -> LiquidGlassOpticalParams(
+            refractPx = 12f * dragBoost,
+            bezelPx = 20f,
+            magnification = if (isDragging) 1.028f else 1.016f,
+            dispersionPx = 0.90f * dragBoost,
+            rimStrength = 0.64f,
+            enabled = true
+        )
+    }
+}
+
+const val LIQUID_GLASS_SNELL_AGSL: String = """
+uniform shader composable;
+uniform float2 resolution;
+uniform float cornerRadius;
+uniform float refractPx;
+uniform float bezelPx;
+uniform float magnification;
+uniform float dispersionPx;
+uniform float rimStrength;
+uniform float isDark;
+
+float roundedBoxSdf(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + float2(r, r);
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+
+half4 main(float2 fragCoord) {
+    float2 res = max(resolution, float2(2.0, 2.0));
+    float2 center = res * 0.5;
+    float2 halfSize = res * 0.5;
+    float r = clamp(cornerRadius, 1.0, min(halfSize.x, halfSize.y));
+    float2 d = fragCoord - center;
+
+    float sdf = roundedBoxSdf(d, halfSize, r);
+    if (sdf > 1.0) {
+        return composable.eval(fragCoord);
+    }
+
+    float inset = max(0.0, -sdf);
+    float bezel = max(2.0, min(bezelPx, min(halfSize.x, halfSize.y)));
+
+    float u = clamp(inset / bezel, 0.001, 1.0);
+    float t = 1.0 - u;
+    float slope = clamp((t * t * t) / pow(max(0.04, 1.0 - pow(t, 4.0)), 0.72), 0.0, 2.2);
+    float bend = slope * refractPx * 0.58;
+
+    float eps = 1.0;
+    float gx = roundedBoxSdf(d + float2(eps, 0.0), halfSize, r) - roundedBoxSdf(d - float2(eps, 0.0), halfSize, r);
+    float gy = roundedBoxSdf(d + float2(0.0, eps), halfSize, r) - roundedBoxSdf(d - float2(0.0, eps), halfSize, r);
+    float2 grad = float2(gx, gy);
+    float gradLen = length(grad);
+    float2 n = gradLen > 0.0001 ? (grad / gradLen) : float2(0.0, -1.0);
+
+    float invMag = 1.0 / max(1.0, magnification);
+    float2 samplePos = center + d * invMag - n * bend;
+    float2 minBound = float2(0.5, 0.5);
+    float2 maxBound = res - float2(0.5, 0.5);
+    samplePos = clamp(samplePos, minBound, maxBound);
+
+    float edgeDisp = dispersionPx * clamp(slope * 0.70, 0.0, 1.0);
+    float2 dispVec = float2(edgeDisp, edgeDisp * 0.38);
+    float2 pR = clamp(samplePos - dispVec, minBound, maxBound);
+    float2 pG = samplePos;
+    float2 pB = clamp(samplePos + dispVec, minBound, maxBound);
+
+    half4 colR = composable.eval(pR);
+    half4 colG = composable.eval(pG);
+    half4 colB = composable.eval(pB);
+
+    half4 refracted = half4(colR.r, colG.g, colB.b, colG.a);
+
+    float rimMask = smoothstep(bezel * 0.58, 0.0, inset) * smoothstep(1.0, -0.5, sdf);
+    float topLight = pow(max(0.0, dot(n, normalize(float2(-0.55, -0.84)))), 1.65) * rimMask;
+    float botLight = pow(max(0.0, dot(n, normalize(float2(0.50, 0.86)))), 2.0) * rimMask;
+
+    float rimGain = rimStrength * (isDark > 0.5 ? 0.26 : 0.34);
+    half3 topTint = half3(1.0, 1.0, 1.0) * half(topLight * rimGain);
+    half3 botTint = (isDark > 0.5 ? half3(0.62, 0.84, 1.0) : half3(0.88, 0.94, 1.0)) * half(botLight * rimGain * 0.75);
+
+    half alphaMask = clamp(refracted.a, half(0.0), half(1.0));
+    half3 finalRgb = clamp(refracted.rgb + (topTint + botTint) * alphaMask, half(0.0), half(1.0));
+    return half4(finalRgb, refracted.a);
+}
+"""
+
+const val LIQUID_GLASS_DROPLET_LENS_AGSL: String = """
+uniform shader composable;
+uniform float2 resolution;
+uniform float2 uLensCenter;
+uniform float2 uLensSize;
+uniform float uDragProgress;
+uniform float uIsDark;
+
+float roundedBoxSdf(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + float2(r, r);
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+
+half4 main(float2 fragCoord) {
+    if (uDragProgress <= 0.005) {
+        return composable.eval(fragCoord);
+    }
+
+    float2 res = max(resolution, float2(2.0, 2.0));
+    float2 halfSize = max(uLensSize * 0.5, float2(4.0, 4.0));
+    float r = min(halfSize.x, halfSize.y);
+    float2 p = fragCoord - uLensCenter;
+
+    float d = roundedBoxSdf(p, halfSize, r);
+    if (d >= 0.0) {
+        return composable.eval(fragCoord);
+    }
+
+    float depthIn = -d;
+    float normRadius = clamp(1.0 - (depthIn / max(r, 1.0)), 0.0, 1.0);
+
+    float eps = 1.0;
+    float gx = roundedBoxSdf(p + float2(eps, 0.0), halfSize, r) - roundedBoxSdf(p - float2(eps, 0.0), halfSize, r);
+    float gy = roundedBoxSdf(p + float2(0.0, eps), halfSize, r) - roundedBoxSdf(p - float2(0.0, eps), halfSize, r);
+    float2 grad = float2(gx, gy);
+    float gLen = length(grad);
+    float2 n = gLen > 0.0001 ? (grad / gLen) : float2(0.0, -1.0);
+
+    float centerWeight = 1.0 - smoothstep(0.05, 0.86, normRadius);
+    float barrelZoom = 1.0 + (0.18 * uDragProgress * centerWeight);
+    float2 barrelPos = uLensCenter + (p / barrelZoom);
+
+    float curveMask = smoothstep(0.44, 1.0, normRadius);
+    float lipMask = smoothstep(0.68, 1.0, normRadius);
+    float snellBend = (curveMask * curveMask * 11.0 + lipMask * lipMask * 8.0) * uDragProgress;
+    float2 samplePos = barrelPos - n * snellBend;
+
+    float2 minBound = float2(0.5, 0.5);
+    float2 maxBound = res - float2(0.5, 0.5);
+    samplePos = clamp(samplePos, minBound, maxBound);
+
+    float dispStrength = smoothstep(0.48, 0.98, normRadius);
+    float chromaticShift = mix(2.2, 3.8, clamp(uDragProgress, 0.0, 1.0)) * dispStrength;
+    float2 dispDir = float2(n.x * 0.92 + 0.16, n.y * 0.72);
+
+    float2 pR = clamp(samplePos - dispDir * chromaticShift, minBound, maxBound);
+    float2 pG = samplePos;
+    float2 pB = clamp(samplePos + dispDir * chromaticShift, minBound, maxBound);
+
+    half4 colR = composable.eval(pR);
+    half4 colG = composable.eval(pG);
+    half4 colB = composable.eval(pB);
+
+    half outA = max(colG.a, max(colR.a, colB.a) * half(0.95));
+    half3 baseRgb = half3(colR.r, colG.g, colB.b);
+
+    float dirSign = clamp(dot(n, normalize(float2(-0.6, -0.8))), -1.0, 1.0);
+    half3 cyanBlue = half3(0.18, 0.82, 1.0);
+    half3 magentaAmber = (uIsDark > 0.5) ? half3(1.0, 0.42, 0.78) : half3(1.0, 0.52, 0.20);
+    half3 prismTint = mix(magentaAmber, cyanBlue, half(dirSign * 0.5 + 0.5));
+    half3 finalRgb = clamp(baseRgb + prismTint * half(dispStrength * uDragProgress * 0.24) * outA, half(0.0), half(1.0));
+
+    return half4(finalRgb, outA);
+}
+"""
+
+const val LIQUID_GLASS_DOCK_DROPLET_AGSL: String = """
+uniform shader composable;
+uniform float2 resolution;
+uniform float2 uLensCenter;
+uniform float2 uLensSize;
+uniform float uDragProgress;
+uniform float uIsDark;
+
+float roundedBoxSdf(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + float2(r, r);
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+
+half4 main(float2 fragCoord) {
+    if (uDragProgress <= 0.005) {
+        return composable.eval(fragCoord);
+    }
+
+    float2 res = max(resolution, float2(2.0, 2.0));
+    float2 halfSize = max(uLensSize * 0.5, float2(4.0, 4.0));
+    float r = min(halfSize.x, halfSize.y);
+    float2 p = fragCoord - uLensCenter;
+
+    float d = roundedBoxSdf(p, halfSize, r);
+    if (d >= 0.0) {
+        return composable.eval(fragCoord);
+    }
+
+    float depthIn = -d;
+    float normRadius = clamp(1.0 - (depthIn / max(r, 1.0)), 0.0, 1.0);
+
+    float eps = 1.0;
+    float gx = roundedBoxSdf(p + float2(eps, 0.0), halfSize, r) - roundedBoxSdf(p - float2(eps, 0.0), halfSize, r);
+    float gy = roundedBoxSdf(p + float2(0.0, eps), halfSize, r) - roundedBoxSdf(p - float2(0.0, eps), halfSize, r);
+    float2 grad = float2(gx, gy);
+    float gLen = length(grad);
+    float2 n = gLen > 0.0001 ? (grad / gLen) : float2(0.0, -1.0);
+
+    float lipCurve = smoothstep(0.38, 1.0, normRadius);
+    float bend = lipCurve * lipCurve * 16.0 * uDragProgress;
+    float2 samplePos = clamp(fragCoord - n * bend, float2(0.5, 0.5), res - float2(0.5, 0.5));
+
+    float shift = 2.6 * lipCurve * uDragProgress;
+    float2 pR = clamp(samplePos - n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
+    float2 pB = clamp(samplePos + n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
+
+    half4 colR = composable.eval(pR);
+    half4 colG = composable.eval(samplePos);
+    half4 colB = composable.eval(pB);
+
+    float caustic = (1.0 - smoothstep(0.0, 0.85, normRadius)) * 0.08 * uDragProgress;
+    half3 rgb = clamp(half3(colR.r, colG.g, colB.b) + half3(caustic) * colG.a, half(0.0), half(1.0));
+    return half4(rgb, colG.a);
+}
+"""
+
+fun Modifier.liquidGlassOpticalRefraction(
+    glassMode: LiquidGlassMode,
+    refractionEnabled: Boolean,
+    isDark: Boolean,
+    cornerRadiusPx: Float = 999f,
+    isDragging: Boolean = false,
+    reduceTransparency: Boolean = false
+): Modifier = composed {
+    val params = remember(glassMode, refractionEnabled, isDragging, reduceTransparency) {
+        liquidGlassOpticalParams(
+            mode = glassMode,
+            refractionEnabled = refractionEnabled,
+            isDragging = isDragging,
+            reduceTransparency = reduceTransparency
+        )
+    }
+
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !params.enabled) {
+        return@composed this
+    }
+
+    val runtimeShader = remember {
+        runCatching { RuntimeShader(LIQUID_GLASS_SNELL_AGSL) }.getOrNull()
+    } ?: return@composed this
+
+    var componentSize by remember { mutableStateOf(IntSize.Zero) }
+
+    this
+        .onSizeChanged { newSize ->
+            if (newSize != componentSize) componentSize = newSize
+        }
+        .graphicsLayer {
+            val w = if (size.width >= 2f) size.width else componentSize.width.toFloat()
+            val h = if (size.height >= 2f) size.height else componentSize.height.toFloat()
+            if (w >= 2f && h >= 2f) {
+                val effect = runCatching {
+                    runtimeShader.setFloatUniform("resolution", w, h)
+                    runtimeShader.setFloatUniform("cornerRadius", cornerRadiusPx.coerceAtLeast(1f))
+                    runtimeShader.setFloatUniform("refractPx", params.refractPx)
+                    runtimeShader.setFloatUniform("bezelPx", params.bezelPx)
+                    runtimeShader.setFloatUniform("magnification", params.magnification)
+                    runtimeShader.setFloatUniform("dispersionPx", params.dispersionPx)
+                    runtimeShader.setFloatUniform("rimStrength", params.rimStrength)
+                    runtimeShader.setFloatUniform("isDark", if (isDark) 1f else 0f)
+                    AndroidRenderEffect
+                        .createRuntimeShaderEffect(runtimeShader, "composable")
+                        .asComposeRenderEffect()
+                }.getOrNull()
+                if (effect != null) renderEffect = effect
+            }
+        }
+}
+
+fun Modifier.liquidGlassDropletLensRefraction(
+    lensCenterPx: Offset,
+    lensSizePx: Size,
+    dragProgress: Float,
+    refractionEnabled: Boolean,
+    isDark: Boolean,
+    reduceTransparency: Boolean = false
+): Modifier = composed {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !refractionEnabled || reduceTransparency) {
+        return@composed this
+    }
+
+    val runtimeShader = remember {
+        runCatching { RuntimeShader(LIQUID_GLASS_DROPLET_LENS_AGSL) }.getOrNull()
+    } ?: return@composed this
+
+    var componentSize by remember { mutableStateOf(IntSize.Zero) }
+
+    this
+        .onSizeChanged { newSize ->
+            if (newSize != componentSize) componentSize = newSize
+        }
+        .graphicsLayer {
+            val w = if (size.width >= 2f) size.width else componentSize.width.toFloat()
+            val h = if (size.height >= 2f) size.height else componentSize.height.toFloat()
+            renderEffect = if (
+                dragProgress > 0.005f &&
+                w >= 2f &&
+                h >= 2f &&
+                lensSizePx.width >= 2f &&
+                lensSizePx.height >= 2f
+            ) {
+                runCatching {
+                    runtimeShader.setFloatUniform("resolution", w, h)
+                    runtimeShader.setFloatUniform("uLensCenter", lensCenterPx.x, lensCenterPx.y)
+                    runtimeShader.setFloatUniform("uLensSize", lensSizePx.width, lensSizePx.height)
+                    runtimeShader.setFloatUniform("uDragProgress", dragProgress.coerceIn(0f, 1f))
+                    runtimeShader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
+                    AndroidRenderEffect
+                        .createRuntimeShaderEffect(runtimeShader, "composable")
+                        .asComposeRenderEffect()
+                }.getOrNull()
+            } else {
+                null
+            }
+        }
+}
+
+fun Modifier.liquidGlassDockDropletRefraction(
+    lensCenterPx: Offset,
+    lensSizePx: Size,
+    dragProgress: Float,
+    refractionEnabled: Boolean,
+    isDark: Boolean,
+    reduceTransparency: Boolean = false
+): Modifier = composed {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !refractionEnabled || reduceTransparency) {
+        return@composed this
+    }
+
+    val runtimeShader = remember {
+        runCatching { RuntimeShader(LIQUID_GLASS_DOCK_DROPLET_AGSL) }.getOrNull()
+    } ?: return@composed this
+
+    var componentSize by remember { mutableStateOf(IntSize.Zero) }
+
+    this
+        .onSizeChanged { newSize ->
+            if (newSize != componentSize) componentSize = newSize
+        }
+        .graphicsLayer {
+            val w = if (size.width >= 2f) size.width else componentSize.width.toFloat()
+            val h = if (size.height >= 2f) size.height else componentSize.height.toFloat()
+            renderEffect = if (
+                dragProgress > 0.005f &&
+                w >= 2f &&
+                h >= 2f &&
+                lensSizePx.width >= 2f &&
+                lensSizePx.height >= 2f
+            ) {
+                runCatching {
+                    runtimeShader.setFloatUniform("resolution", w, h)
+                    runtimeShader.setFloatUniform("uLensCenter", lensCenterPx.x, lensCenterPx.y)
+                    runtimeShader.setFloatUniform("uLensSize", lensSizePx.width, lensSizePx.height)
+                    runtimeShader.setFloatUniform("uDragProgress", dragProgress.coerceIn(0f, 1f))
+                    runtimeShader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
+                    AndroidRenderEffect
+                        .createRuntimeShaderEffect(runtimeShader, "composable")
+                        .asComposeRenderEffect()
+                }.getOrNull()
+            } else {
+                null
+            }
+        }
+}

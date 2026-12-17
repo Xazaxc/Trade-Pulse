@@ -164,7 +164,7 @@ half4 main(float2 fragCoord) {
 
     float rimGain = rimStrength * (isDark > 0.5 ? 0.26 : 0.34);
     half3 topTint = half3(1.0, 1.0, 1.0) * half(topLight * rimGain);
-    half3 botTint = (isDark > 0.5 ? half3(0.84, 0.86, 0.90) : half3(0.96, 0.97, 0.99)) * half(botLight * rimGain * 0.72);
+    half3 botTint = (isDark > 0.5 ? half3(0.82, 0.82, 0.84) : half3(0.94, 0.94, 0.95)) * half(botLight * rimGain * 0.72);
 
     half alphaMask = clamp(refracted.a, half(0.0), half(1.0));
     half3 finalRgb = clamp(refracted.rgb + (topTint + botTint) * alphaMask, half(0.0), half(1.0));
@@ -234,28 +234,28 @@ half4 main(float2 fragCoord) {
     float2 maxBound = res - float2(0.5, 0.5);
     samplePos = clamp(samplePos, minBound, maxBound);
 
-    // 3. Subtle neutral crystal edge aberration (keeps white/silver refraction without cyan/blue wash)
+    // 3. Neutral crystal & translucent gray glass meniscus dispersion (no cyan/blue color fringe)
     float dispStrength = smoothstep(0.50, 0.98, normRadius);
-    float chromaticShift = mix(0.45, 0.85, clamp(uDragProgress, 0.0, 1.0)) * dispStrength;
+    float chromaticShift = mix(0.24, 0.48, clamp(uDragProgress, 0.0, 1.0)) * dispStrength;
     float2 dispDir = float2(n.x * 0.85 + 0.12, n.y * 0.65);
 
-    float2 pR = clamp(samplePos - dispDir * chromaticShift, minBound, maxBound);
-    float2 pG = samplePos;
-    float2 pB = clamp(samplePos + dispDir * chromaticShift, minBound, maxBound);
+    float2 pInner = clamp(samplePos - dispDir * chromaticShift, minBound, maxBound);
+    float2 pCenter = samplePos;
+    float2 pOuter = clamp(samplePos + dispDir * chromaticShift, minBound, maxBound);
 
-    half4 colR = composable.eval(pR);
-    half4 colG = composable.eval(pG);
-    half4 colB = composable.eval(pB);
+    half4 colInner = composable.eval(pInner);
+    half4 colCenter = composable.eval(pCenter);
+    half4 colOuter = composable.eval(pOuter);
 
-    half outA = max(colG.a, max(colR.a, colB.a) * half(0.95));
-    half3 baseRgb = half3(colR.r, colG.g, colB.b);
+    half outA = max(colCenter.a, max(colInner.a, colOuter.a) * half(0.96));
+    half3 baseRgb = mix(colCenter.rgb, (colInner.rgb + colOuter.rgb) * half(0.5), half(0.35));
 
-    // Pure white & neutral silver-gray optical meniscus highlight on refracted edges
+    // Pure white & neutral translucent silver-gray optical meniscus highlight on refracted edges
     float dirSign = clamp(dot(n, normalize(float2(-0.6, -0.8))), -1.0, 1.0);
     half3 crystalWhite = half3(1.0, 1.0, 1.0);
-    half3 silverMist = (uIsDark > 0.5) ? half3(0.76, 0.79, 0.84) : half3(0.90, 0.92, 0.95);
-    half3 neutralRimTint = mix(silverMist, crystalWhite, half(dirSign * 0.5 + 0.5));
-    half3 finalRgb = clamp(baseRgb + neutralRimTint * half(dispStrength * uDragProgress * 0.18) * outA, half(0.0), half(1.0));
+    half3 grayMeniscus = (uIsDark > 0.5) ? half3(0.72, 0.72, 0.74) : half3(0.84, 0.84, 0.86);
+    half3 neutralRimTint = mix(grayMeniscus, crystalWhite, half(dirSign * 0.5 + 0.5));
+    half3 finalRgb = clamp(baseRgb + neutralRimTint * half(dispStrength * uDragProgress * 0.16) * outA, half(0.0), half(1.0));
 
     return half4(finalRgb, outA);
 }
@@ -308,18 +308,25 @@ half4 main(float2 fragCoord) {
     float bend = lipCurve * lipCurve * 16.0 * uDragProgress;
     float2 samplePos = clamp(fragCoord - n * bend, float2(0.5, 0.5), res - float2(0.5, 0.5));
 
-    float shift = 0.65 * lipCurve * uDragProgress;
-    float2 pR = clamp(samplePos - n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
-    float2 pB = clamp(samplePos + n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
+    float shift = 0.42 * lipCurve * uDragProgress;
+    float2 pNear = clamp(samplePos - n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
+    float2 pFar = clamp(samplePos + n * shift, float2(0.5, 0.5), res - float2(0.5, 0.5));
 
-    half4 colR = composable.eval(pR);
-    half4 colG = composable.eval(samplePos);
-    half4 colB = composable.eval(pB);
+    half4 colNear = composable.eval(pNear);
+    half4 colCore = composable.eval(samplePos);
+    half4 colFar = composable.eval(pFar);
 
-    // Subtle white caustic brightening inside the lens area on the dock surface
-    float caustic = (1.0 - smoothstep(0.0, 0.85, normRadius)) * 0.11 * uDragProgress;
-    half3 rgb = clamp(half3(colR.r, colG.g, colB.b) + half3(caustic) * colG.a, half(0.0), half(1.0));
-    return half4(rgb, colG.a);
+    // Neutral white-to-gray translucent refraction glaze on the dock surface beneath the droplet
+    float centerGlow = (1.0 - smoothstep(0.0, 0.85, normRadius)) * 0.08 * uDragProgress;
+    float rimShade = lipCurve * (uIsDark > 0.5 ? 0.07 : 0.06) * uDragProgress;
+    half3 blended = mix(colCore.rgb, (colNear.rgb + colFar.rgb) * half(0.5), half(0.35));
+    half3 rimGray = (uIsDark > 0.5) ? half3(0.78, 0.78, 0.80) : half3(0.86, 0.86, 0.88);
+    half3 rgb = clamp(
+        blended + (half3(centerGlow) + rimGray * half(rimShade)) * colCore.a,
+        half(0.0),
+        half(1.0)
+    );
+    return half4(rgb, colCore.a);
 }
 """
 

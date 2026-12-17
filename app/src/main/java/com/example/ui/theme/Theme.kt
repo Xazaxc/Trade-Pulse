@@ -105,7 +105,7 @@ fun liquidGlassSpec(
             outerHairline = Color(0x4DFFFFFF),
             innerRefractionRim = Color(0x3DFFFFFF),
             dispersionCool = Color(0x3DFFFFFF),
-            dispersionWarm = Color(0x29CBD5E1),
+            dispersionWarm = Color(0x268E8E93),
             shadowElevation = 16.dp
         )
     } else {
@@ -117,7 +117,7 @@ fun liquidGlassSpec(
             outerHairline = Color(0x9ED2D2D7),
             innerRefractionRim = Color(0xADFFFFFF),
             dispersionCool = Color(0x4DFFFFFF),
-            dispersionWarm = Color(0x2694A3B8),
+            dispersionWarm = Color(0x248E8E93),
             shadowElevation = 11.dp
         )
     }
@@ -132,7 +132,7 @@ fun liquidGlassSpec(
             outerHairline = Color(0x3DFFFFFF),
             innerRefractionRim = Color(0x29FFFFFF),
             dispersionCool = Color(0x33FFFFFF),
-            dispersionWarm = Color(0x21CBD5E1),
+            dispersionWarm = Color(0x1F8E8E93),
             shadowElevation = 16.dp
         )
     } else {
@@ -144,7 +144,7 @@ fun liquidGlassSpec(
             outerHairline = Color(0xC7DCDCE2),
             innerRefractionRim = Color(0x9EFFFFFF),
             dispersionCool = Color(0x47FFFFFF),
-            dispersionWarm = Color(0x2194A3B8),
+            dispersionWarm = Color(0x218E8E93),
             shadowElevation = 13.dp
         )
     }
@@ -159,7 +159,7 @@ fun liquidGlassSpec(
             outerHairline = Color(0x42FFFFFF),
             innerRefractionRim = Color(0x1FFFFFFF),
             dispersionCool = Color(0x24FFFFFF),
-            dispersionWarm = Color(0x14CBD5E1),
+            dispersionWarm = Color(0x148E8E93),
             shadowElevation = 18.dp
         )
     } else {
@@ -171,7 +171,7 @@ fun liquidGlassSpec(
             outerHairline = Color(0xE0D2D2D7),
             innerRefractionRim = Color(0x7AFFFFFF),
             dispersionCool = Color(0x2EFFFFFF),
-            dispersionWarm = Color(0x1794A3B8),
+            dispersionWarm = Color(0x178E8E93),
             shadowElevation = 14.dp
         )
     }
@@ -204,97 +204,97 @@ fun liquidGlassLensSpec(
 ): LiquidGlassLensSpec = when (mode) {
     LiquidGlassMode.CLEAR -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0x665AC8FA),
-            fillMid = Color(0x520A84FF),
-            fillBottom = Color(0x61007AFF),
-            specularDome = Color(0xBDFFFFFF),
-            causticGlow = Color(0x6664D2FF),
-            rimTop = Color(0xF5FFFFFF),
-            rimBottom = Color(0x8A7AC7FF),
-            outerContour = Color(0x6E85CCFF),
-            dispersionCool = Color(0x5964D2FF),
-            dispersionWarm = Color(0x33FFD6A5),
-            shadowTint = Color(0x470A84FF),
-            activeInk = Color(0xFFFFFFFF)
+            fillTop = Color(0x26FFFFFF),
+            fillMid = Color(0x128E8E93),
+            fillBottom = Color(0x1F636366),
+            specularDome = Color(0xD9FFFFFF),
+            causticGlow = Color(0x38AEAEB2),
+            rimTop = Color(0xD9FFFFFF),
+            rimBottom = Color(0x428E8E93),
+            outerContour = Color(0x38FFFFFF),
+            dispersionCool = Color(0x40FFFFFF),
+            dispersionWarm = Color(0x26AEAEB2),
+            shadowTint = Color(0x4D000000),
+            activeInk = Color(0xFF60A5FA)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0x615AC8FA),
-            fillMid = Color(0x4A007AFF),
-            fillBottom = Color(0x5C0A84FF),
+            fillTop = Color(0x47FFFFFF),
+            fillMid = Color(0x1EE5E5EA),
+            fillBottom = Color(0x2ED1D1D6),
             specularDome = Color(0xF5FFFFFF),
-            causticGlow = Color(0x5964D2FF),
+            causticGlow = Color(0x3DB0B0B8),
             rimTop = Color(0xFFFFFFFF),
-            rimBottom = Color(0x9466B3FF),
-            outerContour = Color(0x5C007AFF),
-            dispersionCool = Color(0x4D007AFF),
-            dispersionWarm = Color(0x24FF9F0A),
-            shadowTint = Color(0x38007AFF),
-            activeInk = Color(0xFF007AFF)            // Standard bright Apple System Blue ink on airy clear glass
+            rimBottom = Color(0x4D8E8E93),
+            outerContour = Color(0x293C3C43),
+            dispersionCool = Color(0x47FFFFFF),
+            dispersionWarm = Color(0x298E8E93),
+            shadowTint = Color(0x1F000000),
+            activeInk = Color(0xFF007AFF)
         )
     }
 
     LiquidGlassMode.REGULAR -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0x9940A9FF),
-            fillMid = Color(0x850A84FF),
-            fillBottom = Color(0x94007AFF),
-            specularDome = Color(0xCCFFFFFF),
-            causticGlow = Color(0x6164D2FF),
-            rimTop = Color(0xF0FFFFFF),
-            rimBottom = Color(0x8A78C4FF),
-            outerContour = Color(0x7570BEFF),
-            dispersionCool = Color(0x4D64D2FF),
-            dispersionWarm = Color(0x29FFD8A8),
-            shadowTint = Color(0x520A84FF),
-            activeInk = Color(0xFFFFFFFF)
+            fillTop = Color(0x38FFFFFF),
+            fillMid = Color(0x1F8E8E93),
+            fillBottom = Color(0x2B636366),
+            specularDome = Color(0xE6FFFFFF),
+            causticGlow = Color(0x40AEAEB2),
+            rimTop = Color(0xDEFFFFFF),
+            rimBottom = Color(0x478E8E93),
+            outerContour = Color(0x40FFFFFF),
+            dispersionCool = Color(0x45FFFFFF),
+            dispersionWarm = Color(0x2BAEAEB2),
+            shadowTint = Color(0x59000000),
+            activeInk = Color(0xFF60A5FA)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0x9E38A5FF),
-            fillMid = Color(0x8C007AFF),
-            fillBottom = Color(0x9C0A84FF),
-            specularDome = Color(0xF5FFFFFF),
-            causticGlow = Color(0x6664D2FF),
+            fillTop = Color(0x66FFFFFF),
+            fillMid = Color(0x30E5E5EA),
+            fillBottom = Color(0x42D1D1D6),
+            specularDome = Color(0xFAFFFFFF),
+            causticGlow = Color(0x47AEAEB2),
             rimTop = Color(0xFFFFFFFF),
-            rimBottom = Color(0x9970BEFF),
-            outerContour = Color(0x66007AFF),
-            dispersionCool = Color(0x47007AFF),
-            dispersionWarm = Color(0x20FF9F0A),
-            shadowTint = Color(0x40007AFF),
-            activeInk = Color(0xFFFFFFFF)            // Crisp white ink on standard bright Apple System Blue glass
+            rimBottom = Color(0x528E8E93),
+            outerContour = Color(0x303C3C43),
+            dispersionCool = Color(0x52FFFFFF),
+            dispersionWarm = Color(0x2E8E8E93),
+            shadowTint = Color(0x24000000),
+            activeInk = Color(0xFF007AFF)
         )
     }
 
     LiquidGlassMode.TINTED -> if (isDark) {
         LiquidGlassLensSpec(
-            fillTop = Color(0xCC2E9BFF),
-            fillMid = Color(0xBF0A84FF),
-            fillBottom = Color(0xCC007AFF),
-            specularDome = Color(0xA6FFFFFF),
-            causticGlow = Color(0x5264D2FF),
-            rimTop = Color(0xE0FFFFFF),
-            rimBottom = Color(0x806EB8FF),
-            outerContour = Color(0x8075C2FF),
-            dispersionCool = Color(0x3864B5FF),
-            dispersionWarm = Color(0x1FFFE0B2),
-            shadowTint = Color(0x5C0A84FF),
-            activeInk = Color(0xFFFFFFFF)
+            fillTop = Color(0x4DFFFFFF),
+            fillMid = Color(0x33636366),
+            fillBottom = Color(0x4248484A),
+            specularDome = Color(0xCCFFFFFF),
+            causticGlow = Color(0x388E8E93),
+            rimTop = Color(0xCCFFFFFF),
+            rimBottom = Color(0x4D8E8E93),
+            outerContour = Color(0x47FFFFFF),
+            dispersionCool = Color(0x36FFFFFF),
+            dispersionWarm = Color(0x248E8E93),
+            shadowTint = Color(0x66000000),
+            activeInk = Color(0xFF60A5FA)
         )
     } else {
         LiquidGlassLensSpec(
-            fillTop = Color(0xD12E9BFF),
-            fillMid = Color(0xC7007AFF),
-            fillBottom = Color(0xD10A84FF),
-            specularDome = Color(0xE6FFFFFF),
-            causticGlow = Color(0x5264D2FF),
-            rimTop = Color(0xF5FFFFFF),
-            rimBottom = Color(0x9466B3FF),
-            outerContour = Color(0x73007AFF),
-            dispersionCool = Color(0x38007AFF),
-            dispersionWarm = Color(0x1AFFFFFF),
-            shadowTint = Color(0x47007AFF),
-            activeInk = Color(0xFFFFFFFF)
+            fillTop = Color(0x8FFFFFFF),
+            fillMid = Color(0x52E5E5EA),
+            fillBottom = Color(0x63D1D1D6),
+            specularDome = Color(0xF5FFFFFF),
+            causticGlow = Color(0x408E8E93),
+            rimTop = Color(0xFCFFFFFF),
+            rimBottom = Color(0x59636366),
+            outerContour = Color(0x383C3C43),
+            dispersionCool = Color(0x3DFFFFFF),
+            dispersionWarm = Color(0x248E8E93),
+            shadowTint = Color(0x2E000000),
+            activeInk = Color(0xFF007AFF)
         )
     }
 }

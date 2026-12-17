@@ -84,18 +84,18 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// WCAG AA+ Neutral Translucent Liquid Glass tokens for Bottom Dock & Side Rail Capsules
+// WCAG AA+ Neutral Transparent & Translucent Gray Liquid Glass tokens for Bottom Dock & Side Rail Capsules
 private object NeutralLiquidGlassPalette {
     fun dockFillTop(isDark: Boolean, mode: LiquidGlassMode): Color = when (mode) {
-        LiquidGlassMode.CLEAR -> if (isDark) Color(0x451C1E26) else Color(0x3BFFFFFF)
-        LiquidGlassMode.REGULAR -> if (isDark) Color(0xC41C1E26) else Color(0xCCFFFFFF)
-        LiquidGlassMode.TINTED -> if (isDark) Color(0xC21C1E26) else Color(0xB8FFFFFF)
+        LiquidGlassMode.CLEAR -> if (isDark) Color(0x3D2C2C2E) else Color(0x38FFFFFF)
+        LiquidGlassMode.REGULAR -> if (isDark) Color(0x8A242426) else Color(0x94FFFFFF)
+        LiquidGlassMode.TINTED -> if (isDark) Color(0xBA222224) else Color(0xC7FFFFFF)
     }
 
     fun dockFillBottom(isDark: Boolean, mode: LiquidGlassMode): Color = when (mode) {
-        LiquidGlassMode.CLEAR -> if (isDark) Color(0x2E14161D) else Color(0x26F8FAFC)
-        LiquidGlassMode.REGULAR -> if (isDark) Color(0xB514161D) else Color(0xB8F8FAFC)
-        LiquidGlassMode.TINTED -> if (isDark) Color(0xB014161D) else Color(0xA6F1F5F9)
+        LiquidGlassMode.CLEAR -> if (isDark) Color(0x261C1C1E) else Color(0x24F2F2F7)
+        LiquidGlassMode.REGULAR -> if (isDark) Color(0x7818181A) else Color(0x7AF2F2F7)
+        LiquidGlassMode.TINTED -> if (isDark) Color(0xAD161618) else Color(0xB3E5E5EA)
     }
 
     fun dockHairline(isDark: Boolean, mode: LiquidGlassMode): Color = when (mode) {
@@ -105,15 +105,15 @@ private object NeutralLiquidGlassPalette {
     }
 
     fun dockOuterEdgeContrast(isDark: Boolean): Color =
-        if (isDark) Color(0x14FFFFFF) else Color(0x1A0F172A)
+        if (isDark) Color(0x18FFFFFF) else Color(0x1A3C3C43)
 
-    val RestingPillowTopLight = Color(0xA6FFFFFF)
-    val RestingPillowMidLight = Color(0x70F8FAFC)
-    val RestingPillowBottomLight = Color(0x80E2E8F0)
+    val RestingPillowTopLight = Color(0x6BFFFFFF)
+    val RestingPillowMidLight = Color(0x36E5E5EA)
+    val RestingPillowBottomLight = Color(0x47D1D1D6)
 
     val RestingPillowTopDark = Color(0x38FFFFFF)
-    val RestingPillowMidDark = Color(0x1FFFFFFF)
-    val RestingPillowBottomDark = Color(0x2994A3B8)
+    val RestingPillowMidDark = Color(0x248E8E93)
+    val RestingPillowBottomDark = Color(0x2E636366)
 
     val ActiveInkLight = Color(0xFF007AFF)
     val ActiveInkDark = Color(0xFF60A5FA)
@@ -128,14 +128,14 @@ private fun neutralFrostedLensSpec(isDark: Boolean): LiquidGlassLensSpec {
             fillTop = NeutralLiquidGlassPalette.RestingPillowTopDark,
             fillMid = NeutralLiquidGlassPalette.RestingPillowMidDark,
             fillBottom = NeutralLiquidGlassPalette.RestingPillowBottomDark,
-            specularDome = Color(0xF0FFFFFF),
-            causticGlow = Color(0x52FFFFFF),
-            rimTop = Color(0xBAFFFFFF),
-            rimBottom = Color(0x4ACBD5E1),
+            specularDome = Color(0xEBFFFFFF),
+            causticGlow = Color(0x47AEAEB2),
+            rimTop = Color(0xC7FFFFFF),
+            rimBottom = Color(0x478E8E93),
             outerContour = Color(0x40FFFFFF),
-            dispersionCool = Color(0x59FFFFFF),
-            dispersionWarm = Color(0x40CBD5E1),
-            shadowTint = Color(0x94000000),
+            dispersionCool = Color(0x52FFFFFF),
+            dispersionWarm = Color(0x388E8E93),
+            shadowTint = Color(0x80000000),
             activeInk = NeutralLiquidGlassPalette.ActiveInkDark
         )
     } else {
@@ -144,13 +144,13 @@ private fun neutralFrostedLensSpec(isDark: Boolean): LiquidGlassLensSpec {
             fillMid = NeutralLiquidGlassPalette.RestingPillowMidLight,
             fillBottom = NeutralLiquidGlassPalette.RestingPillowBottomLight,
             specularDome = Color(0xFCFFFFFF),
-            causticGlow = Color(0x6BFFFFFF),
+            causticGlow = Color(0x5CE5E5EA),
             rimTop = Color(0xFCFFFFFF),
-            rimBottom = Color(0x4794A3B8),
-            outerContour = Color(0x2E0F172A),
-            dispersionCool = Color(0x66FFFFFF),
-            dispersionWarm = Color(0x4094A3B8),
-            shadowTint = Color(0x2E0F172A),
+            rimBottom = Color(0x4D8E8E93),
+            outerContour = Color(0x293C3C43),
+            dispersionCool = Color(0x5CFFFFFF),
+            dispersionWarm = Color(0x388E8E93),
+            shadowTint = Color(0x24000000),
             activeInk = NeutralLiquidGlassPalette.ActiveInkLight
         )
     }
@@ -278,9 +278,9 @@ fun FloatingLiquidGlassNavBar(
                 )
                 LiquidGlassMode.REGULAR -> base
                 LiquidGlassMode.TINTED -> base.copy(
-                    fillTop = if (isDark) Color(0x47FFFFFF) else Color(0xCCFFFFFF),
-                    fillMid = if (isDark) Color(0x2EFFFFFF) else Color(0xA6F8FAFC),
-                    fillBottom = if (isDark) Color(0x3894A3B8) else Color(0xB3E2E8F0)
+                    fillTop = if (isDark) Color(0x4DFFFFFF) else Color(0xA6FFFFFF),
+                    fillMid = if (isDark) Color(0x2E636366) else Color(0x66E5E5EA),
+                    fillBottom = if (isDark) Color(0x3D48484A) else Color(0x78D1D1D6)
                 )
             }
         }
@@ -349,7 +349,7 @@ fun FloatingLiquidGlassNavBar(
     )
 
     val dockBackground = if (reduceTransparency) {
-        val solidBg = if (isDark) Color(0xFF1C1E26) else Color(0xFFFFFFFF)
+        val solidBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
         Brush.verticalGradient(listOf(solidBg, solidBg))
     } else {
         Brush.verticalGradient(listOf(dockFillTop, dockFillBottom))
@@ -408,8 +408,8 @@ fun FloatingLiquidGlassNavBar(
                         Modifier.shadow(
                             elevation = dockShadowElev,
                             shape = dockShape,
-                            ambientColor = if (isDark) Color(0xB3000000) else Color(0x1F0F172A),
-                            spotColor = if (isDark) Color(0xCC000000) else Color(0x290F172A)
+                            ambientColor = if (isDark) Color(0xB3000000) else Color(0x1F000000),
+                            spotColor = if (isDark) Color(0xCC000000) else Color(0x29000000)
                         )
                     } else {
                         Modifier
@@ -827,7 +827,23 @@ fun FloatingLiquidGlassSideRail(
     val railGlassMode = TradePulseTheme.liquidGlassMode
     val railRefractionEnabled = TradePulseTheme.liquidGlassRefraction
     val railReduceTransparency = TradePulseTheme.reduceTransparency
-    val railLensSpec = remember(isDark) { neutralFrostedLensSpec(isDark = isDark) }
+    val railLensSpec = remember(isDark, railGlassMode) {
+        neutralFrostedLensSpec(isDark = isDark).let { base ->
+            when (railGlassMode) {
+                LiquidGlassMode.CLEAR -> base.copy(
+                    fillTop = base.fillTop.copy(alpha = (base.fillTop.alpha * 0.75f).coerceAtLeast(0.18f)),
+                    fillMid = base.fillMid.copy(alpha = (base.fillMid.alpha * 0.68f).coerceAtLeast(0.12f)),
+                    fillBottom = base.fillBottom.copy(alpha = (base.fillBottom.alpha * 0.75f).coerceAtLeast(0.15f))
+                )
+                LiquidGlassMode.REGULAR -> base
+                LiquidGlassMode.TINTED -> base.copy(
+                    fillTop = if (isDark) Color(0x4DFFFFFF) else Color(0xA6FFFFFF),
+                    fillMid = if (isDark) Color(0x2E636366) else Color(0x66E5E5EA),
+                    fillBottom = if (isDark) Color(0x3D48484A) else Color(0x78D1D1D6)
+                )
+            }
+        }
+    }
     val activeInk by animateColorAsState(
         targetValue = if (isDark) NeutralLiquidGlassPalette.ActiveInkDark else NeutralLiquidGlassPalette.ActiveInkLight,
         animationSpec = tween(180),
@@ -893,7 +909,7 @@ fun FloatingLiquidGlassSideRail(
                 label = "rail_elev_$idx"
             )
             val capsuleBg = if (railReduceTransparency) {
-                val solid = if (isDark) Color(0xFF1C1E26) else Color(0xFFFFFFFF)
+                val solid = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
                 Brush.verticalGradient(listOf(solid, solid))
             } else {
                 Brush.verticalGradient(listOf(railFillTop, railFillBottom))
@@ -918,8 +934,8 @@ fun FloatingLiquidGlassSideRail(
                             Modifier.shadow(
                                 elevation = capsuleElevation,
                                 shape = capsuleShape,
-                                ambientColor = if (isDark) Color(0xA6000000) else Color(0x1D0F172A),
-                                spotColor = if (isDark) Color(0xBF000000) else Color(0x260F172A)
+                                ambientColor = if (isDark) Color(0xA6000000) else Color(0x1D000000),
+                                spotColor = if (isDark) Color(0xBF000000) else Color(0x26000000)
                             )
                         } else {
                             Modifier
@@ -1137,10 +1153,10 @@ internal fun LiquidGlassSlidingLens(
         lensSpec.fillBottom
     }
 
-    // Crystal-clear neutral white/silver glass center while lifted/dragging (strictly <= 0.12f, zero blue tint)
-    val crystalTop = if (isDark) Color(0x1EFFFFFF) else Color(0x1FFFFFFF) // ~12% white specular edge
-    val crystalMid = if (isDark) Color(0x06FFFFFF) else Color(0x06FFFFFF) // ~2.4% ultra-clear center
-    val crystalBottom = if (isDark) Color(0x14E2E8F0) else Color(0x1494A3B8) // ~8% neutral silver-gray bounce
+    // Crystal-clear transparent center with soft translucent neutral gray glass bounce while lifted/dragging
+    val crystalTop = if (isDark) Color(0x21FFFFFF) else Color(0x21FFFFFF)
+    val crystalMid = if (isDark) Color(0x068E8E93) else Color(0x068E8E93)
+    val crystalBottom = if (isDark) Color(0x1A8E8E93) else Color(0x1C8E8E93)
 
     val fillTop by animateColorAsState(
         targetValue = lerp(restTopColor, crystalTop, dragBoost),
@@ -1184,22 +1200,22 @@ internal fun LiquidGlassSlidingLens(
         if (isDragging) {
             Brush.verticalGradient(
                 listOf(
-                    if (isDark) Color(0x2EFFFFFF) else Color(0x240F172A),
-                    if (isDark) Color(0x24FFFFFF) else Color(0x1C0F172A)
+                    if (isDark) Color(0x2EFFFFFF) else Color(0x243C3C43),
+                    if (isDark) Color(0x248E8E93) else Color(0x1C8E8E93)
                 )
             )
         } else {
             val solidRest = if (neutralRestingPill) {
-                if (isDark) Color(0xFF2C303D) else Color(0xFFE6EAF2)
+                if (isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
             } else {
-                fillTop.copy(alpha = 0.96f)
+                fillTop.copy(alpha = 0.92f)
             }
             Brush.verticalGradient(listOf(solidRest, solidRest))
         }
     } else {
         Brush.verticalGradient(
             colorStops = arrayOf(
-                0.00f to fillTop.copy(alpha = fillTop.alpha.coerceAtMost(if (isDragging) 0.12f else 1f)),
+                0.00f to fillTop.copy(alpha = fillTop.alpha.coerceAtMost(if (isDragging) 0.13f else 1f)),
                 0.48f to fillMid.copy(alpha = fillMid.alpha.coerceAtMost(if (isDragging) 0.08f else 1f)),
                 1.00f to fillBottom.copy(alpha = fillBottom.alpha.coerceAtMost(if (isDragging) 0.12f else 1f))
             )
@@ -1379,7 +1395,7 @@ internal fun LiquidGlassSlidingLens(
                 }
                 val halfStroke = rimStroke * 0.5f
                 val restTopRim = if (isDark) Color(0x66FFFFFF) else Color(0xF5FFFFFF)
-                val restBotRim = if (isDark) Color(0x21FFFFFF) else Color(0x290F172A)
+                val restBotRim = if (isDark) Color(0x24AEAEB2) else Color(0x2E636366)
                 val activeTopRim = if (neutralRestingPill) lerp(restTopRim, Color.White, dragBoost) else rimTop
                 val activeBotRim = if (neutralRestingPill) lerp(restBotRim, rimBottom, dragBoost) else rimBottom
 
@@ -1402,7 +1418,7 @@ internal fun LiquidGlassSlidingLens(
                 )
             }
 
-            // 5. Meniscus outer refraction contour (defines crisp glass rim against light & dark surfaces)
+            // 5. Meniscus outer refraction contour (defines crisp neutral glass rim against light & dark surfaces)
             val contourPx = when {
                 isDragging -> 1.15.dp.toPx()
                 isTouching -> 0.95.dp.toPx()
@@ -1410,8 +1426,8 @@ internal fun LiquidGlassSlidingLens(
             }
             val contourHalf = contourPx * 0.5f
             val contourColor = when {
-                isDragging && reduceTransparency -> if (isDark) Color(0x8ACBD5E1) else Color(0x7064748B)
-                isDragging -> if (isDark) Color(0x61FFFFFF) else Color(0x4764748B)
+                isDragging && reduceTransparency -> if (isDark) Color(0x8AAEAEB2) else Color(0x70636366)
+                isDragging -> if (isDark) Color(0x61FFFFFF) else Color(0x4D636366)
                 else -> outerContour
             }
             drawRoundRect(
